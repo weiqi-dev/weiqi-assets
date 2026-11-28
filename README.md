@@ -17,11 +17,11 @@
 
 顶层 `registry.json` 是插件 / 工具的索引；技能是**两段式清单**：`skills/registry.json` 瘦索引只做目录，
 完整配方（真相）在各自 `skills/<id>/skill.json`。站点 `index.html` 运行时只 `fetch` 顶层清单与技能瘦索引渲染列表，
-本 README 不再逐条列举、也不写死数量。新增 / 修订技能按「建 `skills/<id>/` 目录 + 写 `skill.json` + 写 `README.md`
-+ 往 `skills/registry.json` 的 `skills[]` 追加索引条目」四步走；新增 / 修订插件 / 工具改 `registry.json` + 建条目目录。
+本 README 不再逐条列举、也不写死数量。新增 / 修订技能按「建 `skills/<id>/` 目录放 `skill.json`
++ 往 `skills/registry.json` 的 `skills[]` 追加索引条目」两步走；新增 / 修订插件 / 工具改 `registry.json` + 建条目目录。
 条目副本一律不进 README 或 `index.html`。
 
-插件是**可执行代码**（在宿主 QuickJS 沙箱里跑，零宿主能力）；工具目前是**声明镜像**（执行器由宿主内置，见各条目 `README.md`）；
+插件是**可执行代码**（在宿主 QuickJS 沙箱里跑，零宿主能力）；工具目前是**声明镜像**（执行器由宿主内置，见各自 `tool.json` 的 `implementation.source`）；
 技能配方是**纯声明 JSON**，只引用宿主已注册的原语名，永远不含可执行代码。
 插件与工具通过顶层 `registry.json` 索引，`schema/` 给出 JSON Schema 契约，`scripts/validate.mjs` 做一致性校验。
 **技能配方不进顶层 `registry.json`**：它是**独立两段式清单**（瘦索引 `skills/registry.json` + 每技能一个
@@ -124,56 +124,10 @@ weiqi-assets/
 │   └── web-fetch/v1/
 │       ├── tool.json
 │       └── README.md
-├── skills/                    # 技能两段式清单
+├── skills/                    # 技能两段式清单：瘦索引 + 每技能一个目录
 │   ├── registry.json          # 瘦索引（schemaVersion=2，只做目录；每条 path=<id>/skill.json）
-│   ├── puzzle.tsumego/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── weather.wttr/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── stock.quote/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── stock.news.10jqka/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt / inputs / workflow.steps[]）
-│   │   └── README.md        # 契约来源与用法
-│   ├── admin.publish/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt / secrets）
-│   │   └── README.md        # 面向仓库管理者的用途与凭据 / 发布口径
-│   ├── play.start/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── player.lookup/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── tavily.search/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── recorder.open/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── opponent.analyze/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── joseki.home/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── decision.open/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── review.open/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── event.search/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   ├── fetcher.grab/
-│   │   ├── skill.json       # 完整配方（schemaVersion=1，含 prompt 等散文指令）
-│   │   └── README.md        # 契约来源与用法
-│   └── user.calendar.month/
-│       ├── skill.json       # 完整配方（schemaVersion=1，含 prompt / inputs / workflow.steps[]）
-│       └── README.md        # 契约来源与用法
+│   └── <id>/                  # 每个技能一个目录，条目自动跟随索引，本树不逐条列举
+│       └── skill.json         # 完整配方（唯一真相；schemaVersion=1，含 prompt / inputs / workflow 等）
 ├── share/                     # SGF 二维码分享与下载（站点能力，见 share/README.md）
 │   ├── index.html             # 扫码着陆页
 │   ├── share.js               # 编解码 + 二维码库（纯库，无副作用）
@@ -229,8 +183,8 @@ weiqi-assets/
 8. 缺原语 → 只展示不可安装；失败转成中文结果，绝不抛到对话 / 面板
 ```
 
-配方只组合宿主已有能力，新增 / 修订一条配方按「建目录 + 写 skill.json + 写 README.md + 追加索引条目」四步走，
-无需重建 Web 资源包。「下载」不等于「安装」不等于「启用」：装进本地库、且启用，才会被 LLM 调用。
+配方只组合宿主已有能力，新增 / 修订一条配方按「建目录放 skill.json + 追加索引条目」两步走，
+无需写 README、无需重建 Web 资源包。「下载」不等于「安装」不等于「启用」：装进本地库、且启用，才会被 LLM 调用。
 
 ## 校验
 

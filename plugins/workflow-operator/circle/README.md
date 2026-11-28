@@ -73,7 +73,7 @@ web_fetch + json.*（通用 Workflow 采集与整理）  →  circle.normalize�
 
 本工件**不含任何圈层规则或阈值判定**，不写「达到几局算熟人」「共邻几个算一圈」「度数大于某值
 算枢纽」之类的结论。规模参数（`pages` / `opponentCount` / `maxHops`）只约束上游一次取数的请求量，
-由 `circle.foxwq` 配方的 `inputs` 给出、出处写在技能 README；本插件不接触它们。
+由 `circle.foxwq` 配方的 `inputs` 给出、出处写在该配方 `skill.json` 的 `prompt`；本插件不接触它们。
 哪些账号形成弈友圈、谁是高连通枢纽、谁游离在外、谁与谁共享对手，一律由 LLM 依据上述计数与
 图结构归纳，并逐条给出基于数据的理由。输出体量只受宿主既有单条消息上限裁剪，插件不设压缩阈值。
 

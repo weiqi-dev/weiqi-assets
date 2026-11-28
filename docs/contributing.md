@@ -5,16 +5,16 @@
 - **一个资源一个目录**，目录名即稳定 ID 的一部分，发布后不改名、不复用。
 - **manifest 是入口**：任何扩展资源都必须能从 `registry.json` 找到。
   `share/` 是站点能力，不进 registry，它的入口是 `share/README.md` 里的 URL 契约。
-- **数值有出处**：不引入经验阈值；契约数值一律引用 weiqi-bot 的具名常量，并在 README 里写明来源文件。
+- **数值有出处**：不引入经验阈值；契约数值一律引用 weiqi-bot 的具名常量，并在 manifest / 配方里写明来源文件。
 - **代码要能跑**：插件源码必须能在宿主 QuickJS 沙箱里通过校验与试跑，不能只是示意。
 - **改 share 要两仓同步**：路径、URL、编解码格式任一变更，都要同时改本仓库与 weiqi-bot，
   并跑 `npm run validate` + weiqi-bot 相关单测。
 - **分层事实源**：顶层 `registry.json` 是插件 / 工具的索引；技能是 `skills/registry.json` 瘦索引 +
   每技能一个 `skills/<id>/skill.json` 完整配方为真相（索引只做目录）。
   `index.html` 的两个列表运行时 `fetch` 顶层清单与技能瘦索引渲染，README 也不逐条列举、不写死数量。
-  新增 / 修订技能按「建目录 + 写 `skill.json` + 写 `README.md` + 追加索引条目」四步走；
-  插件 / 工具改 `registry.json` + 建条目目录。不要同步去改 `index.html` 或 README 里的条目列表 ——
-  那类手工副本正是过去数字漂移的来源。
+  新增 / 修订技能按「建目录放 `skill.json` + 追加索引条目」两步走；
+  插件 / 工具改 `registry.json` + 建条目目录。README 为可选，不必因新增资源而同步；
+  不要去改 `index.html` 或 README 里的条目列表 —— 那类手工副本正是过去数字漂移的来源。
 
 ## 新增插件
 
@@ -35,7 +35,6 @@
      "code": "plugins/workflow-operator/my-operator/index.js",
      "origin": "manual",
      "intent": "用户最初的需求原话",
-     "readme": "plugins/workflow-operator/my-operator/README.md",
      "license": "MIT",
      "tags": ["workflow-operator"],
      "exposes": [
@@ -47,8 +46,8 @@
    }
    ```
 
-   `id` 用小写字母/数字开头，只允许 `[a-z0-9._-]`。`$schema` / `code` / `readme`
-   都是**仓库根相对路径**（三层目录就写 `../../../`）。`pointId` 必须在宿主注册表里，
+   `id` 用小写字母/数字开头，只允许 `[a-z0-9._-]`。`$schema` / `code` 是**仓库根相对路径**
+   （三层目录就写 `../../../`）；`readme` 可选，写了才校验路径存在。`pointId` 必须在宿主注册表里，
    `scripts/validate.mjs` 的 `KNOWN_POINT_IDS` 白名单会拦截自造值。
    `exposes[]` 每个方法会按 `<slug>.<name>` 注册成一条宿主算子，供阶段二 workflow 按名调用。
 
@@ -56,8 +55,9 @@
    返回任意可 JSON 序列化值。不得引用宿主/浏览器全局，不得动态求值，不得无界循环；
    注释里也别写那些禁用词（`PluginValidator` 对整串做正则）。
    （ranking 插件则写 `rank({matches})` 返回 `{columns,rows}`，见 `plugins/ranking/total-score/index.js`）。
-5. 写 `README.md`：说明契约来源（宿主哪个文件）、算子方法的**明确选择**、安装形状（登记进宿主 `OperatorRegistry`）。
-   如果用了任何阈值或常数，必须说清是物理推导、具名准则还是明说的业务约束。
+5. （可选）写 `README.md`：说明契约来源（宿主哪个文件）、算子方法的**明确选择**、安装形状（登记进宿主 `OperatorRegistry`）；
+   写了才在 `plugin.json` 里声明 `readme`。若用了阈值或常数，必须说清是物理推导、具名准则还是明说的业务约束
+   （可直接写进 `intent` / `plugin.json`，不必另开文档）。
 6. 在 `registry.json` 的 `resources` 追加条目，`type: "plugin"`，带 `pointId` 与 `specVersion`，
    `category` 填 `算子`，`path` 指向 `plugin.json`。
 7. 跑 `npm run validate`；再在 weiqi-bot 里用 `PluginValidator` + QuickJS 试跑一次
@@ -97,12 +97,12 @@ manifest 还要给 `exposes[]`（算子方法名 + 说明 + 参数 JSON Schema�
        "source": "weiqi-bot/application/chat/WebFetchTool.ts",
        "note": "说明执行器在哪、为什么本仓库不提供实现"
      },
-     "readme": "tools/web-fetch/v1/README.md",
      "tags": ["web"]
    }
    ```
 
-3. `README.md` 写明契约来源、执行器位置、以及 `implementation.status` 的含义。
+3. （可选）写 `README.md` 说明契约来源、执行器位置与 `implementation.status` 的含义；
+   写了才在 `tool.json` 里声明 `readme`。不写时把说明放进 `implementation.note` 即可。
 4. 在 `registry.json` 追加条目，`type: "tool"`。
 5. 跑 `npm run validate`。
 
@@ -143,9 +143,8 @@ manifest 还要给 `exposes[]`（算子方法名 + 说明 + 参数 JSON Schema�
    的配方有意义）：声明哪些 `yield` 顶层段进 LLM 视图；宿主在写入结果缓存前按 `keep` 做声明式投影 +
    无损紧凑行（`columns/rows`）后再写入结果缓存，缺省 = 全量 B2 行为（零回归）。字段出处见
    `schema/workflow.schema.json` 与 weiqi-bot `SkillRecipe.llmProjection`（2026-11-25 B3 契约 A1）；
-   具体出处与能力边界写进技能 README，索引不带此字段、不纳入索引↔配方重叠字段比对。
-3. **写** `skills/<id>/README.md`：说明契约来源（宿主哪个文件）、路由场景与安装形状。
-4. **往 `skills/registry.json` 的 `skills[]` 追加索引条目**（该文件 `schemaVersion: 2`）：
+   具体出处与能力边界写进配方 `prompt` 或本指南，索引不带此字段、不纳入索引↔配方重叠字段比对。
+3. **往 `skills/registry.json` 的 `skills[]` 追加索引条目**（该文件 `schemaVersion: 2`）：
 
    ```json
    {
@@ -164,7 +163,7 @@ manifest 还要给 `exposes[]`（算子方法名 + 说明 + 参数 JSON Schema�
    **从 `skill.json` 原样抄过来**（数组逐项一致、两边都不写算一致）；`path` 固定为 `<id>/skill.json`。
    **索引与 `skill.json` 重叠字段不一致会被 `npm run validate` 的 `validateSkillRegistry()` 拦下**
    （`version` 决定宿主「有更新」判定，索引不能骗人）。
-5. 跑 `npm run validate`（本节只列出步骤，执行由维护者完成）。
+4. 跑 `npm run validate`（本节只列出步骤，执行由维护者完成）。
 
 要点：
 

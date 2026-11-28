@@ -89,7 +89,7 @@
           }
         }
       },
-      "description": "可选：声明式字段白名单，仅 returnToLLM:true 且带 workflow 的配方有意义。出处：宿主 SkillRecipe.llmProjection（2026-11-25 B3 契约 A1）；keep 为非空字符串数组，声明哪些 yield 顶层段进 LLM 视图，宿主做声明式投影 + 无损紧凑行（columns/rows）后再写入结果缓存，能力边界与业务出处写进技能 README。索引不带此字段、不纳入索引↔配方重叠字段比对；缺省 = B2 全量行为（零回归）。"
+      "description": "可选：声明式字段白名单，仅 returnToLLM:true 且带 workflow 的配方有意义。出处：宿主 SkillRecipe.llmProjection（2026-11-25 B3 契约 A1）；keep 为非空字符串数组，声明哪些 yield 顶层段进 LLM 视图，宿主做声明式投影 + 无损紧凑行（columns/rows）后再写入结果缓存，能力边界与业务出处见 docs/contributing.md。索引不带此字段、不纳入索引↔配方重叠字段比对；缺省 = B2 全量行为（零回归）。"
     }
   },
   "$defs": {
