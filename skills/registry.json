@@ -40,7 +40,7 @@
     },
     {
       "id": "stock.quote",
-      "version": 5,
+      "version": 6,
       "name": "查股价",
       "summary": "腾讯行情简版查股价：默认精简报价，支持自选股，查完可加入自选。",
       "routeHint": [
