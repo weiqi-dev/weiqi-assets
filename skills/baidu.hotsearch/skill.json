@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "baidu.hotsearch",
-  "version": 6,
+  "version": 7,
   "name": "百度热搜",
-  "summary": "取回百度实时热搜榜页面，用宿主内置正则算子提取热搜关键词，并由宿主通用 display 展示",
+  "summary": "取回百度实时热搜榜页面，用宿主内置正则算子提取热搜关键词，逐条拼成百度搜索链接，由宿主通用 display 渲染成可点击列表",
   "category": "搜索",
   "routeHint": [
     "用户说「查百度热搜」时",
@@ -27,8 +27,7 @@
         "args": {
           "pattern": "\"word\":\"([^\"]+)\"",
           "group": 1,
-          "unique": true,
-          "withIndex": true
+          "unique": true
         },
         "bindings": [
           {
@@ -39,21 +38,41 @@
         ]
       },
       {
+        "id": "rows",
+        "forEach": {
+          "from": "extract",
+          "path": "$",
+          "steps": [
+            {
+              "id": "row",
+              "call": "json.set",
+              "args": {
+                "value": {
+                  "url": "https://www.baidu.com/s?wd={{urlencode.item}}"
+                },
+                "path": "word",
+                "nextValue": "{{item}}"
+              }
+            }
+          ]
+        }
+      },
+      {
         "id": "show",
         "call": "display",
         "args": {
           "format": "list",
           "fields": [
             {
-              "key": "value",
-              "label": "热搜关键词"
+              "key": "word",
+              "hrefKey": "url"
             }
           ],
-          "note": "数据来源：百度热搜榜（实时）"
+          "note": "数据来源：百度热搜榜（实时）· 点击关键词可在百度搜索该词"
         },
         "bindings": [
           {
-            "from": "extract",
+            "from": "rows",
             "path": "$",
             "as": "value"
           }
@@ -63,5 +82,5 @@
     ]
   },
   "inputs": [],
-  "prompt": "本技能通过固定工作流完成：取回百度实时热搜榜页面 → 用宿主内置 regex.extract 正则算子抽出每条热搜的 word 关键词 → 由宿主直接渲染成列表。列表由宿主展示，不要复述或归纳条目内容，也不要把网页正文读回上下文。"
+  "prompt": "本技能通过固定工作流完成：取回百度实时热搜榜页面 → 用宿主内置 regex.extract 正则算子抽出每条热搜的 word 关键词 → 逐条拼出该词的百度搜索链接 → 由宿主 display 把关键词渲染成可点击链接列表。列表由宿主展示，不要复述或归纳条目内容，不要在回复里另写网址或链接，也不要把网页正文读回上下文。"
 }
