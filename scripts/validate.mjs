@@ -156,6 +156,11 @@ function validateWorkflowSkill(sk, ctx, pathHint) {
   if (sk.returnToLLM !== undefined && typeof sk.returnToLLM !== 'boolean') {
     fail(`${ctx}.returnToLLM 若给必须是 boolean`);
   }
+  // workflowPromptInChat? 可选：显式 true 才让 workflow 配方 prompt 进 chat system。
+  // 同 returnToLLM 口径：给了必须 boolean；索引不带此字段，不进 SKILL_OVERLAP_FIELDS。
+  if (sk.workflowPromptInChat !== undefined && typeof sk.workflowPromptInChat !== 'boolean') {
+    fail(`${ctx}.workflowPromptInChat 若给必须是 boolean`);
+  }
   // llmProjection? 可选：声明式字段白名单 { keep: 非空字符串数组 }（B3）。
   // 与 returnToLLM 同口径：索引不带此字段，故不加入 SKILL_OVERLAP_FIELDS。
   // 「非空」只是结构有效性（白名单不能为空＝等于没声明），不是数值阈值。
