@@ -295,6 +295,20 @@
       "path": "circle.foxwq/skill.json"
     },
     {
+      "id": "event.imgurls",
+      "version": 1,
+      "name": "文章图片清单",
+      "summary": "从微信公众号文章一次抽出正文图片 URL 清单，供逐张读图识别。",
+      "routeHint": [
+        "用户提供微信公众号赛事对阵表并要求识别或导入时（与 event.import 配套）",
+        "用户希望把图片或文章中的围棋比赛对阵表录入赛事管理时（与 event.import 配套）",
+        "用户给了木野狐赛事文章链接要找对阵表图片时"
+      ],
+      "primitives": [],
+      "category": "围棋",
+      "path": "event.imgurls/skill.json"
+    },
+    {
       "id": "event.import",
       "version": 1,
       "name": "赛事对阵表导入",

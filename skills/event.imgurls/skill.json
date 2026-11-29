@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "event.imgurls",
+  "version": 1,
+  "name": "文章图片清单",
+  "summary": "从微信公众号文章一次抽出正文图片 URL 清单，供逐张读图识别。",
+  "routeHint": [
+    "用户提供微信公众号赛事对阵表并要求识别或导入时（与 event.import 配套）",
+    "用户希望把图片或文章中的围棋比赛对阵表录入赛事管理时（与 event.import 配套）",
+    "用户给了木野狐赛事文章链接要找对阵表图片时"
+  ],
+  "primitives": [],
+  "category": "围棋",
+  "inputs": [
+    {
+      "name": "url",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "returnToLLM": true,
+  "workflow": {
+    "steps": [
+      {
+        "id": "fetch",
+        "call": "web_fetch",
+        "args": {
+          "url": "{{input.url}}",
+          "storeOnly": true
+        }
+      },
+      {
+        "id": "urls",
+        "call": "regex.extract",
+        "args": {
+          "pattern": "data-src=\"(https://mmbiz\\.qpic\\.cn/[^\"]+)\"",
+          "group": 1,
+          "unique": true
+        },
+        "bindings": [
+          {
+            "from": "fetch",
+            "path": "$",
+            "as": "text"
+          }
+        ],
+        "yield": true
+      }
+    ]
+  },
+  "prompt": "按文章链接抽出正文图片 URL 清单；结果回灌给模型后由模型逐张读图。不筛选图片，不复述清单。"
+}
