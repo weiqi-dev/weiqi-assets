@@ -293,6 +293,25 @@
       "primitives": [],
       "category": "围棋",
       "path": "circle.foxwq/skill.json"
+    },
+    {
+      "id": "event.import",
+      "version": 1,
+      "name": "赛事对阵表导入",
+      "summary": "从微信公众号文章、截图或图片中识别围棋赛事对阵表，整理成结构化草稿后交给赛事页面预览并确认导入。",
+      "routeHint": [
+        "用户提供微信公众号赛事对阵表并要求识别或导入时",
+        "用户希望把图片或文章中的围棋比赛对阵表录入赛事管理时",
+        "用户要求导入某赛事某轮的对阵名单和累计积分时"
+      ],
+      "primitives": [
+        "web_fetch",
+        "web_cache_read",
+        "kv_write",
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "event.import/skill.json"
     }
   ]
 }
