@@ -305,6 +305,8 @@
         "用户要求导入某赛事某轮的对阵名单和累计积分时"
       ],
       "primitives": [
+        "web_fetch",
+        "web_cache_read",
         "kv_write",
         "navigate_to"
       ],
