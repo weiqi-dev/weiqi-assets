@@ -315,19 +315,16 @@
     },
     {
       "id": "github.trending",
-      "version": 1,
+      "version": 2,
       "name": "GitHub 新星项目",
-      "summary": "发现 GitHub 上近期 Star 增长快、正在升温的开源项目；优先看日榜和周榜新增 Star，而不是只按累计 Star 排名。支持按技术语言、主题和时间范围筛选。",
+      "summary": "通过 Workflow 一次采集 GitHub 官方 Trending 榜单，确定性提取仓库简介、语言、累计 Star、Fork 和指定周期新增 Star，再交给 LLM 集中分析；默认周榜。",
       "routeHint": [
         "用户想了解 GitHub 最近热门 / Trending 项目时",
-        "用户想找最近 Star 增长最快的开源项目时",
-        "用户想发现新出的 AI、Agent、开发工具或基础设施项目时",
-        "用户想看某种编程语言或技术方向近期走红的 GitHub 项目时"
+        "用户想找最近 Star 增长快的开源项目时",
+        "用户想发现近期升温的 AI、Agent、开发工具或基础设施项目时",
+        "用户想了解某个时间窗口内 GitHub 热门项目时"
       ],
-      "primitives": [
-        "web_fetch",
-        "web_cache_read"
-      ],
+      "primitives": [],
       "category": "开发",
       "path": "github.trending/skill.json"
     }
