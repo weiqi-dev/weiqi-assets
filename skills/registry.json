@@ -327,6 +327,20 @@
       "primitives": [],
       "category": "开发",
       "path": "github.trending/skill.json"
+    },
+    {
+      "id": "games.today",
+      "version": 1,
+      "name": "今日弈赛",
+      "summary": "汇总当天围棋赛事赛果：确定性抓取野狐棋谱列表并按中国日期筛选，再由模型解析、去重和归纳赛事战报；弈客直播源暂不纳入当前版本。",
+      "routeHint": [
+        "用户想看今天的围棋比赛结果或赛事战报时",
+        "用户想了解今日围棋赛事赛果时",
+        "用户问今天围棋比赛谁赢了、有哪些赛事时"
+      ],
+      "primitives": [],
+      "category": "围棋",
+      "path": "games.today/skill.json"
     }
   ]
 }
