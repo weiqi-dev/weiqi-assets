@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "github.trending",
-  "version": 2,
+  "version": 3,
   "name": "GitHub 新星项目",
   "summary": "通过 Workflow 一次采集 GitHub 官方 Trending 榜单，确定性提取仓库简介、语言、累计 Star、Fork 和指定周期新增 Star，再交给 LLM 集中分析；默认周榜。",
   "routeHint": [
@@ -107,7 +107,7 @@
               "bindings": [
                 {
                   "from": "growth",
-                  "path": "$",
+                  "path": "[0]",
                   "as": "text"
                 }
               ]
@@ -156,7 +156,7 @@
               "bindings": [
                 {
                   "from": "repo",
-                  "path": "$",
+                  "path": "[0]",
                   "as": "nextValue"
                 }
               ]
@@ -175,7 +175,7 @@
                 },
                 {
                   "from": "description",
-                  "path": "$",
+                  "path": "[0]",
                   "as": "nextValue"
                 }
               ]
@@ -194,7 +194,7 @@
                 },
                 {
                   "from": "language",
-                  "path": "$",
+                  "path": "[0]",
                   "as": "nextValue"
                 }
               ]
@@ -232,7 +232,7 @@
                 },
                 {
                   "from": "totalStars",
-                  "path": "$",
+                  "path": "[0]",
                   "as": "nextValue"
                 }
               ]
@@ -251,7 +251,7 @@
                 },
                 {
                   "from": "forks",
-                  "path": "$",
+                  "path": "[0]",
                   "as": "nextValue"
                 }
               ]
