@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "github.trending",
-  "version": 3,
+  "version": 4,
   "name": "GitHub 新星项目",
   "summary": "通过 Workflow 一次采集 GitHub 官方 Trending 榜单，确定性提取仓库简介、语言、累计 Star、Fork 和指定周期新增 Star，再交给 LLM 集中分析；默认周榜。",
   "routeHint": [
@@ -12,7 +12,7 @@
   ],
   "category": "开发",
   "primitives": [],
-  "prompt": "用户想发现 GitHub 近期热门或 Star 增长快的开源项目时使用本配方。默认查看周榜；用户明确要求今天 / 本月时，分别将 period 设为 daily / monthly。先调用 run_workflow（skillId 为 github.trending，inputs.period 按上述规则填写）一次。Workflow 会抓取 GitHub 官方 Trending 页面并确定性提取榜单条目，成功后把结构化项目数据一次性交给你；不要再逐个调用 web_fetch 访问仓库 API，也不要把每个仓库拆成单独的 LLM 工具调用。\n\n【分析】\n- Workflow 已将新增 Star 转为数字并按 growth 从高到低排序；优先依据对应周期的新增 Star 识别近期增长势头，不要按累计 Star（totalStars）替代增长排序。\n- 结合 description、language、totalStars、forks 解释项目用途、技术方向、社区关注度和可能的价值。\n- 用户指定 AI / Agent / 前端 / 语言等方向时，只从本次采集结果中筛选相关项目；不足时明确说明，不要凑数。\n- 区分累计 Star 与周期新增 Star；growth 的周期由 period 决定。不要把累计 Star 描述成新增量。\n- 本配方当前只采集 Trending 页面实际展示的字段，不包含仓库创建时间、最近提交时间、README 全文；不得根据累计 Star 推断项目新旧或活跃度。若用户明确要求这些额外信息，再说明需要进一步核查，不要自行补造。\n\n【输出】\n用简洁中文总结最值得关注的项目，默认 5–10 个，实际符合条件的不足时不凑数。每项给出仓库名、GitHub 链接、用途概述、对应周期新增 Star、累计 Star、Fork 数和主要语言（来源缺失则标注未提供）。说明本次查看的是日榜 / 周榜 / 月榜，以及抓取数据可能随时间变化。\n\n【失败处理】\nWorkflow 失败、GitHub 限流、页面结构变化或未提取到有效项目时，如实说明本次未能取得可靠榜单；不得凭记忆补榜单、猜测 Star 数或虚构项目。",
+  "prompt": "用户想发现 GitHub 近期热门或 Star 增长快的开源项目时使用本配方。默认查看周榜；用户明确要求今天 / 本月时，分别将 period 设为 daily / monthly。先调用 run_workflow（skillId 为 github.trending，inputs.period 按上述规则填写）一次。Workflow 只抓取一次 GitHub 官方 Trending 页面，并在循环内用合并正则转换 + JSON 解析确定性提取榜单字段，成功后把结构化项目数据一次性交给你；不要再逐个调用 web_fetch 访问仓库 API，也不要把每个仓库拆成单独的 LLM 工具调用。\n\n【分析】\n- Workflow 已将新增 Star 转为数字并按 growth 从高到低排序；优先依据对应周期的新增 Star 识别近期增长势头，不要按累计 Star（totalStars）替代增长排序。\n- 结合 description、language、totalStars、forks 解释项目用途、技术方向、社区关注度和可能的价值。\n- 用户指定 AI / Agent / 前端 / 语言等方向时，只从本次采集结果中筛选相关项目；不足时明确说明，不要凑数。\n- 区分累计 Star 与周期新增 Star；growth 的周期由 period 决定。不要把累计 Star 描述成新增量。\n- 本配方当前只采集 Trending 页面实际展示的字段，不包含仓库创建时间、最近提交时间、README 全文；不得根据累计 Star 推断项目新旧或活跃度。若用户明确要求这些额外信息，再说明需要进一步核查，不要自行补造。\n\n【输出】\n用简洁中文总结最值得关注的项目，默认 5–10 个，实际符合条件的不足时不凑数。每项给出仓库名、GitHub 链接、用途概述、对应周期新增 Star、累计 Star、Fork 数和主要语言（来源缺失则标注未提供）。说明本次查看的是日榜 / 周榜 / 月榜，以及抓取数据可能随时间变化。\n\n【失败处理】\nWorkflow 失败、GitHub 限流、页面结构变化或未提取到有效项目时，如实说明本次未能取得可靠榜单；不得凭记忆补榜单、猜测 Star 数或虚构项目。",
   "inputs": [
     {
       "name": "period",
@@ -58,14 +58,25 @@
           "onError": "continue",
           "steps": [
             {
-              "id": "repo",
-              "call": "regex.extract",
+              "id": "rowJsonText",
+              "call": "regex.replace",
               "args": {
                 "text": "{{item}}",
-                "pattern": "href=\"/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\" data-view-component=\"true\" class=\"Link\"",
-                "group": 1,
-                "limit": 1
+                "pattern": "^(?=[\\s\\S]*?href=\"/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\" data-view-component=\"true\" class=\"Link\")(?=(?:[\\s\\S]*?<span itemprop=\"programmingLanguage\">([^<]+)</span>)?)(?=[\\s\\S]*?([0-9]+)(?:,([0-9]{3}))?(?:,([0-9]{3}))?\\s+stars (?:today|this week|this month))(?=(?:[\\s\\S]*?<a href=\"/[^\"]+/stargazers\"[^>]*>[\\s\\S]*?</svg>\\s*([0-9,]+)</a>)?)(?=(?:[\\s\\S]*?<a href=\"/[^\"]+/forks\"[^>]*>[\\s\\S]*?</svg>\\s*([0-9,]+)</a>)?)[\\s\\S]*$",
+                "replacement": "{\"repo\":\"$1\",\"period\":\"{{input.period}}\",\"language\":\"$2\",\"growth\":$3$4$5,\"totalStars\":\"$6\",\"forks\":\"$7\"}"
               }
+            },
+            {
+              "id": "rowParsed",
+              "call": "json.parse",
+              "args": {},
+              "bindings": [
+                {
+                  "from": "rowJsonText",
+                  "path": "$",
+                  "as": "text"
+                }
+              ]
             },
             {
               "id": "description",
@@ -78,179 +89,19 @@
               }
             },
             {
-              "id": "language",
-              "call": "regex.extract",
-              "args": {
-                "text": "{{item}}",
-                "pattern": "<span itemprop=\"programmingLanguage\">([^<]+)</span>",
-                "group": 1,
-                "limit": 1
-              }
-            },
-            {
-              "id": "growth",
-              "call": "regex.extract",
-              "args": {
-                "text": "{{item}}",
-                "pattern": "([0-9,]+)\\s+stars (?:today|this week|this month)",
-                "group": 1,
-                "limit": 1
-              }
-            },
-            {
-              "id": "growthClean",
-              "call": "regex.replace",
-              "args": {
-                "pattern": ",",
-                "replacement": ""
-              },
-              "bindings": [
-                {
-                  "from": "growth",
-                  "path": "[0]",
-                  "as": "text"
-                }
-              ]
-            },
-            {
-              "id": "growthNumber",
-              "call": "json.parse",
-              "args": {},
-              "bindings": [
-                {
-                  "from": "growthClean",
-                  "path": "$",
-                  "as": "text"
-                }
-              ]
-            },
-            {
-              "id": "totalStars",
-              "call": "regex.extract",
-              "args": {
-                "text": "{{item}}",
-                "pattern": "<a href=\"/[^\"]+/stargazers\"[^>]*>[\\s\\S]*?</svg>\\s*([0-9,]+)</a>",
-                "group": 1,
-                "limit": 1
-              }
-            },
-            {
-              "id": "forks",
-              "call": "regex.extract",
-              "args": {
-                "text": "{{item}}",
-                "pattern": "<a href=\"/[^\"]+/forks\"[^>]*>[\\s\\S]*?</svg>\\s*([0-9,]+)</a>",
-                "group": 1,
-                "limit": 1
-              }
-            },
-            {
-              "id": "rowRepo",
-              "call": "json.set",
-              "args": {
-                "value": {
-                  "period": "{{input.period}}"
-                },
-                "path": "repo"
-              },
-              "bindings": [
-                {
-                  "from": "repo",
-                  "path": "[0]",
-                  "as": "nextValue"
-                }
-              ]
-            },
-            {
-              "id": "rowDescription",
+              "id": "row",
               "call": "json.set",
               "args": {
                 "path": "description"
               },
               "bindings": [
                 {
-                  "from": "rowRepo",
+                  "from": "rowParsed",
                   "path": "$",
                   "as": "value"
                 },
                 {
                   "from": "description",
-                  "path": "[0]",
-                  "as": "nextValue"
-                }
-              ]
-            },
-            {
-              "id": "rowLanguage",
-              "call": "json.set",
-              "args": {
-                "path": "language"
-              },
-              "bindings": [
-                {
-                  "from": "rowDescription",
-                  "path": "$",
-                  "as": "value"
-                },
-                {
-                  "from": "language",
-                  "path": "[0]",
-                  "as": "nextValue"
-                }
-              ]
-            },
-            {
-              "id": "rowGrowth",
-              "call": "json.set",
-              "args": {
-                "path": "growth"
-              },
-              "bindings": [
-                {
-                  "from": "rowLanguage",
-                  "path": "$",
-                  "as": "value"
-                },
-                {
-                  "from": "growthNumber",
-                  "path": "$",
-                  "as": "nextValue"
-                }
-              ]
-            },
-            {
-              "id": "rowTotalStars",
-              "call": "json.set",
-              "args": {
-                "path": "totalStars"
-              },
-              "bindings": [
-                {
-                  "from": "rowGrowth",
-                  "path": "$",
-                  "as": "value"
-                },
-                {
-                  "from": "totalStars",
-                  "path": "[0]",
-                  "as": "nextValue"
-                }
-              ]
-            },
-            {
-              "id": "rowForks",
-              "call": "json.set",
-              "args": {
-                "path": "forks"
-              },
-              "bindings": [
-                {
-                  "from": "rowTotalStars",
-                  "path": "$",
-                  "as": "value"
-                },
-                {
-                  "from": "forks",
                   "path": "[0]",
                   "as": "nextValue"
                 }

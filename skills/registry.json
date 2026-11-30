@@ -315,7 +315,7 @@
     },
     {
       "id": "github.trending",
-      "version": 3,
+      "version": 4,
       "name": "GitHub 新星项目",
       "summary": "通过 Workflow 一次采集 GitHub 官方 Trending 榜单，确定性提取仓库简介、语言、累计 Star、Fork 和指定周期新增 Star，再交给 LLM 集中分析；默认周榜。",
       "routeHint": [
