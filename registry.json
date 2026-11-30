@@ -61,6 +61,16 @@
       "specVersion": 1,
       "path": "plugins/workflow-operator/circle/plugin.json",
       "category": "围棋"
+    },
+    {
+      "id": "workflow-operator.crypto",
+      "type": "plugin",
+      "name": "通用摘要算法算子",
+      "summary": "workflow-operator 算子插件：提供 UTF-8 字符串 MD5 与 SHA-1 纯计算，供兼容协议签名与稳定指纹使用。",
+      "pointId": "workflow-operator",
+      "specVersion": 1,
+      "path": "plugins/workflow-operator/crypto/plugin.json",
+      "category": "算子"
     }
   ]
 }
