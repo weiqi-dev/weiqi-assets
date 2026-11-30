@@ -62,7 +62,7 @@
               "call": "regex.extract",
               "args": {
                 "text": "{{item}}",
-                "pattern": "href=\"/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\"",
+                "pattern": "href=\"/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\" data-view-component=\"true\" class=\"Link\"",
                 "group": 1,
                 "limit": 1
               }
@@ -107,7 +107,7 @@
               "bindings": [
                 {
                   "from": "growth",
-                  "path": "0",
+                  "path": "$",
                   "as": "text"
                 }
               ]
@@ -156,7 +156,7 @@
               "bindings": [
                 {
                   "from": "repo",
-                  "path": "0",
+                  "path": "$",
                   "as": "nextValue"
                 }
               ]
@@ -175,7 +175,7 @@
                 },
                 {
                   "from": "description",
-                  "path": "0",
+                  "path": "$",
                   "as": "nextValue"
                 }
               ]
@@ -194,7 +194,7 @@
                 },
                 {
                   "from": "language",
-                  "path": "0",
+                  "path": "$",
                   "as": "nextValue"
                 }
               ]
@@ -232,7 +232,7 @@
                 },
                 {
                   "from": "totalStars",
-                  "path": "0",
+                  "path": "$",
                   "as": "nextValue"
                 }
               ]
@@ -251,7 +251,7 @@
                 },
                 {
                   "from": "forks",
-                  "path": "0",
+                  "path": "$",
                   "as": "nextValue"
                 }
               ]
