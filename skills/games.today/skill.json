@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "games.today",
-  "version": 2,
+  "version": 3,
   "name": "今日弈赛",
   "summary": "汇总当天围棋赛事赛果：确定性抓取野狐公开棋谱列表与弈客直播列表，按中国日期筛选；模型负责解析、去重和归纳，进行中的直播不作为赛果。",
   "category": "围棋",
@@ -11,16 +11,17 @@
     "用户问今天围棋比赛谁赢了、有哪些赛事时"
   ],
   "primitives": [],
-  "inputs": [
-    {
-      "name": "date",
-      "type": "string",
-      "required": true
-    }
-  ],
-  "prompt": "用户想查看当天围棋赛事赛果时使用本技能。先按中国标准时间确定今天日期，调用 run_workflow（skillId 为 games.today，inputs.date 填 YYYY-MM-DD）一次。Workflow 从野狐棋谱列表抓取 5 个分页并按指定日期提取记录；同时调用弈客公开直播列表 API，使用 crypto.yikeHeaders 生成动态签名请求头，确定性筛选 GameDate 等于指定日期的记录。弈客列表可能包含预告、进行中和已结束对局：只有 HandsCount 大于 0 且 GameResult 为非空字符串的记录才可作为已结束赛果；Status 数值本身不作为结束依据。没有明确 GameResult 的记录不得说成赛果。若 yikeStatus[0].ok 为 false，说明弈客源请求失败并简述 error，不要把空 yikeRecords 解释成当天没有弈客赛果。\n\n数据源范围：野狐围棋棋谱列表 https://foxwq.com/qipu.html 与弈客公开直播列表 API。弈客 API 返回的是直播列表，只有明确 GameResult 的已结束对局才计入赛果；不要把来源范围描述为全网完整赛事。\n\n对 Workflow 返回的每条 raw 记录，解析棋谱标题与时间：识别赛事名称 / 轮次、黑白棋手、胜方、胜负方式、目数（若标题包含）、棋谱链接和比赛时间；标题无法明确拆分的字段留空，不猜测。弈客记录保留 GameName、BlackName、WhiteName、GameResult、GameDate、BroadcastTime、HandsCount、Id、Status；直播房间链接按 Id 构造为 https://home.yikeweiqi.com/mobile.html#/golive/room/{Id}/0/0。按来源记录去重；再结合赛事、轮次、双方棋手和日期识别可能的跨来源重复，证据不足时保留并标注。不要把同一赛事不同轮次或不同对局合并。\n\n按赛事归并结果，简洁输出今日概览、各赛事赛果、值得关注的焦点（如关键轮次、强强对话、冷门等，必须有记录依据），并说明本次覆盖野狐公开棋谱列表与弈客直播 API、抓取日期和记录数量。没有当天记录时如实说明；Workflow 失败、页面结构变化或记录字段不足时明确指出，不凭记忆补全。",
+  "prompt": "用户想查看当天围棋赛事赛果时使用本技能。直接调用 run_workflow（skillId 为 games.today），不要传入或自行计算日期。Workflow 在宿主执行时按 Asia/Shanghai 时区取得真实当前日期，并用同一个日期筛选野狐和弈客数据；返回的 queryDate 是本次查询日期，必须原样用于标题和说明，不得自行改写、推断或从模型上下文猜日期。\n\nWorkflow 从野狐棋谱列表抓取 5 个分页并按 queryDate 提取记录；同时调用弈客公开直播列表 API，使用 crypto.yikeHeaders 生成动态签名请求头，确定性筛选 GameDate 等于 queryDate 的记录。弈客列表可能包含预告、进行中和已结束对局：只有 HandsCount 大于 0 且 GameResult 为非空字符串的记录才可作为已结束赛果；Status 数值本身不作为结束依据。没有明确 GameResult 的记录不得说成赛果。若 yikeStatus[0].ok 为 false，说明弈客源请求失败并简述 error，不要把空 yikeRecords 解释成当天没有弈客赛果。\n\n数据源范围：野狐围棋棋谱列表 https://foxwq.com/qipu.html 与弈客公开直播列表 API。弈客 API 返回的是直播列表，只有明确 GameResult 的已结束对局才计入赛果；不要把来源范围描述为全网完整赛事。\n\n对 Workflow 返回的每条 raw 记录，解析棋谱标题与时间：识别赛事名称 / 轮次、黑白棋手、胜方、胜负方式、目数（若标题包含）、棋谱链接和比赛时间；标题无法明确拆分的字段留空，不猜测。弈客记录保留 GameName、BlackName、WhiteName、GameResult、GameDate、BroadcastTime、HandsCount、Id、Status；直播房间链接按 Id 构造为 https://home.yikeweiqi.com/mobile.html#/golive/room/{Id}/0/0。按来源记录去重；再结合赛事、轮次、双方棋手和日期识别可能的跨来源重复，证据不足时保留并标注。不要把同一赛事不同轮次或不同对局合并。\n\n按 queryDate 归并结果，简洁输出今日概览、各赛事赛果、值得关注的焦点（如关键轮次、强强对话、冷门等，必须有记录依据），并说明本次覆盖野狐公开棋谱列表与弈客直播 API、queryDate 和记录数量。没有当天记录时如实说明；Workflow 失败、页面结构变化或记录字段不足时明确指出，不凭记忆补全。",
   "workflow": {
     "steps": [
+      {
+        "id": "queryDate",
+        "call": "json.parse",
+        "args": {
+          "text": "\"{{today.Asia/Shanghai}}\""
+        },
+        "yield": true
+      },
       {
         "id": "pageUrls",
         "call": "json.parse",
@@ -47,7 +48,7 @@
               "id": "extractTodayRows",
               "call": "regex.extract",
               "args": {
-                "pattern": "<a[^>]+href=\"[^\"]*h5\\.foxwq\\.com[^\"]*\"[^>]*>[\\s\\S]*?</a>[\\s\\S]{0,240}?{{input.date}}\\s+\\d{2}:\\d{2}",
+                "pattern": "<a[^>]+href=\"[^\"]*h5\\.foxwq\\.com[^\"]*\"[^>]*>[\\s\\S]*?</a>[\\s\\S]{0,240}?{{today.Asia/Shanghai}}\\s+\\d{2}:\\d{2}",
                 "group": 0
               },
               "bindings": [
@@ -130,17 +131,25 @@
         "call": "json.pluck",
         "args": {
           "path": "value",
-          "where": { "ok": true }
+          "where": {
+            "ok": true
+          }
         },
         "bindings": [
-          { "from": "pageRowResults", "path": "$", "as": "items" }
+          {
+            "from": "pageRowResults",
+            "path": "$",
+            "as": "items"
+          }
         ],
         "yield": true
       },
       {
         "id": "yikeTrigger",
         "call": "json.parse",
-        "args": { "text": "[{}]" }
+        "args": {
+          "text": "[{}]"
+        }
       },
       {
         "id": "yikeFetches",
@@ -162,15 +171,25 @@
                 "storeOnly": true
               },
               "bindings": [
-                { "from": "yikeHeaders", "path": "$", "as": "headers" }
+                {
+                  "from": "yikeHeaders",
+                  "path": "$",
+                  "as": "headers"
+                }
               ]
             },
             {
               "id": "yikeList",
               "call": "json.get",
-              "args": { "path": "Result.list" },
+              "args": {
+                "path": "Result.list"
+              },
               "bindings": [
-                { "from": "yikeFetch", "path": "$", "as": "value" }
+                {
+                  "from": "yikeFetch",
+                  "path": "$",
+                  "as": "value"
+                }
               ]
             },
             {
@@ -178,13 +197,21 @@
               "call": "json.select",
               "args": {
                 "where": {
-                  "GameDate": "{{input.date}}",
-                  "GameResult": { "ne": "" },
-                  "HandsCount": { "ne": 0 }
+                  "GameDate": "{{today.Asia/Shanghai}}",
+                  "GameResult": {
+                    "ne": ""
+                  },
+                  "HandsCount": {
+                    "ne": 0
+                  }
                 }
               },
               "bindings": [
-                { "from": "yikeList", "path": "$", "as": "items" }
+                {
+                  "from": "yikeList",
+                  "path": "$",
+                  "as": "items"
+                }
               ]
             }
           ]
@@ -193,9 +220,18 @@
       {
         "id": "yikeStatus",
         "call": "json.select",
-        "args": { "pick": ["ok", "error"] },
+        "args": {
+          "pick": [
+            "ok",
+            "error"
+          ]
+        },
         "bindings": [
-          { "from": "yikeFetches", "path": "$", "as": "items" }
+          {
+            "from": "yikeFetches",
+            "path": "$",
+            "as": "items"
+          }
         ],
         "yield": true
       },
@@ -204,10 +240,16 @@
         "call": "json.pluck",
         "args": {
           "path": "value",
-          "where": { "ok": true }
+          "where": {
+            "ok": true
+          }
         },
         "bindings": [
-          { "from": "yikeFetches", "path": "$", "as": "items" }
+          {
+            "from": "yikeFetches",
+            "path": "$",
+            "as": "items"
+          }
         ]
       },
       {
@@ -215,7 +257,11 @@
         "call": "json.flatten",
         "args": {},
         "bindings": [
-          { "from": "yikeRecordArrays", "path": "$", "as": "items" }
+          {
+            "from": "yikeRecordArrays",
+            "path": "$",
+            "as": "items"
+          }
         ],
         "yield": true
       }
@@ -224,6 +270,7 @@
   "returnToLLM": true,
   "llmProjection": {
     "keep": [
+      "queryDate",
       "records",
       "yikeRecords",
       "yikeStatus"
