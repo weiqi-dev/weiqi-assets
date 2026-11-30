@@ -47,7 +47,7 @@
               "id": "extractTodayRows",
               "call": "regex.extract",
               "args": {
-                "pattern": "<a[^>]+href=\"[^\"]*h5\\\\.foxwq\\\\.com[^\"]*\"[^>]*>[\\\\s\\\\S]*?</a>[\\\\s\\\\S]{0,240}?{{input.date}}\\\\s+\\\\d{2}:\\\\d{2}",
+                "pattern": "<a[^>]+href=\"[^\"]*h5\\.foxwq\\.com[^\"]*\"[^>]*>[\\s\\S]*?</a>[\\s\\S]{0,240}?{{input.date}}\\s+\\d{2}:\\d{2}",
                 "group": 0
               },
               "bindings": [
