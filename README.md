@@ -116,7 +116,9 @@ weiqi-assets/
 │   │       ├── index.js
 │   │       └── README.md
 │   └── workflow-operator/     # workflow-operator 算子扩展点
-│       └── calendar/          # 月历算子：buildMonth 算整月历法 + 法定假并排版
+│       ├── calendar/          # 月历算子：buildMonth 算整月历法 + 法定假并排版
+│       ├── circle/            # 弈友圈关系算子：normalize 生成对局关系事实
+│       └── crypto/            # 摘要算法算子：MD5 / SHA-1
 │           ├── plugin.json
 │           ├── index.js
 │           └── README.md
