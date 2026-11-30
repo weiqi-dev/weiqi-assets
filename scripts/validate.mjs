@@ -116,6 +116,8 @@ const WORKFLOW_INPUT_TYPES = ['string', 'number', 'integer', 'boolean', 'object'
 const INPUT_PLACEHOLDER_RE = /\{\{input\.([^}]+)\}\}/g;
 const URL_INPUT_PLACEHOLDER_RE = /\{\{urlencode\.input\.([^}]+)\}\}/g;
 const SCOPE_PLACEHOLDER_RE = /\{\{(item(?:\.[^{}]+)?|index|state(?:\.[^{}]+)?)\}\}/g;
+const TODAY_PLACEHOLDER_RE = /^today(?:\.[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+)*)?$/;
+const ANY_PLACEHOLDER_RE = /\{\{([^{}]*)\}\}/g;
 const URL_SCOPE_PLACEHOLDER_RE = /\{\{urlencode\.(item(?:\.[^{}]+)?|state(?:\.[^{}]+)?)\}\}/g;
 // 限制控制结构嵌套，避免递归校验器被深层声明耗尽调用栈。
 const MAX_WORKFLOW_NESTING = 16;
@@ -228,6 +230,14 @@ function validateWorkflowSkill(sk, ctx, pathHint) {
         if (root === 'item' && !scope.inForEach) fail(at + ' 使用了仅允许在 forEach 内的占位符 ' + match[0]);
         if (root === 'index' && !scope.inForEach) fail(at + ' 使用了仅允许在 forEach 内的占位符 ' + match[0]);
         if (root === 'state' && !scope.inRepeat) fail(at + ' 使用了仅允许在 repeat 内的占位符 ' + match[0]);
+      }
+      for (const match of text.matchAll(ANY_PLACEHOLDER_RE)) {
+        const token = match[1];
+        if (token.startsWith('input.') || token.startsWith('urlencode.input.') ||
+            /^(?:item(?:\.[^{}]+)?|index|state(?:\.[^{}]+)?)$/.test(token) ||
+            /^urlencode\.(?:item(?:\.[^{}]+)?|state(?:\.[^{}]+)?)$/.test(token)) continue;
+        if (TODAY_PLACEHOLDER_RE.test(token)) continue;
+        fail(at + ' 包含不支持的 Workflow 占位符：' + match[0]);
       }
     }
   };
