@@ -1,0 +1,124 @@
+{
+  "$schema": "../../../schema/plugin.schema.json",
+  "id": "workflow-operator.crypto",
+  "name": "通用摘要算法算子",
+  "type": "plugin",
+  "pointId": "workflow-operator",
+  "specVersion": 1,
+  "entry": "call",
+  "code": "plugins/workflow-operator/crypto/index.js",
+  "origin": "manual",
+  "intent": "提供纯 JavaScript 的 UTF-8 字符串 MD5 与 SHA-1 摘要计算，供 Workflow 构造兼容协议签名或生成稳定指纹；不访问网络、时钟、随机数或宿主能力。",
+  "readme": "plugins/workflow-operator/crypto/README.md",
+  "license": "MIT",
+  "tags": [
+    "workflow-operator",
+    "crypto",
+    "md5",
+    "sha1",
+    "digest"
+  ],
+  "category": "算子",
+  "exposes": [
+    {
+      "name": "md5",
+      "description": "计算字符串的 MD5 摘要。传 {text:string}，返回 32 位小写十六进制字符串；输入按 UTF-8 编码。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "待计算的原始字符串，按 UTF-8 编码。"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      },
+      "kind": "pure",
+      "idempotent": true
+    },
+    {
+      "name": "sha1",
+      "description": "计算字符串的 SHA-1 摘要。传 {text:string}，返回 40 位小写十六进制字符串；输入按 UTF-8 编码。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "待计算的原始字符串，按 UTF-8 编码。"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      },
+      "kind": "pure",
+      "idempotent": true
+    }
+  ],
+  "smoke": [
+    {
+      "method": "md5",
+      "args": [
+        {
+          "text": ""
+        }
+      ],
+      "expect": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "method": "md5",
+      "args": [
+        {
+          "text": "abc"
+        }
+      ],
+      "expect": "900150983cd24fb0d6963f7d28e17f72"
+    },
+    {
+      "method": "md5",
+      "args": [
+        {
+          "text": "你好"
+        }
+      ],
+      "expect": "7eca689f0d3389d9dea66ae112e5cfd7"
+    },
+    {
+      "method": "sha1",
+      "args": [
+        {
+          "text": ""
+        }
+      ],
+      "expect": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+    },
+    {
+      "method": "sha1",
+      "args": [
+        {
+          "text": "abc"
+        }
+      ],
+      "expect": "a9993e364706816aba3e25717850c26c9cd0d89d"
+    },
+    {
+      "method": "sha1",
+      "args": [
+        {
+          "text": "你好"
+        }
+      ],
+      "expect": "440ee0853ad1e99f962b63e459ef992d7c211722"
+    }
+  ]
+}
