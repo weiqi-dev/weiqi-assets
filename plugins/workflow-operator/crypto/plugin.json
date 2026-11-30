@@ -1,14 +1,14 @@
 {
   "$schema": "../../../schema/plugin.schema.json",
   "id": "workflow-operator.crypto",
-  "name": "通用摘要算法算子",
+  "name": "通用摘要与 API 签名算子",
   "type": "plugin",
   "pointId": "workflow-operator",
   "specVersion": 1,
   "entry": "call",
   "code": "plugins/workflow-operator/crypto/index.js",
   "origin": "manual",
-  "intent": "提供纯 JavaScript 的 UTF-8 字符串 MD5 与 SHA-1 摘要计算，供 Workflow 构造兼容协议签名或生成稳定指纹；不访问网络、时钟、随机数或宿主能力。",
+  "intent": "提供纯 JavaScript UTF-8 字符串 MD5、SHA-1 摘要，以及弈客公开直播 API 所需的动态签名请求头；不访问网络。",
   "readme": "plugins/workflow-operator/crypto/README.md",
   "license": "MIT",
   "tags": [
@@ -63,6 +63,25 @@
       },
       "kind": "pure",
       "idempotent": true
+    },
+    {
+      "name": "yikeHeaders",
+      "description": "生成弈客公开直播列表 API 所需的动态签名请求头。传空对象，返回 headers 对象；内部使用当前毫秒时间与随机 nonce。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": { "type": "string", "description": "可选的毫秒时间戳；省略时读取当前时间。" },
+          "curtime": { "type": "string", "description": "可选的签名时间；省略时读取当前时间。" },
+          "nonce": { "type": "string", "description": "可选的随机数；省略时生成 0..1e8 的随机整数。" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": { "type": "string" }
+      },
+      "kind": "io",
+      "idempotent": false
     }
   ],
   "smoke": [
@@ -119,6 +138,29 @@
         }
       ],
       "expect": "440ee0853ad1e99f962b63e459ef992d7c211722"
+    },
+    {
+      "method": "yikeHeaders",
+      "args": [
+        { "timestamp": "1700000000000", "curtime": "1700000000001", "nonce": "12345678" }
+      ],
+      "expect": {
+        "AppKey": "3396jtzhK57XhJom",
+        "CurTime": "1700000000001",
+        "CheckSum": "a7f8d017b2bdc249b159e676e447557e215c2643",
+        "Nonce": "12345678",
+        "accesstoken": "964db73af519ceeab44516bbb5a087dd",
+        "usertoken": "-1",
+        "version": "96813",
+        "Platform": "web",
+        "timestamp": "1700000000000",
+        "uuid": "web",
+        "accept-language": "zh-cn",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/plain, */*",
+        "Referer": "https://home.yikeweiqi.com/",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      }
     }
   ]
 }

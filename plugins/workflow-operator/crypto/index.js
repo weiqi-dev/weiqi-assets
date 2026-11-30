@@ -63,11 +63,40 @@ function sha1(s) {
   }
   return h.map(h32).join("");
 }
+function yikeHeaders(arg) {
+  var appKey = "3396jtzhK57XhJom";
+  var appSecret = "hfdSXRKm0DQyLmNXmNCNkZpjy2o5q1Hk";
+  var salt = "@1%e$5*f@3";
+  arg = arg || {};
+  var nonce = arg.nonce === undefined ? Math.round(Math.random() * 1e8).toString() : String(arg.nonce);
+  var timestamp = arg.timestamp === undefined ? Date.now().toString() : String(arg.timestamp);
+  var curtime = arg.curtime === undefined ? Date.now().toString() : String(arg.curtime);
+  return {
+    "AppKey": appKey,
+    "CurTime": curtime,
+    "CheckSum": sha1(appSecret + nonce + curtime),
+    "Nonce": nonce,
+    "accesstoken": md5(salt + md5(timestamp) + "web"),
+    "usertoken": "-1",
+    "version": "96813",
+    "Platform": "web",
+    "timestamp": timestamp,
+    "uuid": "web",
+    "accept-language": "zh-cn",
+    "Content-Type": "application/json",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://home.yikeweiqi.com/",
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  };
+}
+
 function call(input) {
   if (!input || typeof input.method !== "string") throw new Error("缺少 method");
   if (!Array.isArray(input.args) || input.args.length !== 1) throw new Error("args 必须是含一个参数对象的数组");
   var arg = input.args[0];
-  if (!arg || typeof arg !== "object" || Array.isArray(arg) || typeof arg.text !== "string") throw new Error("text 必须是字符串");
+  if (!arg || typeof arg !== "object" || Array.isArray(arg)) throw new Error("参数必须是对象");
+  if (input.method === "yikeHeaders") return yikeHeaders(arg);
+  if (typeof arg.text !== "string") throw new Error("text 必须是字符串");
   if (input.method === "md5") return md5(arg.text);
   if (input.method === "sha1") return sha1(arg.text);
   throw new Error("不支持的方法：" + input.method);
