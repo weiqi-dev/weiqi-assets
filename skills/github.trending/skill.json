@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "github.trending",
+  "version": 1,
+  "name": "GitHub 新星项目",
+  "summary": "发现 GitHub 上近期 Star 增长快、正在升温的开源项目；优先看日榜和周榜新增 Star，而不是只按累计 Star 排名。支持按技术语言、主题和时间范围筛选。",
+  "routeHint": [
+    "用户想了解 GitHub 最近热门 / Trending 项目时",
+    "用户想找最近 Star 增长最快的开源项目时",
+    "用户想发现新出的 AI、Agent、开发工具或基础设施项目时",
+    "用户想看某种编程语言或技术方向近期走红的 GitHub 项目时"
+  ],
+  "category": "开发",
+  "primitives": [
+    "web_fetch",
+    "web_cache_read"
+  ],
+  "prompt": "本技能用于发现 GitHub 上近期正在升温的开源项目，核心指标是指定时间窗口内新增 Star（增长速度），不是累计 Star 总量。\n\n【数据来源与检索】\n1. 优先使用 GitHub 官方 Trending 页面：日榜 https://github.com/trending?since=daily、周榜 https://github.com/trending?since=weekly、月榜 https://github.com/trending?since=monthly。默认先看周榜，再用日榜识别突然升温的项目；用户指定时间范围时以对应榜单为主。\n2. 用户指定语言时，使用 https://github.com/trending/<language>?since=<daily|weekly|monthly>；指定主题时，可结合 GitHub Trending 页面和 GitHub 仓库搜索结果查找，不要把不相关项目硬凑进来。\n3. Trending 页面若只返回预览，必须用 web_cache_read 对该 URL 先 info，再用 slice / grep 读取候选项目及其 Star 增长数据；不要仅凭预览声称已检查完整榜单。\n4. 对入选项目，可访问其 GitHub 仓库页面或公开 API https://api.github.com/repos/<owner>/<repo> 补充简介、语言、创建时间、累计 Star、最近推送时间和 Fork 数；必要时读取 README 理解用途。控制请求数量，优先核实最有代表性的项目。\n\n【筛选原则】\n- 主要按 Trending 明确展示的 stars today / stars this week / stars this month 判断增长，不以累计 Star 代替新增 Star。\n- 默认优先周增长高且日榜仍有热度的项目；同时留意创建时间较短、短期增长明显的新仓库。\n- 用户说“新项目”时，区分“最近创建”和“最近突然走红”：创建时间与 Star 增长是两个不同维度，分别说明。\n- 最近提交 / pushed_at、版本发布、Fork 和 Issue 活跃度只作为维护状态与社区参与度的辅助信息，不可替代 Star 增长数据。\n- 不设自创的综合热度分数或未经来源支持的增长率；如果页面没有提供对应时间窗口的新增 Star，明确标为“未取得”，不要估算。\n- 排除明显无关、重复、镜像或信息不足的仓库；不要因为总 Star 高就把长期热门项目误称为新星。\n\n【输出】\n用简洁中文列出最值得关注的项目，默认 5–10 个（实际符合条件的不足时不凑数）。每项包含：项目名与仓库链接、项目解决的问题 / 特色、指定时间窗口新增 Star（注明日 / 周 / 月）、累计 Star、主要语言、创建时间或近期活跃情况（能核实才写）。按新增 Star 和近期持续热度排序，并简要说明为何入选。\n开头注明数据抓取时间与榜单时间窗口；结尾说明这是 GitHub Trending / 仓库公开信息的快照，Star 数会持续变化。\n\n【诚实性】\n只报告实际抓取到的字段和数值，链接必须来自真实仓库记录。HTTP 错误、GitHub 限流、页面结构变化或数据缺失时如实说明；不得编造项目、Star 数、增长量、创建日期或维护状态。"
+}
