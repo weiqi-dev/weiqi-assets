@@ -296,7 +296,7 @@
     },
     {
       "id": "event.import",
-      "version": 7,
+      "version": 8,
       "name": "赛事对阵表导入",
       "summary": "从微信公众号文章、用户上传的 PDF 或对阵表图片中识别围棋赛事对阵表，整理成结构化草稿后交给赛事页面预览并确认导入。",
       "routeHint": [
