@@ -71,14 +71,6 @@
       "specVersion": 1,
       "path": "plugins/workflow-operator/crypto/plugin.json",
       "category": "算子"
-    },
-    {
-      "id": "prompt.core",
-      "type": "prompt",
-      "name": "核心对话提示词",
-      "summary": "统一管理对话、任务、记忆、技能、插件开发及宿主工具说明等 LLM 提示词。",
-      "path": "prompts/core/prompt.json",
-      "category": "开发"
     }
   ]
 }
