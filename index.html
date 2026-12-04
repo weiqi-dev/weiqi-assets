@@ -47,22 +47,23 @@
 <div class="container">
   <div class="header">
     <h1>⚫⚪ Weiqi Assets</h1>
-    <p>weiqi-bot 的开放扩展资源库<br>插件工件 · LLM 工具声明 · 技能配方 · SGF 分享</p>
+    <p>weiqi-bot 的开放扩展资源库<br>插件工件 · LLM 工具声明 · 提示词插件 · 技能配方 · SGF 分享</p>
   </div>
 
   <div class="card">
-    <h2>📥 扩展资源下载入口（插件 / 工具）</h2>
-    <p>插件与 LLM 工具声明走这个清单，先取清单再按条目路径取资源：</p>
+    <h2>📥 扩展资源下载入口（插件 / 工具 / 提示词）</h2>
+    <p>插件、LLM 工具声明与提示词插件共用顶层清单，先取清单再按条目路径取资源：</p>
     <div class="url">https://weiqi-dev.github.io/weiqi-assets/registry.json</div>
     <pre>GET /registry.json
  → 过滤 type / pointId / id（只装 plugin）
  → GET &lt;entry.path&gt;
  → 插件：GET &lt;manifest.code&gt; 取源码，构造 PluginArtifact
  → 工具：仅展示 definition，不注册执行器
+ → 提示词：读取 prompt.json，按 Prompt ID 注册 / 更新 / 删除，不执行代码
  → 校验：PluginValidator + QuickJS 试跑 + validateRankingOutput
- → 写入工件（enabled=false，人工启用）</pre>
+ → 插件写入工件（enabled=false，人工启用）</pre>
     <p>所有路径都是仓库内相对路径，以 <code>registry.baseUrl</code> 为基准拼接。
-       默认源只读、由 git 发布；宿主可另加自定义源。下载 ≠ 安装 ≠ 启用；失败一律回落宿主内置实现。</p>
+       默认源只读、由 git 发布；宿主可另加自定义源。提示词插件由宿主自动同步，修改内容发布新版本即可；助手页提示词列表只读。</p>
   </div>
 
   <div class="card">

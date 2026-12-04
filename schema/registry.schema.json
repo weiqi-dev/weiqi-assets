@@ -24,7 +24,7 @@
       "required": ["id", "type", "name", "summary", "path"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
-        "type": { "type": "string", "enum": ["plugin", "tool"] },
+        "type": { "type": "string", "enum": ["plugin", "tool", "prompt"] },
         "name": { "type": "string", "minLength": 1 },
         "summary": { "type": "string", "minLength": 1 },
         "category": {
@@ -34,7 +34,7 @@
         },
         "pointId": { "type": "string" },
         "specVersion": { "type": "integer", "minimum": 1 },
-        "path": { "type": "string", "pattern": "^(plugins|tools)/[A-Za-z0-9._/-]+\\.json$" }
+        "path": { "type": "string", "pattern": "^(plugins|tools|prompts)/[A-Za-z0-9._/-]+\\.json$" }
       },
       "allOf": [
         {

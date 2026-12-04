@@ -490,6 +490,30 @@ function validateTool(manifestPath, entry) {
   }
 }
 
+function validatePromptPlugin(manifestPath, entry) {
+  const m = readJson(manifestPath);
+  if (!m) return;
+  const ctx = manifestPath;
+  if (m.type !== 'prompt') fail(`${ctx}.type 必须是 "prompt"`);
+  if (m.id !== entry.id) fail(`${ctx}.id (${m.id}) 与 registry 条目 (${entry.id}) 不一致`);
+  requireString(m, 'name', ctx);
+  if (!Number.isInteger(m.version) || m.version < 1) fail(`${ctx}.version 必须是 >=1 的整数`);
+  if (!Array.isArray(m.prompts) || m.prompts.length === 0) {
+    fail(`${ctx}.prompts 必须是非空数组`);
+    return;
+  }
+  const ids = new Set();
+  for (const [i, prompt] of m.prompts.entries()) {
+    const pc = `${ctx}.prompts[${i}]`;
+    const id = requireString(prompt, 'id', pc);
+    if (id && !ID_RE.test(id)) fail(`${pc}.id 不符合命名规则：${id}`);
+    if (id && ids.has(id)) fail(`${pc}.id 重复：${id}`);
+    if (id) ids.add(id);
+    requireString(prompt, 'name', pc);
+    requireString(prompt, 'content', pc);
+  }
+}
+
 /** SGF 分享站点的 URL 契约（见 share/README.md 与 weiqi-bot/services/share/WeiqiAssetsUrls.ts） */
 function validateShareUrls() {
   const libPath = 'share/share.js';
@@ -697,19 +721,21 @@ function main() {
       requireString(r, 'summary', ctx);
       validateCategory(r, ctx);
       const path = requireString(r, 'path', ctx);
-      if (path && !/^(plugins|tools)\/[A-Za-z0-9._/-]+\.json$/.test(path)) {
-        fail(`${ctx}.path 必须位于 plugins/ 或 tools/ 下且以 .json 结尾`);
+      if (path && !/^(plugins|tools|prompts)\/[A-Za-z0-9._/-]+\.json$/.test(path)) {
+        fail(`${ctx}.path 必须位于 plugins/、tools/ 或 prompts/ 下且以 .json 结尾`);
       }
       if (path && seenPaths.has(path)) fail(`${ctx}.path 重复：${path}`);
       if (path) seenPaths.add(path);
       if (path && !safePath(path)) { fail(`${ctx}.path 越界：${path}`); continue; }
-      if (!['plugin', 'tool'].includes(r.type)) { fail(`${ctx}.type 必须是 plugin 或 tool`); continue; }
+      if (!['plugin', 'tool', 'prompt'].includes(r.type)) { fail(`${ctx}.type 必须是 plugin、tool 或 prompt`); continue; }
       if (r.type === 'plugin') {
         requireString(r, 'pointId', ctx);
         if (!Number.isInteger(r.specVersion) || r.specVersion < 1) fail(`${ctx}.specVersion 必须是 >=1 的整数`);
         if (path) validatePlugin(path, r);
-      } else {
+      } else if (r.type === 'tool') {
         if (path) validateTool(path, r);
+      } else {
+        if (path) validatePromptPlugin(path, r);
       }
     }
   }
