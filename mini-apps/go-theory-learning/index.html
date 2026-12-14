@@ -13,12 +13,6 @@
     button, input { font: inherit; }
     button { min-height: 44px; border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer; }
     button:disabled { opacity: .55; cursor: wait; }
-    #layout-debug { position:fixed; z-index:2147483647; left:8px; right:8px; bottom:8px; max-height:42vh; overflow:auto; padding:8px 10px; border:1px solid #777; border-radius:8px; background:rgba(20,20,28,.94); color:#fff; font:11px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
-    #layout-debug summary { cursor:pointer; font:600 12px/1.5 system-ui,sans-serif; }
-    #layout-debug .debug-toolbar { display:flex; align-items:center; gap:10px; margin-top:8px; }
-    #layout-debug .debug-copy { min-height:36px; padding:7px 12px; border:1px solid #aaa; border-radius:7px; background:#fff; color:#222; font:600 12px/1.4 system-ui,sans-serif; }
-    #layout-debug .debug-copy-status { color:#d7f5d7; font:12px/1.4 system-ui,sans-serif; }
-    #layout-debug pre { margin:6px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
     .app { display: block; width: 100%; max-width: none; min-width: 0; min-height: 100vh; min-height: 100dvh; margin: 0; padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
     header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin: 4px 0 18px; }
     h1 { margin:0; font-size:clamp(22px, 6vw, 28px); line-height:1.3; letter-spacing:.02em; }
@@ -85,101 +79,6 @@
   </main>
   <script>
     (() => {
-      const app = document.getElementById('app');
-      const panel = document.getElementById('main-panel');
-      const historyEl = document.getElementById('history');
-      const todoCount = document.getElementById('todo-count');
-      const learnedCount = document.getElementById('learned-count');
-      const questionCount = document.getElementById('question-count');
-      const debug = document.createElement('details');
-      debug.id = 'layout-debug';
-      const debugSummary = document.createElement('summary');
-      debugSummary.textContent = '布局诊断日志（展开查看，长按文字可复制）';
-      const debugToolbar = document.createElement('div');
-      debugToolbar.className = 'debug-toolbar';
-      const debugCopy = document.createElement('button');
-      debugCopy.type = 'button';
-      debugCopy.className = 'debug-copy';
-      debugCopy.textContent = '复制完整诊断信息';
-      const debugCopyStatus = document.createElement('span');
-      debugCopyStatus.className = 'debug-copy-status';
-      debugToolbar.append(debugCopy, debugCopyStatus);
-      const debugOutput = document.createElement('pre');
-      debug.append(debugSummary, debugToolbar, debugOutput);
-      const copyDiagnostic = async () => {
-        const value = debugOutput.textContent || '';
-        if (!value) {
-          debugCopyStatus.textContent = '暂无诊断信息';
-          return;
-        }
-        debugCopy.disabled = true;
-        debugCopyStatus.textContent = '正在复制…';
-        try {
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(value);
-          } else {
-            throw new Error('Clipboard API unavailable');
-          }
-          debugCopyStatus.textContent = '已复制，可以直接粘贴发送';
-        } catch {
-          const temporary = document.createElement('textarea');
-          temporary.value = value;
-          temporary.setAttribute('readonly', '');
-          temporary.style.position = 'fixed';
-          temporary.style.left = '-9999px';
-          temporary.style.top = '0';
-          document.body.append(temporary);
-          temporary.select();
-          temporary.setSelectionRange(0, temporary.value.length);
-          let copied = false;
-          try { copied = document.execCommand('copy'); } catch {}
-          temporary.remove();
-          debugCopyStatus.textContent = copied
-            ? '已复制，可以直接粘贴发送'
-            : '自动复制受限，请长按诊断文字复制';
-        } finally {
-          debugCopy.disabled = false;
-        }
-      };
-      debugCopy.addEventListener('click', copyDiagnostic);
-      document.body.append(debug);
-      const measure = node => {
-        if (!node) return null;
-        const rect = node.getBoundingClientRect();
-        const style = getComputedStyle(node);
-        return {
-          rect: { x: Math.round(rect.x * 10) / 10, y: Math.round(rect.y * 10) / 10, width: Math.round(rect.width * 10) / 10, height: Math.round(rect.height * 10) / 10 },
-          css: { display: style.display, width: style.width, maxWidth: style.maxWidth, minWidth: style.minWidth, boxSizing: style.boxSizing, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight, marginLeft: style.marginLeft, marginRight: style.marginRight }
-        };
-      };
-      let hostLayoutDiagnostic = null;
-      window.addEventListener('message', event => {
-        if (event.source !== window.parent || event.data?.channel !== 'weiqi-mini-app:host-diagnostic') return;
-        hostLayoutDiagnostic = event.data.payload || null;
-        updateLayoutDebug();
-      });
-      const updateLayoutDebug = () => {
-        const viewportMeta = document.querySelector('meta[name="viewport"]');
-        const report = {
-          time: new Date().toISOString(),
-          host: hostLayoutDiagnostic,
-          window: { innerWidth: window.innerWidth, innerHeight: window.innerHeight, outerWidth: window.outerWidth, outerHeight: window.outerHeight, devicePixelRatio: window.devicePixelRatio, screenWidth: screen.width, screenHeight: screen.height, visualViewport: window.visualViewport ? { width: window.visualViewport.width, height: window.visualViewport.height, scale: window.visualViewport.scale, offsetLeft: window.visualViewport.offsetLeft } : null },
-          document: { compatMode: document.compatMode, clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, bodyClientWidth: document.body.clientWidth, bodyScrollWidth: document.body.scrollWidth, viewportMeta: viewportMeta?.content || 'MISSING' },
-          elements: { html: measure(document.documentElement), body: measure(document.body), app: measure(app), header: measure(app.querySelector('header')), stats: measure(app.querySelector('.stats')), panel: measure(document.getElementById('main-panel')), debug: measure(debug) },
-          media: { min600: matchMedia('(min-width: 600px)').matches, min700: matchMedia('(min-width: 700px)').matches, orientation: matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape' }
-        };
-        debugOutput.textContent = JSON.stringify(report, null, 2);
-        console.log('[MiniApp layout diagnostic]', report);
-      };
-      updateLayoutDebug();
-      window.addEventListener('resize', updateLayoutDebug, { passive: true });
-      window.visualViewport?.addEventListener('resize', updateLayoutDebug, { passive: true });
-      if (typeof ResizeObserver !== 'undefined') {
-        const layoutObserver = new ResizeObserver(updateLayoutDebug);
-        layoutObserver.observe(app);
-        layoutObserver.observe(document.getElementById('main-panel'));
-      }
-
       const STORAGE_KEY = 'learning-state';
       const BATCH_SIZE = 3;
       let state = { queue: [], learned: [], attempts: [], nextBatch: 1 };
