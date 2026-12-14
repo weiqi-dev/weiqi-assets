@@ -93,7 +93,7 @@
 推导不出来就是「未分类」。该字段纯展示，**不参与安装 / 兼容 / 激活判定，也不进 LLM 提示词**；
 老资源、自定义源、LLM 自建技能不写它照样工作。
 
-### 提示词插件怎么写
+### 提示词资源怎么写
 
 提示词插件是纯 JSON 文本资源，不含可执行代码。顶层 `registry.json` 登记 `type: "prompt"` 和 `prompts/<插件目录>/prompt.json` 路径；清单格式见 `schema/prompt.schema.json`。
 
