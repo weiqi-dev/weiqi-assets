@@ -185,7 +185,7 @@ weiqi-assets/
 
 ### 关于 `share/`
 
-顶层 `registry.json` **只登记 plugin / tool**（技能配方走独立的 `skills/registry.json`，见上文「三类扩展资源」），`share/` 也不进去。
+顶层 `registry.json` 登记 **plugin / tool / prompt / miniapp**；技能配方走独立的 `skills/registry.json`，`share/` 也不进入扩展资源清单。
 理由：顶层 registry 是「宿主按需下载的扩展资源」，
 而 share 是宿主直接拼 URL 引用的页面与脚本，塞进去只会让宿主多一层没必要的解析。
 
@@ -197,12 +197,12 @@ weiqi-assets/
 
 ```
 1. GET  /registry.json                     ← 唯一入口，schemaVersion 决定后续解析
-2. 按 type / pointId / id 过滤资源（只装 plugin）
+2. 按 type / pointId / id 分流资源：插件安装、工具只展示、提示词同步到 Prompt Manager、小程序安装到本地小程序库
 3. GET  <entry.path>                       ← 相对 registry.baseUrl 或本站点根
 4. 插件：GET  <manifest.code> 取源码 → 构造 PluginArtifact 写入工件存储
    工具：仅展示 definition，不注册执行器
 5. 校验（宿主侧）：PluginValidator + QuickJS 沙箱试跑（按 pointId 分派：ranking 验排名契约、workflow-operator 比对 smoke.expect）；任何失败不落库
-6. enabled 由用户决定；下载 ≠ 安装 ≠ 启用
+6. 插件 enabled 由用户决定；技能安装即启用；小程序安装后可从助手「小程序管理」打开；提示词同步不执行远端代码
 7. 工件记录 catalogRef（来源源 URL + 资源 id）；远端 code 与本地 code 不同时按钮变「更新」，
    走本地 revise(trigger:'manual') 保留 history，不新建副本
 ```
