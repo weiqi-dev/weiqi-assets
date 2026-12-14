@@ -148,9 +148,8 @@
       const normalizeItem = (item, batchNo, index) => {
         if (!item || typeof item.title !== 'string' || typeof item.content !== 'string' || !item.title.trim() || !item.content.trim()) return null;
         const quiz = item.quiz;
-        if (!quiz || !['choice', 'fill'].includes(quiz.type) || typeof quiz.question !== 'string' || typeof quiz.answer !== 'string') return null;
-        if (quiz.type === 'choice' && (!Array.isArray(quiz.options) || quiz.options.length < 2 || !quiz.options.includes(quiz.answer))) return null;
-        if (quiz.type === 'fill' && !quiz.answer.trim()) return null;
+        if (!quiz || quiz.type !== 'choice' || typeof quiz.question !== 'string' || typeof quiz.answer !== 'string') return null;
+        if (!Array.isArray(quiz.options) || quiz.options.length < 3 || !quiz.options.includes(quiz.answer)) return null;
         const accepted = Array.isArray(quiz.acceptedAnswers) ? quiz.acceptedAnswers.filter(x => typeof x === 'string') : [];
         return {
           occurrenceId: 'b' + batchNo + '-' + index + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
@@ -169,8 +168,8 @@
         try {
           const prompt = [
             '请生成一批适合自学的围棋理论知识点，严格只输出 JSON，不要 Markdown。',
-            '返回结构：{"items":[{"title":"知识点标题","content":"理论讲解，准确、完整、适合初学者阅读","keyPoints":["要点一","要点二"],"quiz":{"type":"choice或fill","question":"题目","options":["选项A","选项B","选项C"],"answer":"标准答案","acceptedAnswers":["填空可接受答案"],"explanation":"答案解析"}}]}',
-            '本批次生成 ' + BATCH_SIZE + ' 个知识点。每个知识点讲解约 120-180 个汉字，并配一道练习题。choice 必须提供 3 个选项且 answer 必须与其中一个选项完全一致；fill 不需要 options，answer 给出简洁标准答案，acceptedAnswers 可列同义答案。',
+            '返回结构：{"items":[{"title":"知识点标题","content":"理论讲解，准确、完整、适合初学者阅读","keyPoints":["要点一","要点二"],"quiz":{"type":"choice","question":"题目","options":["选项A","选项B","选项C"],"answer":"标准答案","explanation":"答案解析"}}]}',
+            '本批次生成 ' + BATCH_SIZE + ' 个知识点。每个知识点讲解约 120-180 个汉字，并配一道选择题。所有练习必须是选择题，严禁生成填空题或要求用户自行输入答案。每题提供 3-4 个清晰、互不重复且有迷惑性的选项，answer 必须与其中一个选项完全一致。',
             '主题限定围棋理论：规则、术语、棋理、布局、中盘、死活的文字原理、官子、形势判断、对局礼仪与学习方法。只讲理论，不要棋谱、坐标、图表、棋盘、图形、图片或 SVG，不要用图形符号描述棋形。',
             '讲解必须自洽，不编造规则；题目只考当前知识点，答案和解析准确。知识点可以与以前重复，也可以换角度复习。',
             '本地已学过的知识点标题（仅供避免连续重复，可仍在后续批次复习）：' + state.learned.slice(-30).map(x => x.title).join('、'),
