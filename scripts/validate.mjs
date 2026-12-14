@@ -494,32 +494,55 @@ function validateMiniApp(manifestPath, entry) {
   const m = readJson(manifestPath);
   if (!m) return;
   const ctx = manifestPath;
-  if (m.type !== 'miniapp') fail(`${ctx}.type 必须是 "miniapp"`);
-  if (m.id !== entry.id) fail(`${ctx}.id (${m.id}) 与 registry 条目 (${entry.id}) 不一致`);
+  if (m.type !== 'miniapp') fail(ctx + '.type 必须是 "miniapp"');
+  if (m.id !== entry.id) fail(ctx + '.id (' + m.id + ') 与 registry 条目 (' + entry.id + ') 不一致');
   if (typeof m.id !== 'string' || !/^[a-z][a-z0-9-]{1,47}$/.test(m.id)) {
-    fail(`${ctx}.id 格式不合法`);
+    fail(ctx + '.id 格式不合法');
   }
   const name = requireString(m, 'name', ctx);
   const description = requireString(m, 'description', ctx);
-  if (name && name.length > 40) fail(`${ctx}.name 不能超过 40 个字符`);
-  if (description && description.length > 160) fail(`${ctx}.description 不能超过 160 个字符`);
+  if (name && name.length > 40) fail(ctx + '.name 不能超过 40 个字符');
+  if (description && description.length > 160) fail(ctx + '.description 不能超过 160 个字符');
   if (typeof m.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(m.version)) {
-    fail(`${ctx}.version 必须符合 x.y.z 格式`);
+    fail(ctx + '.version 必须符合 x.y.z 格式');
   }
   if (m.entry !== 'index.html') {
-    fail(`${ctx}.entry 必须是 index.html`);
+    fail(ctx + '.entry 必须是 index.html');
     return;
   }
-  const htmlPath = `${dirname(manifestPath)}/${m.entry}`;
-  if (!safePath(htmlPath) || !existsSync(resolve(ROOT, htmlPath))) {
-    fail(`${ctx}.entry 指向的文件不存在或越界：${htmlPath}`);
-    return;
-  }
-  const html = readFileSync(resolve(ROOT, htmlPath), 'utf8');
-  if (html.length > 1_000_000) fail(`${htmlPath} 超过 V1 的 1 MB 限制`);
-  if (/<\s*base\b/i.test(html)) fail(`${htmlPath} 不得包含 base 标签`);
-}
 
+  const declared = m.files === undefined ? [m.entry] : m.files;
+  if (!Array.isArray(declared) || declared.length === 0 || !declared.includes(m.entry)) {
+    fail(ctx + '.files 若给必须是非空数组并包含 index.html');
+    return;
+  }
+  if (!declared.every((file) => typeof file === 'string' && file.trim())) {
+    fail(ctx + '.files 必须全部是非空相对路径');
+    return;
+  }
+  if (new Set(declared).size !== declared.length) fail(ctx + '.files 不能包含重复路径');
+
+  let totalChars = 0;
+  for (const file of declared) {
+    if (file.startsWith('/') || file.includes('\\') || /[:?#]/.test(file)
+      || file.split('/').some((part) => !part || part === '.' || part === '..')
+      || !/^[A-Za-z0-9._/-]+$/.test(file)) {
+      fail(ctx + '.files 包含不合法的工程相对路径：' + file);
+      continue;
+    }
+    const filePath = dirname(manifestPath) + '/' + file;
+    if (!safePath(filePath) || !existsSync(resolve(ROOT, filePath)) || !statSync(resolve(ROOT, filePath)).isFile()) {
+      fail(ctx + '.files 指向的文件不存在或越界：' + filePath);
+      continue;
+    }
+    const source = readFileSync(resolve(ROOT, filePath), 'utf8');
+    totalChars += source.length;
+    if (file === 'index.html' && /<\s*base\b/i.test(source)) {
+      fail(filePath + ' 不得包含 base 标签');
+    }
+  }
+  if (totalChars > 1_000_000) fail(ctx + '.files 工程源码总量超过 1 MB');
+}
 function validatePromptPlugin(manifestPath, entry) {
   const m = readJson(manifestPath);
   if (!m) return;
