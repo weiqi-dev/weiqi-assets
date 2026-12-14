@@ -399,7 +399,7 @@ function validatePlugin(manifestPath, entry) {
         for (const item of HIGH_RISK) {
           if (item.re.test(code)) fail(`${codePath}：${item.reason}`);
         }
-        if (entryName && !new RegExp(`\\b(function\\s+${entryName}\\s*\\(|(?:const|let|var)\\s+${entryName}\\s*=)`).test(code)) {
+        if (entryName && !new RegExp(`\b(function\s+${entryName}\s*\\(|(?:const|let|var)\s+${entryName}\s*=)`).test(code)) {
           fail(`${codePath} 未声明入口函数 ${entryName}`);
         }
       }
@@ -503,7 +503,7 @@ function validateMiniApp(manifestPath, entry) {
   const description = requireString(m, 'description', ctx);
   if (name && name.length > 40) fail(`${ctx}.name 不能超过 40 个字符`);
   if (description && description.length > 160) fail(`${ctx}.description 不能超过 160 个字符`);
-  if (typeof m.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(m.version)) {
+  if (typeof m.version !== 'string' || !/^\d+\\.\d+\\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(m.version)) {
     fail(`${ctx}.version 必须符合 x.y.z 格式`);
   }
   if (m.entry !== 'index.html') {
@@ -517,7 +517,7 @@ function validateMiniApp(manifestPath, entry) {
   }
   const html = readFileSync(resolve(ROOT, htmlPath), 'utf8');
   if (html.length > 1_000_000) fail(`${htmlPath} 超过 V1 的 1 MB 限制`);
-  if (/<\\s*base\\b/i.test(html)) fail(`${htmlPath} 不得包含 base 标签`);
+  if (/<\s*base\b/i.test(html)) fail(`${htmlPath} 不得包含 base 标签`);
 }
 
 function validatePromptPlugin(manifestPath, entry) {
@@ -751,7 +751,7 @@ function main() {
       requireString(r, 'summary', ctx);
       validateCategory(r, ctx);
       const path = requireString(r, 'path', ctx);
-      if (path && !/^(plugins|tools|prompts)\/[A-Za-z0-9._/-]+\.json$/.test(path)) {
+      if (path && !/^(plugins|tools|prompts|mini-apps)\/[A-Za-z0-9._/-]+\.json$/.test(path)) {
         fail(`${ctx}.path 必须位于 plugins/、tools/、prompts/ 或 mini-apps/ 下且以 .json 结尾`);
       }
       if (path && seenPaths.has(path)) fail(`${ctx}.path 重复：${path}`);
