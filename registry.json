@@ -84,7 +84,7 @@
       "id": "go-theory-learning",
       "type": "miniapp",
       "name": "围棋理论学习",
-      "summary": "按批次获取围棋理论知识点，逐个学习并完成选择题或填空题，自动保存待学、已学和作答记录。",
+      "summary": "按批次学习围棋理论知识点，每个知识点配一道选择题，自动保存学习进度与练习记录。",
       "path": "mini-apps/go-theory-learning/miniapp.json",
       "category": "围棋"
     }
