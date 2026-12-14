@@ -399,7 +399,7 @@ function validatePlugin(manifestPath, entry) {
         for (const item of HIGH_RISK) {
           if (item.re.test(code)) fail(`${codePath}：${item.reason}`);
         }
-        if (entryName && !new RegExp(String.raw`\b(function\s+${entryName}\s*\\(|(?:const|let|var)\s+${entryName}\s*=)`).test(code)) {
+        if (entryName && !new RegExp(String.raw`\b(function\s+${entryName}\s*\(|(?:const|let|var)\s+${entryName}\s*=)`).test(code)) {
           fail(`${codePath} 未声明入口函数 ${entryName}`);
         }
       }
