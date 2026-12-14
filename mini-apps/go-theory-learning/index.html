@@ -266,7 +266,6 @@
           return;
         }
         panel.classList.remove('empty');
-        const index = state.learned.length + 1;
         panel.append(el('div', 'eyebrow', phase === 'quiz' || phase === 'result' ? '知识点练习' : '本次学习 · 知识点'));
         panel.append(el('h2', '', item.title));
         if (phase === 'lesson') {
