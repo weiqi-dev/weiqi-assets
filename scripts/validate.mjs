@@ -490,6 +490,36 @@ function validateTool(manifestPath, entry) {
   }
 }
 
+function validateMiniApp(manifestPath, entry) {
+  const m = readJson(manifestPath);
+  if (!m) return;
+  const ctx = manifestPath;
+  if (m.type !== 'miniapp') fail(`${ctx}.type 必须是 "miniapp"`);
+  if (m.id !== entry.id) fail(`${ctx}.id (${m.id}) 与 registry 条目 (${entry.id}) 不一致`);
+  if (typeof m.id !== 'string' || !/^[a-z][a-z0-9-]{1,47}$/.test(m.id)) {
+    fail(`${ctx}.id 格式不合法`);
+  }
+  const name = requireString(m, 'name', ctx);
+  const description = requireString(m, 'description', ctx);
+  if (name && name.length > 40) fail(`${ctx}.name 不能超过 40 个字符`);
+  if (description && description.length > 160) fail(`${ctx}.description 不能超过 160 个字符`);
+  if (typeof m.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(m.version)) {
+    fail(`${ctx}.version 必须符合 x.y.z 格式`);
+  }
+  if (m.entry !== 'index.html') {
+    fail(`${ctx}.entry 必须是 index.html`);
+    return;
+  }
+  const htmlPath = `${dirname(manifestPath)}/${m.entry}`;
+  if (!safePath(htmlPath) || !existsSync(resolve(ROOT, htmlPath))) {
+    fail(`${ctx}.entry 指向的文件不存在或越界：${htmlPath}`);
+    return;
+  }
+  const html = readFileSync(resolve(ROOT, htmlPath), 'utf8');
+  if (html.length > 1_000_000) fail(`${htmlPath} 超过 V1 的 1 MB 限制`);
+  if (/<\\s*base\\b/i.test(html)) fail(`${htmlPath} 不得包含 base 标签`);
+}
+
 function validatePromptPlugin(manifestPath, entry) {
   const m = readJson(manifestPath);
   if (!m) return;
@@ -722,20 +752,22 @@ function main() {
       validateCategory(r, ctx);
       const path = requireString(r, 'path', ctx);
       if (path && !/^(plugins|tools|prompts)\/[A-Za-z0-9._/-]+\.json$/.test(path)) {
-        fail(`${ctx}.path 必须位于 plugins/、tools/ 或 prompts/ 下且以 .json 结尾`);
+        fail(`${ctx}.path 必须位于 plugins/、tools/、prompts/ 或 mini-apps/ 下且以 .json 结尾`);
       }
       if (path && seenPaths.has(path)) fail(`${ctx}.path 重复：${path}`);
       if (path) seenPaths.add(path);
       if (path && !safePath(path)) { fail(`${ctx}.path 越界：${path}`); continue; }
-      if (!['plugin', 'tool', 'prompt'].includes(r.type)) { fail(`${ctx}.type 必须是 plugin、tool 或 prompt`); continue; }
+      if (!['plugin', 'tool', 'prompt', 'miniapp'].includes(r.type)) { fail(`${ctx}.type 必须是 plugin、tool、prompt 或 miniapp`); continue; }
       if (r.type === 'plugin') {
         requireString(r, 'pointId', ctx);
         if (!Number.isInteger(r.specVersion) || r.specVersion < 1) fail(`${ctx}.specVersion 必须是 >=1 的整数`);
         if (path) validatePlugin(path, r);
       } else if (r.type === 'tool') {
         if (path) validateTool(path, r);
-      } else {
+      } else if (r.type === 'prompt') {
         if (path) validatePromptPlugin(path, r);
+      } else {
+        if (path) validateMiniApp(path, r);
       }
     }
   }
