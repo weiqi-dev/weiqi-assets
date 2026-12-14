@@ -92,6 +92,8 @@
 
       const STORAGE_KEY = 'learning-state';
       const BATCH_SIZE = 3;
+      const HISTORY_PAGE_SIZE = 10;
+      let historyIds = [], attemptIds = [], historyLoaded = 0, historyLoading = false;
       let state = { queue: [], learned: [], attempts: [], nextBatch: 1 };
       let savedLearnedCount = 0;
       let savedAttemptCount = 0;
@@ -126,16 +128,16 @@
         await window.miniapp.storage.set(STORAGE_KEY, {
           queue: state.queue,
           nextBatch: state.nextBatch,
-          learnedIds: state.learned.map(item => item.occurrenceId),
-          attemptIds: state.attempts.map(item => item.occurrenceId)
+          learnedIds: historyIds,
+          attemptIds
         });
         savedLearnedCount = state.learned.length;
         savedAttemptCount = state.attempts.length;
       };
       const updateStats = () => {
         todoCount.textContent = String(state.queue.length);
-        learnedCount.textContent = String(state.learned.length);
-        questionCount.textContent = String(state.attempts.length);
+        learnedCount.textContent = String(historyIds.length || state.learned.length);
+        questionCount.textContent = String(attemptIds.length || state.attempts.length);
       };
       const showLoading = message => {
         panel.replaceChildren();
@@ -219,6 +221,7 @@
           completedAt: new Date().toISOString()
         };
         state.attempts.push(attempt);
+        attemptIds.push(attempt.occurrenceId);
         state.learned.push({
           occurrenceId: item.occurrenceId,
           title: item.title,
@@ -227,6 +230,7 @@
           completedAt: attempt.completedAt,
           correct
         });
+        historyIds.push(item.occurrenceId);
         state.queue.shift();
         checked = true;
         await save();
@@ -236,12 +240,14 @@
       };
       const renderHistory = () => {
         historyEl.replaceChildren();
-        const recent = state.learned.slice(-5).reverse();
-        if (!recent.length) {
+        const visibleIds = historyIds.slice().reverse().slice(0, historyLoaded);
+        if (!visibleIds.length) {
           historyEl.append(el('p', 'notice', '还没有学习记录。'));
           return;
         }
-        recent.forEach(item => {
+        visibleIds.forEach(id => {
+          const item = state.learned.find(record => record.occurrenceId === id);
+          if (!item) return;
           const row = button('', 'history-item', () => { historyDetailId = item.occurrenceId; render(); });
           row.append(el('strong', '', item.title), el('small', '', new Date(item.completedAt).toLocaleString()));
           const attempt = state.attempts.find(record => record.occurrenceId === item.occurrenceId);
@@ -249,7 +255,30 @@
           else row.append(el('span', 'history-result', '查看学习内容 ›'));
           historyEl.append(row);
         });
+        if (historyLoaded < historyIds.length) historyEl.append(el('p', 'notice', '继续向下滚动，加载更早的学习记录…'));
       };
+      const loadMoreHistory = async () => {
+        if (historyLoading || historyLoaded >= historyIds.length) return;
+        historyLoading = true;
+        const ids = historyIds.slice().reverse().slice(historyLoaded, historyLoaded + HISTORY_PAGE_SIZE);
+        try {
+          const missingLearned = ids.filter(id => !state.learned.some(item => item.occurrenceId === id));
+          const missingAttempts = ids.filter(id => attemptIds.includes(id) && !state.attempts.some(item => item.occurrenceId === id));
+          const [learned, attempts] = await Promise.all([
+            Promise.all(missingLearned.map(id => window.miniapp.storage.get('learned-' + id))),
+            Promise.all(missingAttempts.map(id => window.miniapp.storage.get('attempt-' + id)))
+          ]);
+          state.learned.push(...learned.filter(Boolean));
+          state.attempts.push(...attempts.filter(Boolean));
+          historyLoaded += ids.length;
+          renderHistory();
+        } finally {
+          historyLoading = false;
+        }
+      };
+      window.addEventListener('scroll', () => {
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240) loadMoreHistory();
+      }, { passive: true });
       const render = () => {
         updateStats();
         renderHistory();
@@ -379,11 +408,12 @@
         try {
           const saved = await window.miniapp.storage.get(STORAGE_KEY);
           if (saved && typeof saved === 'object') {
-            const learnedIds = safeArray(saved.learnedIds).filter(x => typeof x === 'string');
-            const attemptIds = safeArray(saved.attemptIds).filter(x => typeof x === 'string');
+            historyIds = safeArray(saved.learnedIds).filter(x => typeof x === 'string');
+            attemptIds = safeArray(saved.attemptIds).filter(x => typeof x === 'string');
+            const initialIds = historyIds.slice().reverse().slice(0, HISTORY_PAGE_SIZE);
             const [learned, attempts] = await Promise.all([
-              Promise.all(learnedIds.map(id => window.miniapp.storage.get('learned-' + id))),
-              Promise.all(attemptIds.map(id => window.miniapp.storage.get('attempt-' + id)))
+              Promise.all(initialIds.map(id => window.miniapp.storage.get('learned-' + id))),
+              Promise.all(initialIds.filter(id => attemptIds.includes(id)).map(id => window.miniapp.storage.get('attempt-' + id)))
             ]);
             state = {
               queue: safeArray(saved.queue),
@@ -391,6 +421,7 @@
               attempts: attempts.filter(Boolean),
               nextBatch: Number(saved.nextBatch) > 0 ? Number(saved.nextBatch) : 1
             };
+            historyLoaded = initialIds.length;
             savedLearnedCount = state.learned.length;
             savedAttemptCount = state.attempts.length;
           }
