@@ -104,10 +104,17 @@
           css: { display: style.display, width: style.width, maxWidth: style.maxWidth, minWidth: style.minWidth, boxSizing: style.boxSizing, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight, marginLeft: style.marginLeft, marginRight: style.marginRight }
         };
       };
+      let hostLayoutDiagnostic = null;
+      window.addEventListener('message', event => {
+        if (event.source !== window.parent || event.data?.channel !== 'weiqi-mini-app:host-diagnostic') return;
+        hostLayoutDiagnostic = event.data.payload || null;
+        updateLayoutDebug();
+      });
       const updateLayoutDebug = () => {
         const viewportMeta = document.querySelector('meta[name="viewport"]');
         const report = {
           time: new Date().toISOString(),
+          host: hostLayoutDiagnostic,
           window: { innerWidth: window.innerWidth, innerHeight: window.innerHeight, outerWidth: window.outerWidth, outerHeight: window.outerHeight, devicePixelRatio: window.devicePixelRatio, screenWidth: screen.width, screenHeight: screen.height, visualViewport: window.visualViewport ? { width: window.visualViewport.width, height: window.visualViewport.height, scale: window.visualViewport.scale, offsetLeft: window.visualViewport.offsetLeft } : null },
           document: { compatMode: document.compatMode, clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, bodyClientWidth: document.body.clientWidth, bodyScrollWidth: document.body.scrollWidth, viewportMeta: viewportMeta?.content || 'MISSING' },
           elements: { html: measure(document.documentElement), body: measure(document.body), app: measure(app), header: measure(app.querySelector('header')), stats: measure(app.querySelector('.stats')), panel: measure(document.getElementById('main-panel')), debug: measure(debug) },
