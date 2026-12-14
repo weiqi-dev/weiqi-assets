@@ -1,13 +1,13 @@
 # weiqi-assets
 
-**weiqi-bot 的开放扩展资源库**：发布插件工件、LLM 工具声明、提示词插件与技能配方，供 weiqi-bot 按需发现、下载、安装或同步；同时托管 SGF 二维码分享的站点能力。
+**weiqi-bot 的开放扩展资源库**：发布插件工件、LLM 工具声明、提示词资源、小程序与技能配方，供 weiqi-bot 按需发现、下载、安装或同步；同时托管 SGF 二维码分享的站点能力。
 
 站点：<https://weiqi-dev.github.io/weiqi-assets/>
 
 > 本仓库是**纯静态资源**，不含构建产物、不含运行时依赖，也不内置任何棋谱/个人数据。
 > 宿主（weiqi-bot）决定下载什么、何时下载、是否启用；资源库只负责「能被找到、能被校验、能被取走」。
 
-## 四类扩展资源
+## 五类扩展资源
 
 | 类型 | 目录 | 清单入口 | 对齐的宿主契约 |
 |---|---|---|---|
@@ -15,16 +15,17 @@
 | LLM 工具声明 | `tools/` | 同上（与插件共用一份清单） | `weiqi-bot/application/model/IModelGateway.ts` 的 `ModelToolDefinition` |
 | 提示词插件 | `prompts/` | 同上，`type: "prompt"` | `weiqi-bot/application/prompt/PromptManager.ts` 的 Prompt ID / 文本 |
 | 技能配方 | `skills/` | **`skills/registry.json` 瘦索引 + `skills/<id>/skill.json` 完整配方** | `weiqi-bot/application/skill/SkillRecipe.ts` / `SkillTypes.ts` 的 `SkillRecipe` |
+| 小程序 | `mini-apps/` | 顶层 `registry.json` 的 `type: "miniapp"` | `weiqi-bot/application/mini-app` 的 manifest、HTML 与 sandbox 运行契约 |
 
-顶层 `registry.json` 是插件 / 工具 / 提示词插件的索引；技能是**两段式清单**：`skills/registry.json` 瘦索引只做目录，
+顶层 `registry.json` 是插件 / 工具 / 提示词 / 小程序的索引；技能是**两段式清单**：`skills/registry.json` 瘦索引只做目录，
 完整配方（真相）在各自 `skills/<id>/skill.json`。站点 `index.html` 运行时只 `fetch` 顶层清单与技能瘦索引渲染列表，
 本 README 不再逐条列举、也不写死数量。新增 / 修订技能按「建 `skills/<id>/` 目录放 `skill.json`
-+ 往 `skills/registry.json` 的 `skills[]` 追加索引条目」两步走；新增 / 修订插件 / 工具 / 提示词插件改 `registry.json` + 建条目目录。
++ 往 `skills/registry.json` 的 `skills[]` 追加索引条目」两步走；新增 / 修订插件 / 工具 / 提示词 / 小程序改 `registry.json` + 建条目目录。
 条目副本一律不进 README 或 `index.html`。
 
 插件是**可执行代码**（在宿主 QuickJS 沙箱里跑，零宿主能力）；工具目前是**声明镜像**（执行器由宿主内置，见各自 `tool.json` 的 `implementation.source`）；
-技能配方是**纯声明 JSON**，只引用宿主已注册的原语名，永远不含可执行代码。
-插件、工具与提示词插件通过顶层 `registry.json` 索引，`schema/` 给出 JSON Schema 契约，`scripts/validate.mjs` 做一致性校验。
+技能配方是**纯声明 JSON**，只引用宿主已注册的原语名，永远不含可执行代码；小程序是单文件 HTML 工件，由宿主隔离 sandbox 运行。
+插件、工具、提示词与小程序通过顶层 `registry.json` 索引，`schema/` 给出 JSON Schema 契约，`scripts/validate.mjs` 做一致性校验。
 **技能配方不进顶层 `registry.json`**：它是**独立两段式清单**（瘦索引 `skills/registry.json` + 每技能一个
 `skills/<id>/skill.json`），结构契约在 weiqi-bot 的 `SkillRecipe.ts`；带 workflow 的配方形状由本仓库
 `schema/workflow.schema.json` 描述，`scripts/validate.mjs` 的 `validateSkillRegistry()` 校验索引形状、path 存在、
@@ -92,7 +93,7 @@
 推导不出来就是「未分类」。该字段纯展示，**不参与安装 / 兼容 / 激活判定，也不进 LLM 提示词**；
 老资源、自定义源、LLM 自建技能不写它照样工作。
 
-### 提示词插件怎么写
+### 提示词资源怎么写
 
 提示词插件是纯 JSON 文本资源，不含可执行代码。顶层 `registry.json` 登记 `type: "prompt"` 和 `prompts/<插件目录>/prompt.json` 路径；清单格式见 `schema/prompt.schema.json`。
 
@@ -108,17 +109,34 @@
 }
 ```
 
-`prompts[]` 的 `id` 是宿主代码引用的稳定 Prompt ID。发布新版本即可新增或更新 ID；从该插件清单中移除某个 ID，宿主同步时会删除该插件原先管理的条目。宿主启动时自动同步，也可在助手页「提示词」列表中手动同步；该列表只读，正文修改一律通过本仓库发布。提示词插件的 `version` 每次发布内容变更时递增。
+`prompts[]` 的 `id` 是宿主代码引用的稳定 Prompt ID，必须已经登记在宿主 `bootstrap-prompts.json` / Prompt Manager 中。资源只能覆盖已有 ID 的正文，不得创建宿主未知的 ID；从资源中移除某个 ID 后，宿主会回落到内置版本。宿主启动时自动同步；助手页「提示词」列表只读，正文修改通过本仓库发布。提示词资源的 `version` 每次发布内容变更时递增。
+
+### 小程序资源怎么发布
+
+小程序是可安装、可独立运行的 HTML 工件，不是插件代码，也不是技能配方。顶层 `registry.json` 登记 `type: "miniapp"`，`path` 指向 `mini-apps/<id>/miniapp.json`；清单的 `entry` 固定为 `index.html`，宿主下载该 HTML 并保存到本地小程序库。
+
+目录示例：
+
+```
+mini-apps/
+└── go-learning/
+    ├── miniapp.json
+    └── index.html
+```
+
+`miniapp.json` 至少包含 `id`、`name`、`description`、`type: "miniapp"`、`version` 和 `entry: "index.html"`。V1 只允许一个 HTML 文件，使用原生 HTML/CSS/JavaScript；不能依赖 CDN、npm 包或外部网络资源。宿主安装时校验 manifest 与 HTML，并在隔离 iframe 中运行。
 
 ## 目录结构
 
 ```
 weiqi-assets/
-├── registry.json              # 顶层扩展资源清单（插件 / 工具，先取这个文件）
+├── registry.json              # 顶层扩展资源清单（插件 / 工具 / 提示词 / 小程序，先取这个文件）
 ├── schema/
 │   ├── registry.schema.json   # 清单契约
 │   ├── plugin.schema.json     # 插件元数据契约
-│   └── tool.schema.json       # 工具声明契约
+│   ├── tool.schema.json       # 工具声明契约
+│   ├── prompt.schema.json     # 提示词资源契约
+│   └── miniapp.schema.json    # 小程序 manifest 契约
 ├── plugins/                   # 插件工件，按扩展点分目录
 │   ├── ranking/               # ranking 扩展点（契约见 docs/extension-points.md）
 │   │   ├── total-score/       # 总分排序（可用工件）
@@ -144,9 +162,10 @@ weiqi-assets/
 │   └── web-fetch/v1/
 │       ├── tool.json
 │       └── README.md
-├── prompts/                   # 提示词插件，按插件 ID 分目录
+├── prompts/                   # 提示词资源
 │   └── core/
-│       └── prompt.json        # 一个插件可注册 / 更新 / 删除多个 Prompt ID
+│       └── prompt.json        # Prompt Manager 正文覆盖包
+├── mini-apps/                 # 可安装的小程序 HTML 工件（manifest + index.html）
 ├── skills/                    # 技能两段式清单：瘦索引 + 每技能一个目录
 │   ├── registry.json          # 瘦索引（schemaVersion=2，只做目录；每条 path=<id>/skill.json）
 │   └── <id>/                  # 每个技能一个目录，条目自动跟随索引，本树不逐条列举
@@ -166,7 +185,7 @@ weiqi-assets/
 
 ### 关于 `share/`
 
-顶层 `registry.json` **只登记 plugin / tool**（技能配方走独立的 `skills/registry.json`，见上文「三类扩展资源」），`share/` 也不进去。
+顶层 `registry.json` 登记 **plugin / tool / prompt / miniapp**；技能配方走独立的 `skills/registry.json`，`share/` 也不进入扩展资源清单。
 理由：顶层 registry 是「宿主按需下载的扩展资源」，
 而 share 是宿主直接拼 URL 引用的页面与脚本，塞进去只会让宿主多一层没必要的解析。
 
@@ -178,12 +197,12 @@ weiqi-assets/
 
 ```
 1. GET  /registry.json                     ← 唯一入口，schemaVersion 决定后续解析
-2. 按 type / pointId / id 过滤资源（只装 plugin）
+2. 按 type / pointId / id 分流资源：插件安装、工具只展示、提示词同步到 Prompt Manager、小程序安装到本地小程序库
 3. GET  <entry.path>                       ← 相对 registry.baseUrl 或本站点根
 4. 插件：GET  <manifest.code> 取源码 → 构造 PluginArtifact 写入工件存储
    工具：仅展示 definition，不注册执行器
 5. 校验（宿主侧）：PluginValidator + QuickJS 沙箱试跑（按 pointId 分派：ranking 验排名契约、workflow-operator 比对 smoke.expect）；任何失败不落库
-6. enabled 由用户决定；下载 ≠ 安装 ≠ 启用
+6. 插件 enabled 由用户决定；技能安装即启用；小程序安装后可从助手「小程序管理」打开；提示词同步不执行远端代码
 7. 工件记录 catalogRef（来源源 URL + 资源 id）；远端 code 与本地 code 不同时按钮变「更新」，
    走本地 revise(trigger:'manual') 保留 history，不新建副本
 ```
