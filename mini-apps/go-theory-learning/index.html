@@ -86,8 +86,10 @@
       const learnedCount = document.getElementById('learned-count');
       const questionCount = document.getElementById('question-count');
       const STORAGE_KEY = 'learning-state';
-      const BATCH_SIZE = 5;
+      const BATCH_SIZE = 3;
       let state = { queue: [], learned: [], attempts: [], nextBatch: 1 };
+      let savedLearnedCount = 0;
+      let savedAttemptCount = 0;
       let phase = 'loading';
       let selected = '';
       let checked = false;
@@ -108,7 +110,22 @@
       };
       const safeArray = value => Array.isArray(value) ? value : [];
       const current = () => state.queue[0] || null;
-      const save = async () => window.miniapp.storage.set(STORAGE_KEY, state);
+      const save = async () => {
+        for (const record of state.learned.slice(savedLearnedCount)) {
+          await window.miniapp.storage.set('learned-' + record.occurrenceId, record);
+        }
+        for (const record of state.attempts.slice(savedAttemptCount)) {
+          await window.miniapp.storage.set('attempt-' + record.occurrenceId, record);
+        }
+        await window.miniapp.storage.set(STORAGE_KEY, {
+          queue: state.queue,
+          nextBatch: state.nextBatch,
+          learnedIds: state.learned.map(item => item.occurrenceId),
+          attemptIds: state.attempts.map(item => item.occurrenceId)
+        });
+        savedLearnedCount = state.learned.length;
+        savedAttemptCount = state.attempts.length;
+      };
       const updateStats = () => {
         todoCount.textContent = String(state.queue.length);
         learnedCount.textContent = String(state.learned.length);
@@ -152,7 +169,7 @@
           const prompt = [
             '请生成一批适合自学的围棋理论知识点，严格只输出 JSON，不要 Markdown。',
             '返回结构：{"items":[{"title":"知识点标题","content":"理论讲解，准确、完整、适合初学者阅读","keyPoints":["要点一","要点二"],"quiz":{"type":"choice或fill","question":"题目","options":["选项A","选项B","选项C"],"answer":"标准答案","acceptedAnswers":["填空可接受答案"],"explanation":"答案解析"}}]}',
-            '本批次生成 ' + BATCH_SIZE + ' 个知识点。每个知识点配一道练习题，choice 必须提供 3-4 个选项且 answer 必须与其中一个选项完全一致；fill 不需要 options，answer 给出标准答案，acceptedAnswers 可列同义答案。',
+            '本批次生成 ' + BATCH_SIZE + ' 个知识点。每个知识点讲解约 120-180 个汉字，并配一道练习题。choice 必须提供 3 个选项且 answer 必须与其中一个选项完全一致；fill 不需要 options，answer 给出简洁标准答案，acceptedAnswers 可列同义答案。',
             '主题限定围棋理论：规则、术语、棋理、布局、中盘、死活的文字原理、官子、形势判断、对局礼仪与学习方法。只讲理论，不要棋谱、坐标、图表、棋盘、图形、图片或 SVG，不要用图形符号描述棋形。',
             '讲解必须自洽，不编造规则；题目只考当前知识点，答案和解析准确。知识点可以与以前重复，也可以换角度复习。',
             '本地已学过的知识点标题（仅供避免连续重复，可仍在后续批次复习）：' + state.learned.slice(-30).map(x => x.title).join('、'),
@@ -309,12 +326,20 @@
         try {
           const saved = await window.miniapp.storage.get(STORAGE_KEY);
           if (saved && typeof saved === 'object') {
+            const learnedIds = safeArray(saved.learnedIds).filter(x => typeof x === 'string');
+            const attemptIds = safeArray(saved.attemptIds).filter(x => typeof x === 'string');
+            const [learned, attempts] = await Promise.all([
+              Promise.all(learnedIds.map(id => window.miniapp.storage.get('learned-' + id))),
+              Promise.all(attemptIds.map(id => window.miniapp.storage.get('attempt-' + id)))
+            ]);
             state = {
               queue: safeArray(saved.queue),
-              learned: safeArray(saved.learned),
-              attempts: safeArray(saved.attempts),
+              learned: learned.filter(Boolean),
+              attempts: attempts.filter(Boolean),
               nextBatch: Number(saved.nextBatch) > 0 ? Number(saved.nextBatch) : 1
             };
+            savedLearnedCount = state.learned.length;
+            savedAttemptCount = state.attempts.length;
           }
         } catch (error) {
           state.lastError = error instanceof Error ? error.message : String(error);
