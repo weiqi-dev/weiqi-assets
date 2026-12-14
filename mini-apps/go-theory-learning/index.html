@@ -313,6 +313,8 @@
           panel.append(el('p', 'body-copy', '参考答案：' + attempt.standardAnswer));
           if (attempt.explanation) panel.append(el('div', 'feedback', attempt.explanation));
           panel.append(button(state.queue.length > 0 ? '学习下一个知识点' : '本批完成', 'primary', () => {
+            selected = '';
+            checked = false;
             phase = state.queue.length ? 'lesson' : 'batch-done';
             render();
           }));
