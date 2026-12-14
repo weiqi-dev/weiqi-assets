@@ -1,9 +1,9 @@
 {
   "id": "go-theory-learning",
   "name": "围棋理论学习",
-  "description": "按知识点学习围棋理论并完成选择题或填空题，自动保存学习进度与练习记录。",
+  "description": "按知识点学习围棋理论并完成选择题，自动保存学习进度与练习记录。",
   "type": "miniapp",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "entry": "index.html",
   "category": "围棋"
 }
