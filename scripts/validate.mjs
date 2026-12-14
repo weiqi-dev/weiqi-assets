@@ -503,7 +503,7 @@ function validateMiniApp(manifestPath, entry) {
   const description = requireString(m, 'description', ctx);
   if (name && name.length > 40) fail(`${ctx}.name 不能超过 40 个字符`);
   if (description && description.length > 160) fail(`${ctx}.description 不能超过 160 个字符`);
-  if (typeof m.version !== 'string' || !/^\d+\\.\d+\\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(m.version)) {
+  if (typeof m.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(m.version)) {
     fail(`${ctx}.version 必须符合 x.y.z 格式`);
   }
   if (m.entry !== 'index.html') {
