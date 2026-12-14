@@ -15,6 +15,9 @@
     button:disabled { opacity: .55; cursor: wait; }
     #layout-debug { position:fixed; z-index:2147483647; left:8px; right:8px; bottom:8px; max-height:42vh; overflow:auto; padding:8px 10px; border:1px solid #777; border-radius:8px; background:rgba(20,20,28,.94); color:#fff; font:11px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
     #layout-debug summary { cursor:pointer; font:600 12px/1.5 system-ui,sans-serif; }
+    #layout-debug .debug-toolbar { display:flex; align-items:center; gap:10px; margin-top:8px; }
+    #layout-debug .debug-copy { min-height:36px; padding:7px 12px; border:1px solid #aaa; border-radius:7px; background:#fff; color:#222; font:600 12px/1.4 system-ui,sans-serif; }
+    #layout-debug .debug-copy-status { color:#d7f5d7; font:12px/1.4 system-ui,sans-serif; }
     #layout-debug pre { margin:6px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
     .app { display: block; width: 100%; max-width: none; min-width: 0; min-height: 100vh; min-height: 100dvh; margin: 0; padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
     header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin: 4px 0 18px; }
@@ -92,8 +95,53 @@
       debug.id = 'layout-debug';
       const debugSummary = document.createElement('summary');
       debugSummary.textContent = '布局诊断日志（展开查看，长按文字可复制）';
+      const debugToolbar = document.createElement('div');
+      debugToolbar.className = 'debug-toolbar';
+      const debugCopy = document.createElement('button');
+      debugCopy.type = 'button';
+      debugCopy.className = 'debug-copy';
+      debugCopy.textContent = '复制完整诊断信息';
+      const debugCopyStatus = document.createElement('span');
+      debugCopyStatus.className = 'debug-copy-status';
+      debugToolbar.append(debugCopy, debugCopyStatus);
       const debugOutput = document.createElement('pre');
-      debug.append(debugSummary, debugOutput);
+      debug.append(debugSummary, debugToolbar, debugOutput);
+      const copyDiagnostic = async () => {
+        const value = debugOutput.textContent || '';
+        if (!value) {
+          debugCopyStatus.textContent = '暂无诊断信息';
+          return;
+        }
+        debugCopy.disabled = true;
+        debugCopyStatus.textContent = '正在复制…';
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(value);
+          } else {
+            throw new Error('Clipboard API unavailable');
+          }
+          debugCopyStatus.textContent = '已复制，可以直接粘贴发送';
+        } catch {
+          const temporary = document.createElement('textarea');
+          temporary.value = value;
+          temporary.setAttribute('readonly', '');
+          temporary.style.position = 'fixed';
+          temporary.style.left = '-9999px';
+          temporary.style.top = '0';
+          document.body.append(temporary);
+          temporary.select();
+          temporary.setSelectionRange(0, temporary.value.length);
+          let copied = false;
+          try { copied = document.execCommand('copy'); } catch {}
+          temporary.remove();
+          debugCopyStatus.textContent = copied
+            ? '已复制，可以直接粘贴发送'
+            : '自动复制受限，请长按诊断文字复制';
+        } finally {
+          debugCopy.disabled = false;
+        }
+      };
+      debugCopy.addEventListener('click', copyDiagnostic);
       document.body.append(debug);
       const measure = node => {
         if (!node) return null;
