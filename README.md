@@ -1,6 +1,6 @@
 # weiqi-assets
 
-**weiqi-bot 的开放扩展资源库**：发布插件工件、LLM 工具声明、提示词插件与技能配方，供 weiqi-bot 按需发现、下载、安装或同步；同时托管 SGF 二维码分享的站点能力。
+**weiqi-bot 的开放扩展资源库**：发布插件工件、LLM 工具声明、提示词资源、小程序与技能配方，供 weiqi-bot 按需发现、下载、安装或同步；同时托管 SGF 二维码分享的站点能力。
 
 站点：<https://weiqi-dev.github.io/weiqi-assets/>
 
@@ -25,7 +25,7 @@
 
 插件是**可执行代码**（在宿主 QuickJS 沙箱里跑，零宿主能力）；工具目前是**声明镜像**（执行器由宿主内置，见各自 `tool.json` 的 `implementation.source`）；
 技能配方是**纯声明 JSON**，只引用宿主已注册的原语名，永远不含可执行代码；小程序是单文件 HTML 工件，由宿主隔离 sandbox 运行。
-插件、工具与提示词插件通过顶层 `registry.json` 索引，`schema/` 给出 JSON Schema 契约，`scripts/validate.mjs` 做一致性校验。
+插件、工具、提示词与小程序通过顶层 `registry.json` 索引，`schema/` 给出 JSON Schema 契约，`scripts/validate.mjs` 做一致性校验。
 **技能配方不进顶层 `registry.json`**：它是**独立两段式清单**（瘦索引 `skills/registry.json` + 每技能一个
 `skills/<id>/skill.json`），结构契约在 weiqi-bot 的 `SkillRecipe.ts`；带 workflow 的配方形状由本仓库
 `schema/workflow.schema.json` 描述，`scripts/validate.mjs` 的 `validateSkillRegistry()` 校验索引形状、path 存在、
