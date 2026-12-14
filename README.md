@@ -130,11 +130,13 @@ mini-apps/
 
 ```
 weiqi-assets/
-├── registry.json              # 顶层扩展资源清单（插件 / 工具，先取这个文件）
+├── registry.json              # 顶层扩展资源清单（插件 / 工具 / 提示词 / 小程序，先取这个文件）
 ├── schema/
 │   ├── registry.schema.json   # 清单契约
 │   ├── plugin.schema.json     # 插件元数据契约
-│   └── tool.schema.json       # 工具声明契约
+│   ├── tool.schema.json       # 工具声明契约
+│   ├── prompt.schema.json     # 提示词资源契约
+│   └── miniapp.schema.json    # 小程序 manifest 契约
 ├── plugins/                   # 插件工件，按扩展点分目录
 │   ├── ranking/               # ranking 扩展点（契约见 docs/extension-points.md）
 │   │   ├── total-score/       # 总分排序（可用工件）
@@ -161,9 +163,9 @@ weiqi-assets/
 │       ├── tool.json
 │       └── README.md
 ├── prompts/                   # 提示词资源
-├── mini-apps/                 # 可安装的小程序 HTML 工件，按插件 ID 分目录
 │   └── core/
-│       └── prompt.json        # 一个插件可注册 / 更新 / 删除多个 Prompt ID
+│       └── prompt.json        # Prompt Manager 正文覆盖包
+├── mini-apps/                 # 可安装的小程序 HTML 工件（manifest + index.html）
 ├── skills/                    # 技能两段式清单：瘦索引 + 每技能一个目录
 │   ├── registry.json          # 瘦索引（schemaVersion=2，只做目录；每条 path=<id>/skill.json）
 │   └── <id>/                  # 每个技能一个目录，条目自动跟随索引，本树不逐条列举
