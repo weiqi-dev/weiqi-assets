@@ -270,6 +270,8 @@
           ]);
           state.learned.push(...learned.filter(Boolean));
           state.attempts.push(...attempts.filter(Boolean));
+          savedLearnedCount = state.learned.length;
+          savedAttemptCount = state.attempts.length;
           historyLoaded += ids.length;
           renderHistory();
         } finally {
