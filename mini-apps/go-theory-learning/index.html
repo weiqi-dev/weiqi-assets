@@ -79,6 +79,13 @@
   </main>
   <script>
     (() => {
+      const app = document.getElementById('app');
+      const panel = document.getElementById('main-panel');
+      const historyEl = document.getElementById('history');
+      const todoCount = document.getElementById('todo-count');
+      const learnedCount = document.getElementById('learned-count');
+      const questionCount = document.getElementById('question-count');
+
       const STORAGE_KEY = 'learning-state';
       const BATCH_SIZE = 3;
       let state = { queue: [], learned: [], attempts: [], nextBatch: 1 };
