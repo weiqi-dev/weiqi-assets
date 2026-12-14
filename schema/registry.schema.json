@@ -87,7 +87,7 @@
         },
         "path": {
           "type": "string",
-          "pattern": "^(plugins|tools|prompts|mini-apps)/[A-Za-z0-9._/-]+\\\\.json$"
+          "pattern": "^(plugins|tools|prompts|mini-apps)/[A-Za-z0-9._/-]+\\.json$"
         }
       },
       "allOf": [
