@@ -99,9 +99,10 @@
         if (text !== undefined) node.textContent = text;
         return node;
       };
-      const button = (text, className, action) => {
+      const button = (text, className, action, disabled = false) => {
         const node = el('button', className, text);
         node.type = 'button';
+        node.disabled = disabled || busy;
         node.addEventListener('click', action);
         return node;
       };
@@ -163,7 +164,7 @@
           if (!Array.isArray(data.items)) throw new Error('LLM 未返回 items 数组');
           const batchNo = state.nextBatch++;
           const items = data.items.map((item, index) => normalizeItem(item, batchNo, index)).filter(Boolean);
-          if (!items.length) throw new Error('本批知识点格式不完整，请重试');
+          if (items.length !== BATCH_SIZE) throw new Error('本批知识点格式不完整，请重试获取完整的一批');
           state.queue.push(...items);
           await save();
           phase = 'lesson';
@@ -226,7 +227,10 @@
         updateStats();
         renderHistory();
         panel.replaceChildren();
-        const item = current();
+        const lastAttempt = state.attempts[state.attempts.length - 1];
+        const item = phase === 'result'
+          ? { title: lastAttempt?.title || '本节练习结果' }
+          : current();
         if (phase === 'loading') {
           const line = el('div', 'loading');
           line.append(el('span', 'spinner'), el('span', '', '正在准备学习内容……'));
@@ -286,7 +290,7 @@
           }
           panel.append(button('返回知识点', 'quiet', () => { phase = 'lesson'; render(); }));
         } else if (phase === 'result') {
-          const attempt = state.attempts[state.attempts.length - 1];
+          const attempt = lastAttempt;
           panel.append(el('div', 'feedback ' + (attempt.correct ? 'good' : 'bad'), attempt.correct ? '回答正确！本知识点已完成。' : '本题暂未答对，已记录本次作答。'));
           panel.append(el('p', 'body-copy', '你的答案：' + (attempt.userAnswer || '（未填写）')));
           panel.append(el('p', 'body-copy', '参考答案：' + attempt.standardAnswer));
