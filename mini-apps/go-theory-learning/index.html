@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>围棋理论学习</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #242438; background: #f6f7fb; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; min-width: 0; min-height: 100%; margin: 0; }
+    body { min-height: 100vh; min-height: 100dvh; background: #f6f7fb; }
+    button, input { font: inherit; }
+    button { min-height: 44px; border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .app { width: 100%; max-width: 760px; min-width: 0; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+    header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin: 4px 0 18px; }
+    h1 { margin:0; font-size:clamp(22px, 6vw, 28px); line-height:1.3; letter-spacing:.02em; }
+    .subtitle { margin:6px 0 0; color:#737487; font-size:13px; line-height:1.6; }
+    .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+    .stat { min-width:0; padding:12px 10px; border:1px solid #e8e9f1; border-radius:14px; background:#fff; }
+    .stat strong { display:block; font-size:21px; line-height:1.2; color:#5146a8; font-variant-numeric:tabular-nums; }
+    .stat span { display:block; margin-top:5px; color:#77788a; font-size:12px; }
+    .panel { min-width:0; padding:18px; border:1px solid #e7e8f0; border-radius:18px; background:#fff; box-shadow:0 5px 20px rgba(35,35,70,.04); }
+    .panel + .panel { margin-top:12px; }
+    .eyebrow { color:#6a61b5; font-size:12px; font-weight:700; letter-spacing:.08em; }
+    h2 { margin:8px 0 12px; font-size:21px; line-height:1.4; overflow-wrap:anywhere; }
+    .body-copy { color:#38394c; font-size:16px; line-height:1.85; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .key-list { margin:14px 0 0; padding:14px 0 0; border-top:1px solid #eeeef4; }
+    .key-list h3 { margin:0 0 8px; font-size:14px; }
+    .key-list ul { margin:0; padding-left:20px; color:#55566a; line-height:1.8; }
+    .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:18px; }
+    .primary { background:#5c50b5; color:white; }
+    .secondary { background:#f0effa; color:#5146a8; }
+    .quiet { background:transparent; color:#66677b; padding-left:8px; padding-right:8px; }
+    .question { margin:8px 0 14px; font-size:18px; line-height:1.65; overflow-wrap:anywhere; }
+    .options { display:grid; gap:9px; }
+    .option { width:100%; min-height:48px; text-align:left; border:1px solid #e3e4ed; background:#fff; color:#303146; overflow-wrap:anywhere; }
+    .option[aria-pressed="true"] { border-color:#6559c1; background:#f2f0ff; color:#443a9a; }
+    .option.correct { border-color:#3b9b70; background:#effaf4; }
+    .option.wrong { border-color:#d56a6a; background:#fff3f2; }
+    .answer-input { display:block; width:100%; min-width:0; min-height:48px; padding:12px; border:1px solid #dfe0e9; border-radius:12px; outline-color:#6559c1; }
+    .feedback { margin-top:14px; padding:13px; border-radius:12px; background:#f5f5fa; color:#4b4c60; line-height:1.7; overflow-wrap:anywhere; }
+    .feedback.good { background:#effaf4; color:#216b4b; }
+    .feedback.bad { background:#fff4f1; color:#91443c; }
+    .notice { margin:10px 0 0; color:#77788a; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+    .progress { height:7px; margin:12px 0 16px; border-radius:99px; background:#ececf3; overflow:hidden; }
+    .progress > i { display:block; height:100%; background:#7569cc; border-radius:inherit; transition:width .2s ease; }
+    .empty { padding:28px 18px; text-align:center; }
+    .empty p { color:#737487; line-height:1.7; }
+    .history { display:grid; gap:9px; }
+    .history-item { padding:12px; border:1px solid #ececf2; border-radius:12px; }
+    .history-item strong { display:block; line-height:1.5; overflow-wrap:anywhere; }
+    .history-item small { display:block; margin-top:5px; color:#77788a; line-height:1.5; }
+    .section-title { margin:0 0 10px; font-size:16px; }
+    .loading { display:flex; align-items:center; gap:10px; color:#68697d; line-height:1.6; }
+    .spinner { width:18px; height:18px; flex:0 0 auto; border:2px solid #e4e2f5; border-top-color:#6559c1; border-radius:50%; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (min-width:600px) { .app { padding-left:22px; padding-right:22px; } .panel { padding:22px; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header>
+      <div><h1>围棋理论学习</h1><p class="subtitle">一次掌握一个知识点，学完马上练习。</p></div>
+    </header>
+    <section class="stats" aria-label="学习统计">
+      <div class="stat"><strong id="todo-count">0</strong><span>待学知识点</span></div>
+      <div class="stat"><strong id="learned-count">0</strong><span>已学知识点</span></div>
+      <div class="stat"><strong id="question-count">0</strong><span>已做练习</span></div>
+    </section>
+    <section id="main-panel" class="panel" aria-live="polite"></section>
+    <section class="panel">
+      <h3 class="section-title">最近学习记录</h3>
+      <div id="history" class="history"><p class="notice">还没有学习记录。</p></div>
+    </section>
+    <p class="notice">学习进度和答题记录保存在本设备的小程序数据中。知识点由 LLM 按批次生成，允许后续批次复习到已学内容。</p>
+  </main>
+  <script>
+    (() => {
+      const app = document.getElementById('app');
+      const panel = document.getElementById('main-panel');
+      const historyEl = document.getElementById('history');
+      const todoCount = document.getElementById('todo-count');
+      const learnedCount = document.getElementById('learned-count');
+      const questionCount = document.getElementById('question-count');
+      const STORAGE_KEY = 'learning-state';
+      const BATCH_SIZE = 5;
+      let state = { queue: [], learned: [], attempts: [], nextBatch: 1 };
+      let phase = 'loading';
+      let selected = '';
+      let checked = false;
+      let busy = false;
+
+      const el = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      };
+      const button = (text, className, action) => {
+        const node = el('button', className, text);
+        node.type = 'button';
+        node.addEventListener('click', action);
+        return node;
+      };
+      const safeArray = value => Array.isArray(value) ? value : [];
+      const current = () => state.queue[0] || null;
+      const save = async () => window.miniapp.storage.set(STORAGE_KEY, state);
+      const updateStats = () => {
+        todoCount.textContent = String(state.queue.length);
+        learnedCount.textContent = String(state.learned.length);
+        questionCount.textContent = String(state.attempts.length);
+      };
+      const showLoading = message => {
+        panel.replaceChildren();
+        const line = el('div', 'loading');
+        line.append(el('span', 'spinner'), el('span', '', message));
+        panel.append(line);
+      };
+      const parseJson = raw => {
+        const text = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        const start = text.indexOf('{');
+        const end = text.lastIndexOf('}');
+        if (start < 0 || end <= start) throw new Error('LLM 返回内容不是有效 JSON');
+        return JSON.parse(text.slice(start, end + 1));
+      };
+      const normalizeItem = (item, batchNo, index) => {
+        if (!item || typeof item.title !== 'string' || typeof item.content !== 'string' || !item.title.trim() || !item.content.trim()) return null;
+        const quiz = item.quiz;
+        if (!quiz || !['choice', 'fill'].includes(quiz.type) || typeof quiz.question !== 'string' || typeof quiz.answer !== 'string') return null;
+        if (quiz.type === 'choice' && (!Array.isArray(quiz.options) || quiz.options.length < 2 || !quiz.options.includes(quiz.answer))) return null;
+        if (quiz.type === 'fill' && !quiz.answer.trim()) return null;
+        const accepted = Array.isArray(quiz.acceptedAnswers) ? quiz.acceptedAnswers.filter(x => typeof x === 'string') : [];
+        return {
+          occurrenceId: 'b' + batchNo + '-' + index + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+          title: item.title.trim(),
+          content: item.content.trim(),
+          keyPoints: safeArray(item.keyPoints).filter(x => typeof x === 'string').slice(0, 6),
+          quiz: { type: quiz.type, question: quiz.question.trim(), options: safeArray(quiz.options).filter(x => typeof x === 'string'), answer: quiz.answer.trim(), acceptedAnswers: accepted, explanation: typeof quiz.explanation === 'string' ? quiz.explanation : '' }
+        };
+      };
+      const requestBatch = async () => {
+        if (busy) return;
+        busy = true;
+        phase = 'loading';
+        render();
+        showLoading('正在请 LLM 生成下一批围棋理论知识点……');
+        try {
+          const prompt = [
+            '请生成一批适合自学的围棋理论知识点，严格只输出 JSON，不要 Markdown。',
+            '返回结构：{"items":[{"title":"知识点标题","content":"理论讲解，准确、完整、适合初学者阅读","keyPoints":["要点一","要点二"],"quiz":{"type":"choice或fill","question":"题目","options":["选项A","选项B","选项C"],"answer":"标准答案","acceptedAnswers":["填空可接受答案"],"explanation":"答案解析"}}]}',
+            '本批次生成 ' + BATCH_SIZE + ' 个知识点。每个知识点配一道练习题，choice 必须提供 3-4 个选项且 answer 必须与其中一个选项完全一致；fill 不需要 options，answer 给出标准答案，acceptedAnswers 可列同义答案。',
+            '主题限定围棋理论：规则、术语、棋理、布局、中盘、死活的文字原理、官子、形势判断、对局礼仪与学习方法。只讲理论，不要棋谱、坐标、图表、棋盘、图形、图片或 SVG，不要用图形符号描述棋形。',
+            '讲解必须自洽，不编造规则；题目只考当前知识点，答案和解析准确。知识点可以与以前重复，也可以换角度复习。',
+            '本地已学过的知识点标题（仅供避免连续重复，可仍在后续批次复习）：' + state.learned.slice(-30).map(x => x.title).join('、'),
+            '待学知识点：' + state.queue.map(x => x.title).join('、'),
+            '只返回 JSON 对象，items 数组必须恰好包含 ' + BATCH_SIZE + ' 项。'
+          ].join('\n');
+          const raw = await window.miniapp.llm.chat([{ role: 'user', content: prompt }]);
+          const data = parseJson(raw);
+          if (!Array.isArray(data.items)) throw new Error('LLM 未返回 items 数组');
+          const batchNo = state.nextBatch++;
+          const items = data.items.map((item, index) => normalizeItem(item, batchNo, index)).filter(Boolean);
+          if (!items.length) throw new Error('本批知识点格式不完整，请重试');
+          state.queue.push(...items);
+          await save();
+          phase = 'lesson';
+          selected = '';
+          checked = false;
+        } catch (error) {
+          phase = 'error';
+          state.lastError = error instanceof Error ? error.message : String(error);
+        } finally {
+          busy = false;
+          render();
+        }
+      };
+      const finishQuestion = async (item, answer) => {
+        if (checked || busy) return;
+        busy = true;
+        const accepted = [item.quiz.answer, ...item.quiz.acceptedAnswers].map(x => String(x).trim().toLocaleLowerCase().replace(/[\s，。！？、；：,.!?;:]/g, ''));
+        const normalized = String(answer).trim().toLocaleLowerCase().replace(/[\s，。！？、；：,.!?;:]/g, '');
+        const correct = accepted.includes(normalized);
+        const attempt = {
+          occurrenceId: item.occurrenceId,
+          title: item.title,
+          question: item.quiz.question,
+          questionType: item.quiz.type,
+          userAnswer: String(answer),
+          correct,
+          standardAnswer: item.quiz.answer,
+          explanation: item.quiz.explanation,
+          completedAt: new Date().toISOString()
+        };
+        state.attempts.push(attempt);
+        state.learned.push({
+          occurrenceId: item.occurrenceId,
+          title: item.title,
+          content: item.content,
+          completedAt: attempt.completedAt,
+          correct
+        });
+        state.queue.shift();
+        checked = true;
+        await save();
+        busy = false;
+        phase = 'result';
+        render();
+      };
+      const renderHistory = () => {
+        historyEl.replaceChildren();
+        const recent = state.learned.slice(-5).reverse();
+        if (!recent.length) {
+          historyEl.append(el('p', 'notice', '还没有学习记录。'));
+          return;
+        }
+        recent.forEach(item => {
+          const row = el('div', 'history-item');
+          row.append(el('strong', '', item.title), el('small', '', new Date(item.completedAt).toLocaleString()));
+          historyEl.append(row);
+        });
+      };
+      const render = () => {
+        updateStats();
+        renderHistory();
+        panel.replaceChildren();
+        const item = current();
+        if (phase === 'loading') {
+          const line = el('div', 'loading');
+          line.append(el('span', 'spinner'), el('span', '', '正在准备学习内容……'));
+          panel.append(line);
+          return;
+        }
+        if (phase === 'error') {
+          panel.append(el('div', 'eyebrow', '暂时无法获取知识点'), el('h2', '', '再试一次'), el('p', 'body-copy', state.lastError || 'LLM 请求失败，请稍后重试。'));
+          panel.append(button('重新获取知识点', 'primary', requestBatch));
+          return;
+        }
+        if (!item) {
+          panel.classList.add('empty');
+          panel.append(el('div', 'eyebrow', '本批已完成'), el('h2', '', '准备继续学习吗？'), el('p', '', '当前批次的知识点已经学完。获取下一批后，会继续保留本地学习记录。'));
+          panel.append(button('获取下一批知识点', 'primary', requestBatch));
+          return;
+        }
+        panel.classList.remove('empty');
+        const index = state.learned.length + 1;
+        panel.append(el('div', 'eyebrow', phase === 'quiz' || phase === 'result' ? '知识点练习' : '本次学习 · 知识点'));
+        panel.append(el('h2', '', item.title));
+        if (phase === 'lesson') {
+          panel.append(el('div', 'body-copy', item.content));
+          if (item.keyPoints.length) {
+            const box = el('div', 'key-list');
+            box.append(el('h3', '', '本节要点'));
+            const ul = document.createElement('ul');
+            item.keyPoints.forEach(point => ul.append(el('li', '', point)));
+            box.append(ul);
+            panel.append(box);
+          }
+          const progress = el('div', 'progress');
+          const bar = document.createElement('i');
+          bar.style.width = (state.queue.length ? ((BATCH_SIZE - state.queue.length) / BATCH_SIZE * 100) : 100) + '%';
+          progress.append(bar);
+          panel.append(progress);
+          panel.append(el('p', 'notice', '阅读完成后进入练习。完成练习后自动记录本节学习进度。'));
+          panel.append(button('学完了，开始练习', 'primary', () => { phase = 'quiz'; render(); }));
+        } else if (phase === 'quiz') {
+          panel.append(el('p', 'question', item.quiz.question));
+          if (item.quiz.type === 'choice') {
+            const options = el('div', 'options');
+            item.quiz.options.forEach(option => {
+              const b = button(option, 'option' + (selected === option ? ' secondary' : ''), () => { selected = option; render(); });
+              b.setAttribute('aria-pressed', selected === option ? 'true' : 'false');
+              options.append(b);
+            });
+            panel.append(options);
+            panel.append(button('提交答案', 'primary', () => finishQuestion(item, selected), !selected));
+          } else {
+            const input = el('input', 'answer-input');
+            input.placeholder = '输入你的答案';
+            input.autocomplete = 'off';
+            input.addEventListener('keydown', event => { if (event.key === 'Enter') finishQuestion(item, input.value); });
+            panel.append(input);
+            panel.append(button('提交答案', 'primary', () => finishQuestion(item, input.value)));
+          }
+          panel.append(button('返回知识点', 'quiet', () => { phase = 'lesson'; render(); }));
+        } else if (phase === 'result') {
+          const attempt = state.attempts[state.attempts.length - 1];
+          panel.append(el('div', 'feedback ' + (attempt.correct ? 'good' : 'bad'), attempt.correct ? '回答正确！本知识点已完成。' : '本题暂未答对，已记录本次作答。'));
+          panel.append(el('p', 'body-copy', '你的答案：' + (attempt.userAnswer || '（未填写）')));
+          panel.append(el('p', 'body-copy', '参考答案：' + attempt.standardAnswer));
+          if (attempt.explanation) panel.append(el('div', 'feedback', attempt.explanation));
+          panel.append(button(state.queue.length > 0 ? '学习下一个知识点' : '本批完成', 'primary', () => {
+            phase = state.queue.length ? 'lesson' : 'batch-done';
+            render();
+          }));
+        } else if (phase === 'batch-done') {
+          panel.append(el('div', 'eyebrow', '本批学习完成'), el('h2', '', '做得好，继续下一批？'), el('p', 'body-copy', '本批次知识点与练习记录已保存在本地。'));
+          panel.append(button('获取下一批知识点', 'primary', requestBatch));
+        }
+      };
+      const init = async () => {
+        showLoading('正在读取本地学习进度……');
+        try {
+          const saved = await window.miniapp.storage.get(STORAGE_KEY);
+          if (saved && typeof saved === 'object') {
+            state = {
+              queue: safeArray(saved.queue),
+              learned: safeArray(saved.learned),
+              attempts: safeArray(saved.attempts),
+              nextBatch: Number(saved.nextBatch) > 0 ? Number(saved.nextBatch) : 1
+            };
+          }
+        } catch (error) {
+          state.lastError = error instanceof Error ? error.message : String(error);
+        }
+        updateStats();
+        if (state.queue.length) phase = 'lesson';
+        else if (state.learned.length || state.attempts.length) phase = 'batch-done';
+        else phase = 'empty';
+        if (phase === 'empty') {
+          panel.replaceChildren(el('div', 'eyebrow', '从基础理论开始'), el('h2', '', '开始第一批学习'), el('p', 'body-copy', '每批包含多个知识点，每个知识点学完都有一道练习题。'));
+          panel.append(button('获取第一批知识点', 'primary', requestBatch));
+        } else render();
+      };
+      init();
+    })();
+  </script>
+</body>
+</html>
