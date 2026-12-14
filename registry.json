@@ -87,6 +87,14 @@
       "summary": "按批次学习围棋理论知识点，每个知识点配一道选择题，自动保存学习进度与练习记录。",
       "path": "mini-apps/go-theory-learning/miniapp.json",
       "category": "围棋"
+    },
+    {
+      "id": "english-vocab-trainer",
+      "type": "miniapp",
+      "name": "中考英语单词通",
+      "summary": "中考词库背记：中译英、英译中、语境理解、拼写挖空、完型填空，全部选择题，答题自动存档可翻阅。",
+      "path": "mini-apps/english-vocab-trainer/miniapp.json",
+      "category": "生活"
     }
   ]
 }
