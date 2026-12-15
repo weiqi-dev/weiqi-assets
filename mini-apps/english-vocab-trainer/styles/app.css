@@ -196,3 +196,5 @@ button.ghost:hover { background: #e4ecfb; }
 .word-head strong { font-size: 17px; }
 .phonetic { color: var(--muted); font-size: 12px; }
 .word-example { margin-top: 6px; font-size: 13px; color: #3a4a70; font-style: italic; }
+
+.word-level { margin-left: auto; padding: 2px 7px; border-radius: 999px; background: #edf2ff; color: #53658e; font-size: 11px; font-style: normal; white-space: nowrap; }
