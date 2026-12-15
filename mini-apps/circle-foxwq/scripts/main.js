@@ -59,7 +59,7 @@
     throw new Error('模型没有返回分析内容。');
   }
 
-  async function generateAnalysis(nickname, data) {
+  async function generateAnalysis(nickname, data, selectedOpponentCount) {
     const result = await window.miniapp.llm.execute({
       prompt: [
         '你是一名严谨的围棋棋友关系分析员。请根据输入的野狐公开棋谱统计，为用户写一份简洁、易读的中文弈友圈分析。',
@@ -75,7 +75,7 @@
         account: nickname,
         collectionScope: {
           ownGamePages: PAGE_COUNT,
-          frequentOpponentsCollected: data.stats.expandedCount,
+          frequentOpponentsSelected: selectedOpponentCount,
           pagesPerOpponent: PAGE_COUNT,
           opponentFetchFailures: data.stats.fetchFailures
         },
@@ -127,7 +127,7 @@
 
       $('status').textContent = '对局关系整理完成，正在请求 AI 分析…';
       const statistics = window.CircleGraph.normalize(allGames, uid, failures);
-      const analysis = await generateAnalysis(nickname, statistics);
+      const analysis = await generateAnalysis(nickname, statistics, opponents.length);
       $('analysis').textContent = analysis;
       $('result').hidden = false;
       $('status').textContent = '分析完成';
