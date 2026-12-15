@@ -111,3 +111,11 @@
   color: #5146a8;
   font-weight: 600;
 }
+
+.execution-model {
+  margin: 8px 0 0;
+  color: #5146a8;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
