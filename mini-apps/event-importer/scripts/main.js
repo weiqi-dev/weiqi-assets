@@ -20,7 +20,7 @@
    let material=source;
    const url=source.match(/^https?:\/\/\S+$/i);
    if(url){const response=await window.miniapp.network.fetch(url[0]);if(!response.ok)throw new Error('文章读取失败 HTTP '+response.status);material=response.text.slice(0,24000);}
-   const raw=await window.miniapp.llm.chat([{role:'user',content:prompt+'\n\n材料：\n'+material.slice(0,22000)}]);
+   const raw=await window.miniapp.llm.chat([{role:'user',content:prompt+'\n\n材料：\n'+material.slice(0,6200)+(material.length>6200?'\\n[材料过长，后续内容未提供给模型；请拆分后重试]':'')}]);
    const result=parse(raw);
    if(result.error){$('status').textContent=result.error+' '+(result.questions||[]).join('；');return;}
    draft=validate(result);render();$('status').textContent='识别完成，请逐项核对赛事名称、轮次、棋手和累计积分。';
