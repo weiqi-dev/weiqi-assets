@@ -16,7 +16,7 @@
           '每个知识点讲解约 80-120 个汉字，配 2-6 条要点和一道选择题；每题恰好 3 个清晰且互不重复的选项，answer 必须与其中一个 options 字符串完全一致。',
           '讲解必须自洽，不编造规则；题目只考当前知识点，答案和解析准确。知识点允许与历史内容重复，也可以换角度复习。',
           '只讲理论，不要棋谱、坐标、图表、棋盘、图形、图片、SVG 或棋形特殊符号。'
-        ].join('\\n'),
+        ].join('\n'),
         input: {
           batchSize,
           previouslyLearnedTitles: G.state.learned.slice(-30).map(item => item.title),
