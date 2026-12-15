@@ -131,15 +131,30 @@
     { w: 'worry', p: '/ˈwʌri/', m: '担心；担忧', pos: 'v.', e: 'Do not worry about me.', t: '别为我担心。' }
   ];
 
-  const WORDS = RAW.map((item, index) => ({
+  const curated = RAW.map((item, index) => ({
     id: 'w' + String(index + 1).padStart(3, '0'),
     word: item.w,
     phonetic: item.p,
     meaning: item.m,
     pos: item.pos,
     example: item.e,
-    translation: item.t
+    translation: item.t,
+    level: '重点例句'
   }));
+  const curatedSet = new Set(curated.map(item => item.word.toLowerCase()));
+  const official = (window.VocabOfficialWords || [])
+    .filter(item => !curatedSet.has(item[0].toLowerCase()))
+    .map(item => ({
+      id: 'std-' + item[0].toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      word: item[0],
+      phonetic: item[1] ? '/' + item[1].replace(/^\\/+|\\/+$/g, '') + '/' : '',
+      meaning: item[2],
+      pos: item[3],
+      example: '',
+      translation: '',
+      level: item[4]
+    }));
+  const WORDS = curated.concat(official);
 
   window.VocabWords = { WORDS };
 })();
