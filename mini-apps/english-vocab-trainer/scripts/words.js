@@ -147,7 +147,7 @@
     .map(item => ({
       id: 'std-' + item[0].toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       word: item[0],
-      phonetic: item[1] ? '/' + item[1].replace(/^\\/+|\\/+$/g, '') + '/' : '',
+            phonetic: item[1] ? '/' + item[1] + '/' : '',
       meaning: item[2],
       pos: item[3],
       example: '',
