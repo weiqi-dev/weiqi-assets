@@ -95,6 +95,14 @@
       "summary": "覆盖义务教育英语课程标准1600词汇（1095个初中核心词、505个小学基础词），保留精选例句与补充词，支持多种选择题练习及答题存档。",
       "path": "mini-apps/english-vocab-trainer/miniapp.json",
       "category": "教育"
+    },
+    {
+      "id": "stock-quote",
+      "type": "miniapp",
+      "name": "股票行情",
+      "summary": "直接查询沪深、港股和美股行情，管理小程序本地自选股，并查看 A 股融资余额。",
+      "path": "mini-apps/stock-quote/miniapp.json",
+      "category": "财经"
     }
   ]
 }
