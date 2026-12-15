@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>万年历与休假查询</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand-mark">历</div>
+      <div class="brand-copy"><h1>万年历</h1><p>公历 · 农历 · 节气 · 休假安排</p></div>
+      <button id="today" class="quiet">今天</button>
+    </header>
+
+    <section class="panel calendar-panel">
+      <div class="month-toolbar">
+        <button id="previous" class="nav" aria-label="上个月">‹</button>
+        <div class="month-title">
+          <input id="year" type="number" min="1900" max="2100" aria-label="年份">
+          <span>年</span>
+          <select id="month" aria-label="月份">
+            <option value="1">1月</option><option value="2">2月</option>
+            <option value="3">3月</option><option value="4">4月</option>
+            <option value="5">5月</option><option value="6">6月</option>
+            <option value="7">7月</option><option value="8">8月</option>
+            <option value="9">9月</option><option value="10">10月</option>
+            <option value="11">11月</option><option value="12">12月</option>
+          </select>
+        </div>
+        <button id="next" class="nav" aria-label="下个月">›</button>
+      </div>
+      <div class="legend">
+        <span><i class="dot holiday"></i>法定假</span>
+        <span><i class="dot weekend"></i>周末</span>
+        <span><i class="dot work"></i>调休上班</span>
+      </div>
+      <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      <div id="days" class="days"><p class="empty">正在生成日历…</p></div>
+      <p id="holiday-status" class="status" role="status">正在获取节假日安排…</p>
+    </section>
+
+    <section class="panel detail-panel">
+      <div class="section-title"><h2 id="detail-title">日期详情</h2><span id="detail-badge" class="day-badge">选择日期</span></div>
+      <div id="detail" class="detail-content"><p class="empty">点击上方日期，查看农历与休假信息。</p></div>
+    </section>
+
+    <section class="panel holiday-panel">
+      <div class="section-title"><h2>本年假期安排</h2><span id="holiday-year" class="muted"></span></div>
+      <div id="holidays" class="holiday-list"><p class="empty">正在加载假期安排…</p></div>
+    </section>
+    <footer>农历与节气采用内置历法事实表；法定节假日和调休安排来自公开数据。政策以国务院及有关部门最新通知为准。</footer>
+  </main>
+  <script src="scripts/calendar-core.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
