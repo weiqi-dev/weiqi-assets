@@ -1,0 +1,15 @@
+{
+  "id": "circle-foxwq",
+  "name": "弈友圈",
+  "description": "抓取野狐账号近期对局与常见对手，分析交战关系、共同对手和棋友网络。",
+  "type": "miniapp",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "category": "围棋",
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/main.js",
+    "scripts/graph.js"
+  ]
+}
