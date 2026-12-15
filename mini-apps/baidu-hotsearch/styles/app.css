@@ -1,0 +1,22 @@
+:root{color-scheme:light;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#29374a;background:#f5f7fa}
+*{box-sizing:border-box}
+html,body{width:100%;min-width:0;min-height:100%;margin:0}
+body{min-height:100vh;min-height:100dvh}
+button{font:inherit}
+button:disabled{opacity:.5;cursor:wait}
+.app{width:100%;max-width:760px;min-width:0;min-height:100vh;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:12px;margin:4px 0 18px}header>div:nth-child(2){flex:1;min-width:0}
+.mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#fff0e8;color:#e56c39;font-size:21px;font-weight:800}
+h1{margin:0;font-size:23px}.subtitle{margin:4px 0 0;color:#8792a0;font-size:12px}
+button{min-height:40px;padding:8px 13px;border:0;border-radius:10px;background:#edf1f6;color:#65758a;cursor:pointer}
+.panel{min-width:0;padding:16px;border:1px solid #e7ecf2;border-radius:16px;background:#fff;box-shadow:0 4px 18px rgba(35,55,80,.035)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}h2{margin:0;font-size:17px}.muted,.status{color:#8995a4;font-size:11px}
+.status{margin:8px 0 12px;line-height:1.6}.status.error{color:#b24c4c}
+.items{margin:0;padding:0;list-style:none}.item{display:flex;align-items:center;gap:12px;min-width:0;padding:13px 3px;border-top:1px solid #eef1f5}
+.rank{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:7px;background:#f1f4f8;color:#7a8798;font-size:12px;font-weight:700}
+.item:nth-child(-n+3) .rank{background:#fff0e8;color:#dc6735}
+.word{flex:1;min-width:0;color:#2e4058;font-size:14px;font-weight:600;line-height:1.5;text-decoration:none;overflow-wrap:anywhere}
+.arrow{color:#aab3bf;font-size:20px}
+.empty{padding:24px 4px;color:#8c97a5;text-align:center;font-size:13px}
+footer{padding:16px 3px 0;color:#9aa4b0;font-size:11px;line-height:1.6}
+@media(min-width:600px){.app{padding-left:22px;padding-right:22px}.panel{padding:20px}}
