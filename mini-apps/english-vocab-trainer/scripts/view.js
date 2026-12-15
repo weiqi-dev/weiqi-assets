@@ -150,6 +150,13 @@
     setStatsVisibility(false);
     clear();
     const sess = S.session;
+    if (!sess.questions.length) {
+      add(header('暂无可用题目', '当前选择的题型没有匹配的单词或例句。请更换题型，或补充带例句的词条后再试。'));
+      const actions = S.el('div', 'actions');
+      actions.append(S.button('重新选择题型', 'primary', () => { S.session = null; renderStudySetup(); }));
+      add(actions);
+      return;
+    }
     const correct = sess.results.filter(r => r.correct).length;
     add(header('练习完成！', '本轮共 ' + sess.results.length + ' 题，答对 ' + correct + ' 题。'));
     const score = S.el('div', 'score-card');
