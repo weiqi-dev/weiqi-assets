@@ -28,6 +28,14 @@
   function directCodes(input) {
     const parts = String(input || '').trim().split(/[\s,，、;；]+/).filter(Boolean);
     if (!parts.length) return null;
+    const isExplicitCode = value =>
+      /^(sh|sz)\d{6}$/i.test(value)
+      || /^hk\d{5}$/i.test(value)
+      || /^us[a-z][a-z0-9.]*$/i.test(value)
+      || /^\d{6}$/.test(value)
+      || /^\d{5}$/.test(value)
+      || /^[A-Z][A-Z0-9.]*$/.test(value);
+    if (!parts.every(isExplicitCode)) return null;
     try {
       return [...new Set(parts.map(normalizeCode))];
     } catch {
