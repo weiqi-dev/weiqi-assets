@@ -106,6 +106,8 @@
       const yikeError = yikeResult.status === 'rejected'
         ? yikeResult.reason?.message || String(yikeResult.reason)
         : '';
+      const foxOk = fox.errors.length < pages.length;
+      if (!foxOk && yikeError) throw new Error('野狐与弈客数据源均获取失败：' + fox.errors.join('；') + '；' + yikeError);
       const coverage = '野狐 ' + fox.records.length + ' 条' +
         (fox.errors.length ? '（' + fox.errors.length + ' 页失败）' : '') +
         ' · 弈客 ' + yike.length + ' 条' + (yikeError ? '（数据源失败）' : '');
