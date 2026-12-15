@@ -106,7 +106,7 @@
       }
       const progress = G.el('div', 'progress');
       const bar = document.createElement('i');
-      bar.style.width = (G.state.queue.length ? ((G.BATCH_SIZE - G.state.queue.length) / G.BATCH_SIZE * 100) : 100) + '%';
+      bar.style.width = (G.state.queue.length ? ((G.activeBatchSize - G.state.queue.length) / G.activeBatchSize * 100) : 100) + '%';
       progress.append(bar);
       G.panel.append(progress);
       G.panel.append(G.el('p', 'notice', '阅读完成后进入练习。完成练习后自动记录本节学习进度。'));
