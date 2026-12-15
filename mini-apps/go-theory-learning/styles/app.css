@@ -90,32 +90,3 @@
   display: block;
   max-width: 100%;
 }
-
-
-/* Compact, read-only activity feed while the next lesson batch is generated. */
-.execution-log {
-  margin-top: 14px;
-  padding: 10px 12px;
-  border: 1px solid #ececf3;
-  border-radius: 12px;
-  background: #fafaff;
-}
-.execution-log p {
-  margin: 4px 0;
-  color: #77788a;
-  font-size: 12px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-.execution-log .execution-output {
-  color: #5146a8;
-  font-weight: 600;
-}
-
-.execution-model {
-  margin: 8px 0 0;
-  color: #5146a8;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
