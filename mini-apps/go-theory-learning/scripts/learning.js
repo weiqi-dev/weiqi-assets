@@ -6,6 +6,8 @@
     G.busy = true;
     const batchSize = G.BATCH_SIZE;
     G.phase = 'loading';
+    G.execution.entries = [];
+    G.execution.output = '';
     G.render();
     G.showLoading('正在请 LLM 生成下一批围棋理论知识点……');
     try {
@@ -66,7 +68,23 @@
         }
       }, event => {
         if (event.type === 'progress' && event.message) {
-          G.showLoading(event.message);
+          const detail = event.toolName
+            ? '工具 ' + event.toolName + ' · ' + event.message
+            : event.message;
+          if (G.execution.entries[G.execution.entries.length - 1] !== detail) {
+            G.execution.entries.push(detail);
+            G.execution.entries = G.execution.entries.slice(-5);
+          }
+          G.showLoading('正在生成下一批知识点……');
+        } else if (event.type === 'text' && event.text && !G.execution.entries.includes('模型正在生成内容')) {
+          G.execution.entries.push('模型正在生成内容');
+          G.execution.entries = G.execution.entries.slice(-5);
+          G.showLoading('模型正在生成内容……');
+        } else if (event.type === 'output') {
+          G.execution.output = event.status === 'completed'
+            ? '已生成 ' + event.filename + '（' + event.characters + ' 字符）'
+            : '正在生成 ' + event.filename + '（' + event.characters + ' 字符）';
+          G.showLoading('正在整理生成结果……');
         }
       });
 
