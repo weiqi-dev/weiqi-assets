@@ -114,7 +114,7 @@
       "id": "baidu-hotsearch",
       "type": "miniapp",
       "name": "百度热搜",
-      "summary": "查看百度实时热搜榜，点击关键词直接搜索。",
+      "summary": "查看百度实时热搜榜，点击关键词通过宿主安全导航打开百度搜索。",
       "path": "mini-apps/baidu-hotsearch/miniapp.json",
       "category": "资讯"
     },
