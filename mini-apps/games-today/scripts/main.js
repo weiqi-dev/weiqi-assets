@@ -43,9 +43,9 @@
   if(results[0].status==='fulfilled')fox=results[0].value;else fox.errors.push(results[0].reason?.message||String(results[0].reason));
   if(results[1].status==='fulfilled')yike=results[1].value;else yikeError=results[1].reason?.message||String(results[1].reason);
   render(fox.records,yike,fox.errors,yikeError);
-  const data={queryDate:date,foxwq:fox.records,yikeRecords:yike,yikeStatus:{ok:!yikeError,error:yikeError},foxErrors:fox.errors};
+  const data={queryDate:date,foxwq:fox.records.slice(0,10).map(x=>({raw:x.raw.slice(0,300),url:x.url})),yikeRecords:yike.slice(0,10),yikeStatus:{ok:!yikeError,error:yikeError},foxErrors:fox.errors};
   try{
-   const answer=await window.miniapp.llm.chat([{role:'user',content:'请根据下列今日围棋赛果原始数据生成简洁中文战报。只把有明确已结束赛果的数据当作赛果；不要将直播预告、进行中对局当成结果。识别赛事、轮次、双方棋手、胜方和胜负方式；标题不能可靠拆分的字段留空。按来源去重，跨来源重复证据不足时保留并标注。说明数据源范围、查询日期和失败情况，不要声称全网完整。日期：'+date+'。数据：'+JSON.stringify(data).slice(0,20000)}]);
+   const answer=await window.miniapp.llm.chat([{role:'user',content:'请根据下列今日围棋赛果原始数据生成简洁中文战报。只把有明确已结束赛果的数据当作赛果；不要将直播预告、进行中对局当成结果。识别赛事、轮次、双方棋手、胜方和胜负方式；标题不能可靠拆分的字段留空。按来源去重，跨来源重复证据不足时保留并标注。说明数据源范围、查询日期和失败情况，不要声称全网完整。日期：'+date+'。数据：'+JSON.stringify(data).slice(0,6200)}]);
    $('analysis').textContent=answer;
   }catch(e){$('analysis').textContent='AI 摘要暂不可用：'+(e.message||e);}
   $('refresh').disabled=false;
