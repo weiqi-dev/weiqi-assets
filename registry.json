@@ -43,16 +43,6 @@
       "path": "tools/web-fetch/v1/tool.json"
     },
     {
-      "id": "workflow-operator.calendar",
-      "type": "plugin",
-      "name": "月历算子",
-      "summary": "workflow-operator 算子插件：buildMonth 一次算出公历月表所需的农历日名、24 节气、传统节日与法定假，并排成周网格 + 说明，供月历 workflow 走宿主旁路渲染；零网络、零时钟，数据取不到即抛错。",
-      "pointId": "workflow-operator",
-      "specVersion": 1,
-      "path": "plugins/workflow-operator/calendar/plugin.json",
-      "category": "生活"
-    },
-    {
       "id": "workflow-operator.circle",
       "type": "plugin",
       "name": "弈友圈关系算子",
@@ -127,6 +117,14 @@
       "summary": "查看百度实时热搜榜，点击关键词直接搜索。",
       "path": "mini-apps/baidu-hotsearch/miniapp.json",
       "category": "资讯"
+    },
+    {
+      "id": "calendar",
+      "type": "miniapp",
+      "name": "万年历与休假查询",
+      "summary": "查看公历、农历、节气和传统节日，查询中国法定节假日、连休日期及调休上班安排。",
+      "path": "mini-apps/calendar/miniapp.json",
+      "category": "生活"
     }
   ]
 }
