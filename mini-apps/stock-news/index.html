@@ -19,7 +19,6 @@
         <div><h2>最新资讯</h2><span id="count" class="muted"></span></div>
         <button id="summarize" class="primary" type="button">AI 汇总</button>
       </div>
-      <div id="summary" class="summary" hidden></div>
       <div id="news" class="news-list"><p class="empty">正在加载新闻…</p></div>
       <div id="loading" class="loading" hidden>正在加载更多新闻…</div>
       <div id="end" class="loading" hidden>已经到底了</div>
@@ -27,6 +26,16 @@
     <footer id="status" role="status">数据来自同花顺新闻推送。</footer>
     <footer>新闻可能存在延迟，仅供信息参考，不构成投资建议。</footer>
   </main>
+  <div id="summary-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="true"></div>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <header class="modal-head">
+        <div><h2 id="summary-title">AI 汇总</h2><p class="modal-subtitle">基于当前已加载的新闻标题</p></div>
+        <button id="close-summary" class="quiet close-button" type="button" aria-label="关闭">关闭</button>
+      </header>
+      <div id="summary-content" class="summary-content" aria-live="polite">正在汇总…</div>
+    </section>
+  </div>
   <script src="scripts/main.js"></script>
 </body>
 </html>
