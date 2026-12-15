@@ -1,81 +1,152 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const state = { page: 1, pageSize: 20, tag: '', items: [], loading: false };
+  const state = {
+    page: 1,
+    pageSize: 20,
+    items: [],
+    seen: new Set(),
+    loading: false,
+    hasMore: true,
+    summarizing: false
+  };
+
   function node(tag, cls, value) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
     if (value !== undefined) el.textContent = value;
     return el;
   }
+
   function status(message, error = false) {
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
   }
+
+  function itemKey(item) {
+    return String(item.id || item.newsId || item.url || item.jumpUrl || item.title || '');
+  }
+
   function render() {
     const root = $('news');
     root.replaceChildren();
-    $('count').textContent = state.items.length ? state.items.length + ' 条' : '';
+    $('count').textContent = state.items.length ? '已加载 ' + state.items.length + ' 条' : '';
     if (!state.items.length) {
-      root.append(node('p', 'empty', '当前条件下没有新闻。'));
+      root.append(node('p', 'empty', '暂时没有新闻。'));
       return;
     }
-    state.items.forEach(item => {
+    state.items.forEach((item, index) => {
       const card = node('article', 'news-item');
-      const title = node('a', 'headline', item.title || '未命名新闻');
-      const url = item.url || item.jumpUrl || item.link;
-      if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-        title.href = url;
-        title.target = '_blank';
-        title.rel = 'noopener noreferrer';
-      } else {
-        title.removeAttribute('href');
-      }
+      const title = node('button', 'headline', item.title || '未命名新闻');
+      title.type = 'button';
+      title.setAttribute('aria-expanded', 'false');
+      title.setAttribute('aria-controls', 'digest-' + index);
+      const digest = node('p', 'digest', item.digest || item.content || '暂无新闻摘要。');
+      digest.id = 'digest-' + index;
+      digest.hidden = true;
+      title.addEventListener('click', () => {
+        digest.hidden = !digest.hidden;
+        title.setAttribute('aria-expanded', String(!digest.hidden));
+      });
       card.append(title);
       const meta = node('div', 'meta');
       if (item.ctime || item.time) meta.append(node('span', '', item.ctime || item.time));
       if (item.source) meta.append(node('span', '', item.source));
       if (item.tag || item.type) meta.append(node('span', 'tag', item.tag || item.type));
-      card.append(meta);
-      if (item.digest || item.content) card.append(node('p', 'digest', item.digest || item.content));
+      card.append(meta, digest);
       root.append(card);
     });
+    $('summarize').disabled = state.summarizing || !state.items.length;
   }
-  async function load() {
-    if (state.loading) return;
+
+  async function loadMore() {
+    if (state.loading || !state.hasMore) return;
     state.loading = true;
-    $('refresh').disabled = $('apply').disabled = $('prev').disabled = $('next').disabled = true;
-    status('正在获取第 ' + state.page + ' 页…');
+    $('loading').hidden = false;
+    $('end').hidden = true;
+    $('refresh').disabled = true;
     try {
       const params = new URLSearchParams({
         page: String(state.page),
-        tag: state.tag,
         track: 'website',
         pagesize: String(state.pageSize)
       });
-      const response = await window.miniapp.network.fetch('https://news.10jqka.com.cn/tapp/news/push/stock/?' + params);
+      const response = await window.miniapp.network.fetch(
+        'https://news.10jqka.com.cn/tapp/news/push/stock/?' + params
+      );
       if (!response.ok) throw new Error('新闻接口请求失败：HTTP ' + response.status);
       const data = JSON.parse(response.text);
-      if (!data || !data.data || !Array.isArray(data.data.list)) throw new Error('新闻接口返回的数据格式不正确。');
-      state.items = data.data.list;
+      if (!data || !data.data || !Array.isArray(data.data.list)) {
+        throw new Error('新闻接口返回的数据格式不正确。');
+      }
+      const batch = data.data.list;
+      let added = 0;
+      batch.forEach(item => {
+        const key = itemKey(item);
+        if (!key || state.seen.has(key)) return;
+        state.seen.add(key);
+        state.items.push(item);
+        added++;
+      });
+      state.page++;
+      state.hasMore = batch.length >= state.pageSize && added > 0;
       render();
-      $('page').textContent = '第 ' + state.page + ' 页';
-      $('prev').disabled = state.page <= 1;
-      $('next').disabled = state.items.length < state.pageSize;
       status('已更新 · ' + new Date().toLocaleTimeString());
+      if (!state.hasMore) $('end').hidden = false;
     } catch (error) {
-      state.items = [];
-      render();
       status(error instanceof Error ? error.message : String(error), true);
     } finally {
       state.loading = false;
-      $('refresh').disabled = $('apply').disabled = false;
-      if (state.page > 1) $('prev').disabled = false;
-      if (state.items.length >= state.pageSize) $('next').disabled = false;
+      $('loading').hidden = true;
+      $('refresh').disabled = false;
     }
   }
-  $('refresh').addEventListener('click', load);
-  $('apply').addEventListener('click', () => { state.tag = $('tag').value; state.page = 1; load(); });
-  $('prev').addEventListener('click', () => { if (state.page > 1) { state.page--; load(); } });
-  $('next').addEventListener('click', () => { if (state.items.length >= state.pageSize) { state.page++; load(); } });
-  load();
+
+  async function summarize() {
+    if (state.summarizing || !state.items.length) return;
+    state.summarizing = true;
+    $('summarize').disabled = true;
+    $('summarize').textContent = '正在汇总…';
+    $('summary').hidden = false;
+    $('summary').textContent = '正在整理当前已加载新闻标题…';
+    try {
+      const titles = state.items.map((item, index) =>
+        (index + 1) + '. ' + (item.title || '未命名新闻')
+      );
+      const result = await window.miniapp.llm.execute({
+        prompt: '你是一名客观、审慎的财经新闻编辑。请只根据输入的新闻标题，对当前新闻做简明汇总：归纳主要主题和市场关注点，指出可能存在的关联；区分事实与推测，不要补充标题中没有的信息，不要给出投资建议。使用中文，分点表达，简洁清晰。',
+        input: { newsTitles: titles }
+      });
+      const output = result && (result.text || (result.data && JSON.stringify(result.data)));
+      if (!output) throw new Error('LLM 没有返回汇总内容。');
+      $('summary').textContent = output;
+    } catch (error) {
+      $('summary').textContent = error instanceof Error ? error.message : String(error);
+      status('AI 汇总失败，请稍后重试。', true);
+    } finally {
+      state.summarizing = false;
+      $('summarize').disabled = !state.items.length;
+      $('summarize').textContent = 'AI 汇总';
+    }
+  }
+
+  function onScroll() {
+    if (state.loading || !state.hasMore) return;
+    const scroller = document.scrollingElement || document.documentElement;
+    if (scroller.scrollTop + window.innerHeight >= scroller.scrollHeight - 360) loadMore();
+  }
+
+  $('refresh').addEventListener('click', () => {
+    state.page = 1;
+    state.items = [];
+    state.seen.clear();
+    state.hasMore = true;
+    $('summary').hidden = true;
+    $('summary').textContent = '';
+    $('end').hidden = true;
+    render();
+    loadMore();
+  });
+  $('summarize').addEventListener('click', summarize);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  loadMore();
 })();
