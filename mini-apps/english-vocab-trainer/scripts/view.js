@@ -5,6 +5,10 @@
   const panel = document.getElementById('panel');
 
   function clear() { panel.replaceChildren(); }
+  function setStatsVisibility(hidden) {
+    document.getElementById('stats-toggle').hidden = hidden;
+    document.getElementById('stats').hidden = hidden;
+  }
   function add(node) { panel.append(node); }
   function header(title, subtitle) {
     const wrap = S.el('div', 'view-head');
@@ -23,6 +27,7 @@
   }
 
   function renderStudySetup() {
+    setStatsVisibility(false);
     if (!S.pendingTypes) S.pendingTypes = S.session ? S.session.types.slice() : ['zh2en', 'en2zh'];
     if (!S.pendingCount) S.pendingCount = S.session ? S.session.count : 10;
     clear();
@@ -61,7 +66,7 @@
     add(countBox);
 
     const actions = S.el('div', 'actions');
-    actions.append(S.button('开始做题 →', 'primary', () => {
+    actions.append(S.button('开始做题', 'primary', () => {
       S.startSession(WORDS, S.pendingTypes.length ? S.pendingTypes : ['zh2en'], S.pendingCount);
       renderStudy();
     }));
@@ -71,6 +76,7 @@
 
   function renderStudy() {
     const sess = S.session;
+    setStatsVisibility(!!sess && sess.idx < sess.questions.length);
     if (!sess) return renderStudySetup();
     if (sess.idx >= sess.questions.length) return renderStudyDone();
     clear();
@@ -113,7 +119,7 @@
       if (q.answerDetail) fb.append(S.el('p', 'muted', q.answerDetail));
       add(fb);
       const actions = S.el('div', 'actions');
-      actions.append(S.button(sess.idx + 1 >= sess.questions.length ? '查看结果 →' : '下一题 →', 'primary', () => {
+      actions.append(S.button(sess.idx + 1 >= sess.questions.length ? '查看结果' : '下一题', 'primary', () => {
         sess.idx++; sess.selected = ''; sess.checked = false; renderStudy();
       }));
       add(actions);
@@ -141,6 +147,7 @@
   }
 
   function renderStudyDone() {
+    setStatsVisibility(false);
     clear();
     const sess = S.session;
     const correct = sess.results.filter(r => r.correct).length;
@@ -153,7 +160,13 @@
     sess.results.forEach((r, i) => {
       const row = S.el('div', 'result-row');
       row.append(S.el('span', 'idx', String(i + 1)));
-      row.append(S.el('div', 'result-info', r.q.typeLabel + ' · ' + r.q.word + (r.correct ? ' ✓' : ' ✗ 正确：' + r.q.answer)));
+      const info = S.el('div', 'result-info');
+      const head = S.el('div', 'result-head');
+      head.append(S.el('strong', '', r.q.word));
+      head.append(S.el('span', 'result-type', r.q.typeLabel));
+      info.append(head);
+      info.append(S.el('div', 'result-status ' + (r.correct ? 'ok' : 'no'), r.correct ? '✓ 正确' : '✗ 错误 · 正确答案：' + r.q.answer));
+      row.append(info);
       list.append(row);
     });
     add(list);
@@ -164,6 +177,7 @@
   }
 
   function renderHistory() {
+    setStatsVisibility(false);
     clear();
     add(header('答题存档', '所有做过的题目都已自动保存，点击可查看详情。共 ' + S.index.questionIds.length + ' 条记录。'));
     if (S.detail) return renderHistoryDetail();
@@ -219,6 +233,7 @@
   }
 
   function renderWords() {
+    setStatsVisibility(false);
     clear();
     add(header('词库 · 中考', '共 ' + WORDS.length + ' 个单词。可搜索单词或释义。'));
     const wrap = S.el('div', 'search-wrap');
