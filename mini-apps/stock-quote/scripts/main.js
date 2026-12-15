@@ -1,8 +1,15 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { watchlist: [], current: null, quotes: new Map() };
+  const state = {
+    watchlist: [],
+    currentQuotes: [],
+    quotes: new Map(),
+    margins: new Map(),
+    querySequence: 0
+  };
   const STORAGE_KEY = 'stock-watchlist-v1';
   const QUOTE_URL = 'https://qt.gtimg.cn/q=';
+  const MAX_QUERY_STOCKS = 20;
 
   function normalizeCode(raw) {
     const value = String(raw || '').trim();
@@ -15,12 +22,23 @@
     }
     if (/^\d{5}$/.test(value)) return 'hk' + value;
     if (/^[A-Za-z][A-Za-z0-9.]*$/.test(value)) return 'us' + value.toUpperCase();
-    throw new Error('代码格式不正确。沪市用 sh600519，深市用 sz000001，港股用 hk00700，美股用 usAAPL。');
+    throw new Error('无法识别股票代码：' + value);
   }
 
-  function setStatus(message, error = false) {
-    $('status').textContent = message;
-    $('status').classList.toggle('error', error);
+  function directCodes(input) {
+    const parts = String(input || '').trim().split(/[\s,，、;；]+/).filter(Boolean);
+    if (!parts.length) return null;
+    try {
+      return [...new Set(parts.map(normalizeCode))];
+    } catch {
+      return null;
+    }
+  }
+
+  function setStatus(target, message, error = false) {
+    const node = $(target === 'watch' ? 'watch-status' : 'query-status');
+    node.textContent = message;
+    node.classList.toggle('error', error);
   }
 
   async function requestText(url) {
@@ -60,6 +78,58 @@
     return quotes;
   }
 
+  async function resolveNaturalLanguage(input) {
+    const result = await window.miniapp.llm.execute({
+      prompt: [
+        '你是股票代码识别器。根据用户的自然语言，识别其明确想查询的证券，并返回可用于腾讯财经行情接口的标准代码。',
+        '只返回确定的证券，不要编造代码；无法确定时返回空 stocks 数组。',
+        '代码格式：沪市 sh 加 6 位数字，深市 sz 加 6 位数字，港股 hk 加 5 位数字，美股 us 加大写 ticker。',
+        '例如：贵州茅台为 sh600519，腾讯控股为 hk00700；A股指数行情可识别为上证指数 sh000001、深证成指 sz399001、创业板指 sz399006；用户明确要求沪深300、上证50、中证500时，分别可识别 sh000300、sh000016、sh000905。',
+        '不要把公司名称、指数名称或说明文字放入 code。最多返回 20 个证券，按用户表达的相关性排序。'
+      ].join('\n'),
+      input: { query: input },
+      output: {
+        format: 'json',
+        schema: {
+          type: 'object',
+          required: ['stocks'],
+          additionalProperties: false,
+          properties: {
+            stocks: {
+              type: 'array',
+              maxItems: MAX_QUERY_STOCKS,
+              items: {
+                type: 'object',
+                required: ['code'],
+                additionalProperties: false,
+                properties: {
+                  code: { type: 'string' }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+    let data = result.data;
+    if (!data && result.text) {
+      try { data = JSON.parse(result.text); }
+      catch { throw new Error('AI 返回结果不是有效 JSON，请重试。'); }
+    }
+    if (!data || !Array.isArray(data.stocks)) throw new Error('AI 未能识别出股票代码，请尝试输入更具体的名称。');
+    const codes = [];
+    data.stocks.slice(0, MAX_QUERY_STOCKS).forEach(item => {
+      try {
+        const code = normalizeCode(item && item.code);
+        if (!codes.includes(code)) codes.push(code);
+      } catch {
+        // 忽略模型返回的无效代码，不将其用于网络请求。
+      }
+    });
+    if (!codes.length) throw new Error('没有识别到有效股票代码，请补充公司或指数名称。');
+    return codes;
+  }
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -67,60 +137,103 @@
     return node;
   }
 
-  function quoteCard(quote, withActions = false) {
+  function quoteCard(quote, mode) {
     const card = el('article', 'quote-card');
     const top = el('div', 'quote-top');
     const identity = el('div', 'identity');
     identity.append(el('strong', 'stock-name', quote.name), el('small', '', quote.code.toUpperCase()));
     const price = el('div', 'price-block');
-    price.append(el('strong', 'price', quote.price), el('span', Number(quote.percent) >= 0 ? 'positive' : 'negative', quote.percent + '%'));
+    const percent = Number(quote.percent);
+    price.append(
+      el('strong', 'price', quote.price),
+      el('span', percent >= 0 ? 'positive' : 'negative', quote.percent + '%')
+    );
     top.append(identity, price);
-    const change = el('p', 'change', '涨跌额 ' + quote.change + '　成交量 ' + quote.volume);
-    card.append(top, change);
-    if (withActions) {
-      const actions = el('div', 'card-actions');
-      const margin = el('button', 'quiet', '融资余额');
-      margin.addEventListener('click', () => loadMargin(quote));
+    card.append(top, el('p', 'change', '涨跌额 ' + quote.change + '　成交量 ' + quote.volume));
+
+    const actions = el('div', 'card-actions');
+    if (mode === 'query') {
+      const added = state.watchlist.includes(quote.code);
+      const add = el('button', added ? 'quiet' : 'secondary', added ? '已在自选' : '加入自选');
+      add.disabled = added;
+      add.addEventListener('click', () => addWatch(quote.code));
+      actions.append(add);
+    } else {
       const remove = el('button', 'quiet danger', '移除自选');
       remove.addEventListener('click', () => removeWatch(quote.code));
-      actions.append(margin, remove);
-      card.append(actions);
+      actions.append(remove);
+    }
+    card.append(actions);
+
+    if (mode === 'watch') {
+      const balance = el('div', 'balance-panel');
+      const margin = state.margins.get(quote.code);
+      if (margin && margin.ok) {
+        balance.append(
+          balanceItem('融资余额', formatYi(margin.financingBalance)),
+          balanceItem('融券余额', formatYi(margin.securitiesLendingBalance)),
+          el('p', 'balance-meta', '数据日期：' + margin.date)
+        );
+      } else {
+        balance.append(
+          balanceItem('融资余额', '暂不可用'),
+          balanceItem('融券余额', '暂不可用'),
+          el('p', 'balance-meta', margin ? margin.error : '正在加载融资融券数据…')
+        );
+      }
+      card.append(balance);
     }
     return card;
   }
 
-  function renderCurrent() {
-    const root = $('current-quote');
+  function balanceItem(label, value) {
+    const item = el('div', 'balance-item');
+    item.append(el('span', 'balance-label', label), el('strong', 'balance-value', value));
+    return item;
+  }
+
+  function formatYi(value) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return '--';
+    return (Number(value) / 100000000).toFixed(2) + ' 亿元';
+  }
+
+  function renderQueryResults() {
+    const root = $('query-results');
     root.replaceChildren();
-    if (!state.current) {
-      root.className = 'empty';
-      root.textContent = '输入股票代码后查询行情。';
-      $('add-button').disabled = true;
+    $('result-count').textContent = state.currentQuotes.length ? state.currentQuotes.length + ' 个结果' : '';
+    if (!state.currentQuotes.length) {
+      root.append(el('p', 'empty', '没有可展示的行情结果。'));
       return;
     }
-    root.className = '';
-    root.append(quoteCard(state.current));
-    $('add-button').disabled = state.watchlist.includes(state.current.code);
-    $('add-button').textContent = state.watchlist.includes(state.current.code) ? '已在自选' : '加入自选';
+    state.currentQuotes.forEach(quote => root.append(quoteCard(quote, 'query')));
   }
 
   function renderWatchlist() {
     const root = $('watchlist');
     root.replaceChildren();
     if (!state.watchlist.length) {
-      root.append(el('p', 'empty', '还没有自选股。查询股票后可以加入自选。'));
+      root.append(el('p', 'empty', '还没有自选股。请先在查询页添加。'));
       return;
     }
     state.watchlist.forEach(code => {
       const quote = state.quotes.get(code);
-      if (quote) root.append(quoteCard(quote, true));
-      else {
-        const pending = el('article', 'quote-card');
-        pending.append(el('strong', 'stock-name', code.toUpperCase()), el('p', 'hint', '尚无行情数据'));
+      if (quote) {
+        root.append(quoteCard(quote, 'watch'));
+      } else {
+        const card = el('article', 'quote-card');
+        card.append(el('strong', 'stock-name', code.toUpperCase()));
+        card.append(el('p', 'hint', '尚未取得行情数据'));
+        const balance = el('div', 'balance-panel');
+        const margin = state.margins.get(code);
+        balance.append(
+          balanceItem('融资余额', margin && margin.ok ? formatYi(margin.financingBalance) : '暂不可用'),
+          balanceItem('融券余额', margin && margin.ok ? formatYi(margin.securitiesLendingBalance) : '暂不可用')
+        );
+        card.append(balance);
         const remove = el('button', 'quiet danger', '移除自选');
         remove.addEventListener('click', () => removeWatch(code));
-        pending.append(remove);
-        root.append(pending);
+        card.append(remove);
+        root.append(card);
       }
     });
   }
@@ -129,109 +242,156 @@
     await window.miniapp.storage.set(STORAGE_KEY, state.watchlist);
   }
 
-  async function queryOne() {
-    let code;
-    try { code = normalizeCode($('stock-code').value); }
-    catch (error) { setStatus(error.message, true); return; }
-    setStatus('正在获取行情…');
-    $('query-button').disabled = true;
-    try {
-      const quotes = await loadQuotes([code]);
-      state.current = quotes.get(code) || null;
-      if (!state.current) throw new Error('没有取得有效报价，请检查代码或稍后重试。');
-      renderCurrent();
-      setStatus('行情已更新。数据来自腾讯财经，可能存在延迟。');
-    } catch (error) {
-      state.current = null;
-      renderCurrent();
-      setStatus(error instanceof Error ? error.message : String(error), true);
-    } finally {
-      $('query-button').disabled = false;
+  async function loadMargin(code) {
+    if (!code.startsWith('sh') && !code.startsWith('sz')) {
+      return { ok: false, error: '融资融券数据仅支持沪深 A 股' };
     }
-  }
-
-  async function addCurrent() {
-    if (!state.current || state.watchlist.includes(state.current.code)) return;
-    state.watchlist.push(state.current.code);
-    await persistWatchlist();
-    renderCurrent();
-    renderWatchlist();
-    setStatus('已加入自选。');
-  }
-
-  async function removeWatch(code) {
-    state.watchlist = state.watchlist.filter(item => item !== code);
-    await persistWatchlist();
-    renderCurrent();
-    renderWatchlist();
-    setStatus('已从自选中移除。');
+    const stockCode = code.slice(2);
+    const params = new URLSearchParams({
+      reportName: 'RPTA_WEB_RZRQ_GGMX',
+      columns: 'ALL',
+      filter: '(SCODE="' + stockCode + '")',
+      pageNumber: '1',
+      pageSize: '1',
+      sortColumns: 'DATE',
+      sortTypes: '-1'
+    });
+    const raw = await requestText('https://datacenter-web.eastmoney.com/api/data/v1/get?' + params.toString());
+    const payload = JSON.parse(raw);
+    const row = payload && payload.result && Array.isArray(payload.result.data) ? payload.result.data[0] : null;
+    if (!row) return { ok: false, error: '暂无融资融券数据' };
+    return {
+      ok: true,
+      date: String(row.DATE || '').slice(0, 10) || '--',
+      financingBalance: Number(row.RZYE || 0),
+      securitiesLendingBalance: Number(row.RQYE || 0)
+    };
   }
 
   async function refreshWatchlist() {
     if (!state.watchlist.length) {
-      setStatus('自选列表为空。');
+      renderWatchlist();
+      setStatus('watch', '自选列表为空。');
       return;
     }
     $('refresh-button').disabled = true;
-    setStatus('正在刷新 ' + state.watchlist.length + ' 只自选股…');
+    setStatus('watch', '正在刷新 ' + state.watchlist.length + ' 只自选股的行情和融资融券数据…');
     try {
       const quotes = await loadQuotes(state.watchlist);
+      const marginResults = await Promise.all(state.watchlist.map(async code => {
+        try { return [code, await loadMargin(code)]; }
+        catch (error) {
+          return [code, { ok: false, error: error instanceof Error ? error.message : String(error) }];
+        }
+      }));
+      marginResults.forEach(([code, margin]) => state.margins.set(code, margin));
       renderWatchlist();
       const missing = state.watchlist.filter(code => !quotes.has(code));
-      setStatus(missing.length ? '刷新完成，以下代码未取得报价：' + missing.join('、') : '自选行情已全部更新。', missing.length > 0);
+      const marginUnavailable = state.watchlist.filter(code => {
+        const value = state.margins.get(code);
+        return !value || !value.ok;
+      });
+      const parts = ['自选数据已刷新'];
+      if (missing.length) parts.push('行情未取得：' + missing.join('、'));
+      if (marginUnavailable.length) parts.push('融资融券暂无数据或不支持：' + marginUnavailable.join('、'));
+      setStatus('watch', parts.join('；'), missing.length > 0);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : String(error), true);
+      setStatus('watch', error instanceof Error ? error.message : String(error), true);
     } finally {
       $('refresh-button').disabled = false;
     }
   }
 
-  async function loadMargin(quote) {
-    if (!quote.code.startsWith('sh') && !quote.code.startsWith('sz')) {
-      setStatus('融资融券数据仅支持沪深 A 股。', true);
+  async function queryStocks() {
+    const input = $('stock-input').value.trim();
+    if (!input) {
+      setStatus('query', '请输入股票代码、公司名称或查询描述。', true);
       return;
     }
-    setStatus('正在查询 ' + quote.name + ' 的最新融资余额…');
+    const sequence = ++state.querySequence;
+    $('query-button').disabled = true;
+    state.currentQuotes = [];
+    renderQueryResults();
     try {
-      const code = quote.code.slice(2);
-      const params = new URLSearchParams({
-        reportName: 'RPTA_WEB_RZRQ_GGMX',
-        columns: 'ALL',
-        filter: '(SCODE="' + code + '")',
-        pageNumber: '1',
-        pageSize: '1',
-        sortColumns: 'DATE',
-        sortTypes: '-1'
-      });
-      const raw = await requestText('https://datacenter-web.eastmoney.com/api/data/v1/get?' + params.toString());
-      const payload = JSON.parse(raw);
-      const row = payload && payload.result && Array.isArray(payload.result.data) ? payload.result.data[0] : null;
-      if (!row) throw new Error('东方财富没有返回融资余额数据。');
-      const yi = value => (Number(value || 0) / 100000000).toFixed(2) + ' 亿元';
-      const delta = Number(row.RZJME || 0);
-      setStatus('融资数据日期 ' + String(row.DATE || '').slice(0, 10) +
-        '：融资余额 ' + yi(row.RZYE) + '；融券余额 ' + yi(row.RQYE) +
-        '；融资融券余额 ' + yi(row.RZRQYE) + '；融资余额变动 ' +
-        (delta > 0 ? '↑' : delta < 0 ? '↓' : '') + yi(Math.abs(delta)));
+      let codes = directCodes(input);
+      if (codes) {
+        setStatus('query', '识别到 ' + codes.length + ' 个股票代码，正在获取行情…');
+      } else {
+        setStatus('query', '正在使用 AI 识别股票或指数代码…');
+        codes = await resolveNaturalLanguage(input);
+        if (sequence !== state.querySequence) return;
+        setStatus('query', '已识别 ' + codes.length + ' 个代码，正在获取行情…');
+      }
+      if (codes.length > MAX_QUERY_STOCKS) codes = codes.slice(0, MAX_QUERY_STOCKS);
+      const quotes = await loadQuotes(codes);
+      if (sequence !== state.querySequence) return;
+      state.currentQuotes = codes.map(code => quotes.get(code)).filter(Boolean);
+      renderQueryResults();
+      const missing = codes.filter(code => !quotes.has(code));
+      setStatus('query', state.currentQuotes.length
+        ? '查询完成。' + (missing.length ? '未取得报价：' + missing.join('、') : '')
+        : '没有取得有效报价，请检查代码或稍后重试。',
+      state.currentQuotes.length === 0 || missing.length > 0);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : String(error), true);
+      if (sequence !== state.querySequence) return;
+      setStatus('query', error instanceof Error ? error.message : String(error), true);
+    } finally {
+      if (sequence === state.querySequence) $('query-button').disabled = false;
     }
   }
 
-  async function init() {
-    $('query-button').addEventListener('click', queryOne);
-    $('stock-code').addEventListener('keydown', event => {
-      if (event.key === 'Enter') queryOne();
+  async function addWatch(code) {
+    if (state.watchlist.includes(code)) return;
+    state.watchlist.push(code);
+    await persistWatchlist();
+    renderQueryResults();
+    renderWatchlist();
+    setStatus('query', '已加入自选。');
+    try {
+      state.margins.set(code, await loadMargin(code));
+      renderWatchlist();
+    } catch (error) {
+      state.margins.set(code, { ok: false, error: error instanceof Error ? error.message : String(error) });
+      renderWatchlist();
+    }
+  }
+
+  async function removeWatch(code) {
+    state.watchlist = state.watchlist.filter(item => item !== code);
+    await persistWatchlist();
+    renderQueryResults();
+    renderWatchlist();
+    setStatus('watch', '已从自选中移除。');
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(button => {
+      const active = button.dataset.tab === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    $('add-button').addEventListener('click', addCurrent);
+    $('query-panel').hidden = name !== 'query';
+    $('watchlist-panel').hidden = name !== 'watchlist';
+  }
+
+  async function init() {
+    document.querySelectorAll('.tab').forEach(button => {
+      button.addEventListener('click', () => switchTab(button.dataset.tab));
+    });
+    $('query-button').addEventListener('click', queryStocks);
+    $('stock-input').addEventListener('keydown', event => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) queryStocks();
+    });
     $('refresh-button').addEventListener('click', refreshWatchlist);
     try {
       const saved = await window.miniapp.storage.get(STORAGE_KEY);
-      if (Array.isArray(saved)) state.watchlist = [...new Set(saved.filter(value => typeof value === 'string').map(value => value.toLowerCase()))];
+      if (Array.isArray(saved)) {
+        state.watchlist = [...new Set(saved.filter(value => typeof value === 'string').map(value => value.toLowerCase()))];
+      }
       renderWatchlist();
       if (state.watchlist.length) await refreshWatchlist();
     } catch (error) {
-      setStatus('读取本地自选列表失败：' + (error instanceof Error ? error.message : String(error)), true);
+      setStatus('watch', '读取本地自选列表失败：' + (error instanceof Error ? error.message : String(error)), true);
     }
   }
 
