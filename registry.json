@@ -103,6 +103,14 @@
       "summary": "直接查询沪深、港股和美股行情，管理小程序本地自选股，并查看 A 股融资余额。",
       "path": "mini-apps/stock-quote/miniapp.json",
       "category": "财经"
+    },
+    {
+      "id": "weather",
+      "type": "miniapp",
+      "name": "天气",
+      "summary": "查询城市实时天气与未来三天预报，自主管理小程序内的常用城市。",
+      "path": "mini-apps/weather/miniapp.json",
+      "category": "生活"
     }
   ]
 }
