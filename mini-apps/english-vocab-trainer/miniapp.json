@@ -1,17 +1,18 @@
 {
   "id": "english-vocab-trainer",
   "name": "中考英语单词通",
-  "description": "中考词库背记：中译英、英译中、语境理解、拼写挖空、完型填空，全部选择题，答题自动存档可翻阅。",
+  "description": "覆盖义务教育英语课程标准1600词汇（1095个初中核心词、505个小学基础词），支持中译英、英译中、拼写及精选例句语境练习，自动存档。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "index.html",
-  "category": "生活",
+  "category": "教育",
   "files": [
     "index.html",
     "scripts/main.js",
     "scripts/quiz.js",
     "scripts/state.js",
     "scripts/view.js",
+    "scripts/official-words.js",
     "scripts/words.js",
     "styles/app.css"
   ]
