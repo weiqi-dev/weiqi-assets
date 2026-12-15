@@ -156,9 +156,17 @@ button.ghost:hover { background: #e4ecfb; }
 .score-card strong { display: block; font-size: 42px; line-height: 1; }
 .score-card span { font-size: 13px; opacity: 0.9; }
 .result-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.result-row { display: flex; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.result-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
 .result-row:last-child { border-bottom: 0; }
 .result-row .idx { color: var(--muted); width: 22px; flex: none; }
+.result-info { flex: 1; min-width: 0; }
+.result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.result-head strong { font-size: 14px; overflow-wrap: anywhere; }
+.result-type { flex: none; color: var(--muted); font-size: 12px; }
+.result-status { margin-top: 3px; font-size: 12.5px; text-align: left; }
+.result-status.ok { color: var(--ok); }
+.result-status.no { color: var(--no); }
+.stats-toggle[hidden], .stats[hidden] { display: none !important; }
 
 .history-list { display: flex; flex-direction: column; gap: 10px; }
 .history-item {
