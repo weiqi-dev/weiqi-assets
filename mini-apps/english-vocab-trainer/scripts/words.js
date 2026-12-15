@@ -141,8 +141,14 @@
     translation: item.t,
     level: '重点例句'
   }));
+  const officialSource = window.VocabOfficialWords || [];
+  const officialByWord = new Map(officialSource.map(item => [item[0].toLowerCase(), item]));
+  curated.forEach(item => {
+    const source = officialByWord.get(item.word.toLowerCase());
+    item.level = source ? source[4] : '精选补充';
+  });
   const curatedSet = new Set(curated.map(item => item.word.toLowerCase()));
-  const official = (window.VocabOfficialWords || [])
+  const official = officialSource
     .filter(item => !curatedSet.has(item[0].toLowerCase()))
     .map(item => ({
       id: 'std-' + item[0].toLowerCase().replace(/[^a-z0-9]+/g, '-'),
