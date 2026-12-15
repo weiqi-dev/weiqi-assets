@@ -106,15 +106,21 @@
   }
 
   function generateRound(pool, types, count) {
-    const selected = shuffle(pool).slice(0, count);
-    return selected.map(word => {
-      const usableTypes = types.filter(type => {
+    const requestedTypes = Array.from(new Set(types || []))
+      .filter(type => TYPES.some(item => item.key === type));
+    if (!requestedTypes.length || count <= 0) return [];
+
+    // 先按用户选中的题型筛选可出题单词，绝不擅自切换到其他题型。
+    const eligible = pool.filter(word => requestedTypes.some(type => {
+      if ((type === 'context' || type === 'cloze') && !word.example) return false;
+      return true;
+    }));
+    return shuffle(eligible).slice(0, count).map(word => {
+      const usableTypes = requestedTypes.filter(type => {
         if ((type === 'context' || type === 'cloze') && !word.example) return false;
         return true;
       });
-      const fallbackTypes = ['zh2en', 'en2zh', 'spell'];
-      const candidates = usableTypes.length ? usableTypes : fallbackTypes;
-      const type = candidates[Math.floor(Math.random() * candidates.length)];
+      const type = usableTypes[Math.floor(Math.random() * usableTypes.length)];
       return buildQuestion(type, word, pool);
     });
   }
