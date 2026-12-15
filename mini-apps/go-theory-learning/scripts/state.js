@@ -84,16 +84,52 @@
     G.panel.append(line);
   };
   G.parseJson = raw => {
-    let text = String(raw || '').trim();
+    let text = String(raw || '').replace(/^\uFEFF/, '').trim();
     const fence = String.fromCharCode(96).repeat(3);
-    if (text.startsWith(fence)) {
-      text = text.slice(3).replace(/^json\s*/i, '');
-      if (text.endsWith(fence)) text = text.slice(0, -3);
-    }
+    text = text.replace(new RegExp('^' + fence + '(?:json)?\\s*', 'i'), '').replace(new RegExp(fence + '\\s*$'), '').trim();
+
+    // 只提取第一个完整 JSON 对象，避免前后说明文字或字符串中的花括号干扰。
     const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start < 0 || end <= start) throw new Error('LLM 返回内容不是有效 JSON');
-    return JSON.parse(text.slice(start, end + 1));
+    if (start < 0) throw new SyntaxError('LLM 返回内容中没有 JSON 对象');
+    let depth = 0, inString = false, escaped = false, end = -1;
+    for (let i = start; i < text.length; i++) {
+      const char = text[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === '\\') escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') inString = true;
+      else if (char === '{') depth++;
+      else if (char === '}') {
+        depth--;
+        if (depth === 0) { end = i; break; }
+      }
+    }
+    if (end < 0) throw new SyntaxError('LLM 返回的 JSON 对象未完整闭合');
+
+    // 修复模型偶发输出的字符串内裸换行、制表符等控制字符；
+    // 不猜测性替换引号，避免悄悄改变知识点原文。
+    const source = text.slice(start, end + 1);
+    let repaired = '', string = false, escape = false;
+    for (const char of source) {
+      const code = char.charCodeAt(0);
+      if (string) {
+        if (escape) { repaired += char; escape = false; continue; }
+        if (char === '\\') { repaired += char; escape = true; continue; }
+        if (char === '"') { repaired += char; string = false; continue; }
+        if (code < 0x20) {
+          repaired += code === 0x0A ? '\\n' : code === 0x0D ? '\\r' : code === 0x09 ? '\\t' : '\\u' + code.toString(16).padStart(4, '0');
+          continue;
+        }
+        repaired += char;
+      } else {
+        repaired += char;
+        if (char === '"') string = true;
+      }
+    }
+    return JSON.parse(repaired);
   };
   G.normalizeItem = (item, batchNo, index) => {
     if (!item || typeof item.title !== 'string' || typeof item.content !== 'string' || !item.title.trim() || !item.content.trim()) return null;
