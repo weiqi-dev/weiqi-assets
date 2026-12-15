@@ -4,9 +4,10 @@
   const todoCount = document.getElementById('todo-count');
   const learnedCount = document.getElementById('learned-count');
   const questionCount = document.getElementById('question-count');
+  const batchSizeInput = document.getElementById('batch-size');
   const G = {
-    panel, historyEl, todoCount, learnedCount, questionCount,
-    STORAGE_KEY: 'learning-state', BATCH_SIZE: 3, HISTORY_PAGE_SIZE: 10,
+    panel, historyEl, todoCount, learnedCount, questionCount, batchSizeInput,
+    STORAGE_KEY: 'learning-state', BATCH_SIZE: 3, activeBatchSize: 3, HISTORY_PAGE_SIZE: 10,
     historyIds: [], attemptIds: [], historyLoaded: 0, historyLoading: false,
     state: { queue: [], learned: [], attempts: [], nextBatch: 1 },
     savedLearnedCount: 0, savedAttemptCount: 0, phase: 'loading',
@@ -36,6 +37,7 @@
     }
     await window.miniapp.storage.set(G.STORAGE_KEY, {
       queue: G.state.queue, nextBatch: G.state.nextBatch,
+      batchSize: G.BATCH_SIZE, activeBatchSize: G.activeBatchSize,
       learnedIds: G.historyIds, attemptIds: G.attemptIds
     });
     G.savedLearnedCount = G.state.learned.length;
