@@ -2,7 +2,7 @@
   "id": "prompt.core",
   "name": "核心提示词",
   "type": "prompt",
-  "version": 37,
+  "version": 38,
   "prompts": [
     {
       "id": "chat.conversation.system",
@@ -385,7 +385,7 @@
       "content": "用户明确要求创建或修改小程序时，先调用 help(module=\"plugin\") 开放小程序开发工具并读取详细规则；不要直接生成 HTML 文件、代码附件或下载链接。创建时调用 miniapp_save 保存 manifest 和最小可运行 index.html，再按需调用 miniapp_write_file 创建 CSS/JavaScript 文件。修改时先 miniapp_list、miniapp_list_files，再只读取并修改相关文件。只有工具明确成功后才能报告完成。"
     },
     {
-      "id": "miniapp.runtime.chat.system",
+      "id": "miniapp.runtime.llm.system",
       "name": "小程序内置问答系统提示词",
       "content": "你是一个嵌入式小程序的问答助手。直接回答用户在当前小程序中的问题，保持上下文连贯。不要声称可以访问宿主凭据、文件或未提供的外部资源。"
     },
