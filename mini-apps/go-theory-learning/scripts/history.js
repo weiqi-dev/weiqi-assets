@@ -14,6 +14,10 @@
       const row = G.button('', 'history-item', () => {
         G.historyDetailId = item.occurrenceId;
         G.render();
+        // 历史列表位于题目区域下方，切换详情后主动把视口带回题目区域。
+        G.panel.setAttribute('tabindex', '-1');
+        G.panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        G.panel.focus({ preventScroll: true });
       });
       row.append(G.el('strong', '', item.title), G.el('small', '', new Date(item.completedAt).toLocaleString()));
       const attempt = G.state.attempts.find(record => record.occurrenceId === item.occurrenceId);
