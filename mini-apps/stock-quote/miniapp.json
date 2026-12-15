@@ -1,9 +1,9 @@
 {
   "id": "stock-quote",
   "name": "股票行情",
-  "description": "支持股票代码与自然语言识别查询，管理自选股并查看沪深 A 股融资余额、融券余额。",
+  "description": "支持股票代码与自然语言识别查询，管理自选股并按需查看沪深 A 股融资余额、融券余额。",
   "type": "miniapp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "entry": "index.html",
   "category": "财经",
   "files": [
