@@ -3,7 +3,7 @@
   "name": "今日弈赛",
   "description": "汇总野狐公开棋谱与弈客直播中的今日已结束对局，区分预告、直播和正式赛果。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
   "category": "围棋",
   "files": [
