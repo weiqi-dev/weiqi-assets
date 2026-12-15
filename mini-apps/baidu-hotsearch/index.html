@@ -9,14 +9,24 @@
 </head>
 <body>
   <main class="app">
-    <header><div class="mark">热</div><div><h1>百度热搜</h1><p class="subtitle">实时榜单 · 点击查看搜索结果</p></div><button id="refresh" class="quiet">刷新</button></header>
+    <header><div class="mark">热</div><div><h1>百度热搜</h1><p class="subtitle">实时榜单 · 点击查看搜索结果</p></div><button id="refresh" class="quiet" type="button">刷新</button></header>
     <section class="panel">
-      <div class="section-head"><h2>实时热搜榜</h2><span id="updated" class="muted">实时</span></div>
+      <div class="section-head"><div><h2>实时热搜榜</h2><span id="updated" class="muted">实时</span></div><button id="summarize" class="primary" type="button" disabled>AI 分析</button></div>
       <p id="status" class="status" role="status">正在获取百度热搜…</p>
       <ol id="items" class="items"><li class="empty">正在加载…</li></ol>
     </section>
-    <footer>数据来源：百度热搜榜。点击关键词可在百度搜索。</footer>
+    <footer>数据来源：百度热搜榜。AI 分析基于当前榜单关键词，不代表事实核验或趋势预测。</footer>
   </main>
+  <div id="summary-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="true"></div>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <header class="modal-head">
+        <div><h2 id="summary-title">热门关键词分析</h2><p class="modal-subtitle">根据当前百度热搜榜关键词归纳</p></div>
+        <button id="close-summary" class="quiet close-button" type="button" aria-label="关闭">关闭</button>
+      </header>
+      <div id="summary-content" class="summary-content" aria-live="polite">正在分析…</div>
+    </section>
+  </div>
   <script src="scripts/main.js"></script>
 </body>
 </html>
