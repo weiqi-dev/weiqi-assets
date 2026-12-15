@@ -108,7 +108,13 @@
   function generateRound(pool, types, count) {
     const selected = shuffle(pool).slice(0, count);
     return selected.map(word => {
-      const type = types[Math.floor(Math.random() * types.length)];
+      const usableTypes = types.filter(type => {
+        if ((type === 'context' || type === 'cloze') && !word.example) return false;
+        return true;
+      });
+      const fallbackTypes = ['zh2en', 'en2zh', 'spell'];
+      const candidates = usableTypes.length ? usableTypes : fallbackTypes;
+      const type = candidates[Math.floor(Math.random() * candidates.length)];
       return buildQuestion(type, word, pool);
     });
   }
