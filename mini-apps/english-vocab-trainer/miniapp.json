@@ -1,0 +1,18 @@
+{
+  "id": "english-vocab-trainer",
+  "name": "中考英语单词通",
+  "description": "中考词库背记：中译英、英译中、语境理解、拼写挖空、完型填空，全部选择题，答题自动存档可翻阅。",
+  "type": "miniapp",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "category": "生活",
+  "files": [
+    "index.html",
+    "scripts/main.js",
+    "scripts/quiz.js",
+    "scripts/state.js",
+    "scripts/view.js",
+    "scripts/words.js",
+    "styles/app.css"
+  ]
+}

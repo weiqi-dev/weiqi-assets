@@ -1,0 +1,315 @@
+{
+  "$schema": "../../../schema/plugin.schema.json",
+  "id": "workflow-operator.circle",
+  "name": "弈友圈关系算子",
+  "type": "plugin",
+  "pointId": "workflow-operator",
+  "specVersion": 1,
+  "entry": "call",
+  "code": "plugins/workflow-operator/circle/index.js",
+  "origin": "manual",
+  "intent": "把通用 Workflow 采集并清洗后的围棋对局行投影成可复算的关系计数与图结构。只做纯计算，不访问网络、时钟或宿主资源。",
+  "readme": "plugins/workflow-operator/circle/README.md",
+  "license": "MIT",
+  "tags": [
+    "workflow-operator",
+    "circle",
+    "foxwq",
+    "graph",
+    "normalize"
+  ],
+  "category": "围棋",
+  "exposes": [
+    {
+      "name": "normalize",
+      "description": "把 Workflow 的 web_fetch 与 JSON 算子收集的紧凑对局行投影成 {stats,nodes,components,edges,commonOpponents}；fetchFailures 记录对手采集失败数。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "games",
+          "rootUid"
+        ],
+        "properties": {
+          "games": {
+            "type": "array",
+            "description": "由 Workflow 的 web_fetch + JSON 算子采集、整理的紧凑对局行，字段含 chessid / blackuid / blacknick / blackdan / whiteuid / whitenick / whitedan / starttime / winner 等。",
+            "items": {
+              "type": "object"
+            }
+          },
+          "rootUid": {
+            "type": "string",
+            "description": "主账号 uid，必须是字符串。"
+          },
+          "fetchFailures": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "对手采集失败的账号数；省略时按 0 处理。"
+          }
+        }
+      },
+      "outputSchema": {},
+      "kind": "pure",
+      "idempotent": true
+    }
+  ],
+  "smoke": [
+    {
+      "method": "normalize",
+      "args": [
+        {
+          "games": [
+            {
+              "chessid": "g2",
+              "blackuid": "300",
+              "blacknick": "丙",
+              "blackdan": 3,
+              "whiteuid": "100",
+              "whitenick": "甲",
+              "whitedan": 5,
+              "starttime": "2026-11-20 12:00:00",
+              "winner": 0,
+              "reason": "",
+              "point": ""
+            },
+            {
+              "chessid": "g1",
+              "blackuid": "100",
+              "blacknick": "甲",
+              "blackdan": 5,
+              "whiteuid": "200",
+              "whitenick": "乙",
+              "whitedan": 4,
+              "starttime": "2026-11-19 10:00:00",
+              "winner": 1,
+              "reason": "",
+              "point": ""
+            }
+          ],
+          "rootUid": "100"
+        }
+      ],
+      "expect": {
+        "stats": {
+          "rootUid": "100",
+          "totalGames": 2,
+          "nodeCount": 3,
+          "edgeCount": 2,
+          "expandedCount": 2,
+          "fetchFailures": 0
+        },
+        "nodes": [
+          {
+            "uid": "100",
+            "name": "甲",
+            "dan": 5,
+            "degree": 2,
+            "gameCount": 2
+          },
+          {
+            "uid": "200",
+            "name": "乙",
+            "dan": 4,
+            "degree": 1,
+            "gameCount": 1
+          },
+          {
+            "uid": "300",
+            "name": "丙",
+            "dan": 3,
+            "degree": 1,
+            "gameCount": 1
+          }
+        ],
+        "components": [
+          {
+            "size": 3,
+            "members": [
+              "100",
+              "200",
+              "300"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "a": "100",
+            "aName": "甲",
+            "b": "200",
+            "bName": "乙",
+            "games": 1,
+            "aWins": 1,
+            "bWins": 0,
+            "lastTime": "2026-11-19 10:00:00"
+          },
+          {
+            "a": "100",
+            "aName": "甲",
+            "b": "300",
+            "bName": "丙",
+            "games": 1,
+            "aWins": 0,
+            "bWins": 0,
+            "lastTime": "2026-11-20 12:00:00"
+          }
+        ],
+        "commonOpponents": [
+          {
+            "uid": "200",
+            "name": "乙",
+            "shared": 0,
+            "gamesWithRoot": 1
+          },
+          {
+            "uid": "300",
+            "name": "丙",
+            "shared": 0,
+            "gamesWithRoot": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "normalize",
+      "args": [
+        {
+          "games": [
+            {
+              "chessid": "c1",
+              "blackuid": "u1",
+              "blacknick": "主号",
+              "blackdan": 6,
+              "whiteuid": "u2",
+              "whitenick": "对手A",
+              "whitedan": 5,
+              "starttime": "2026-11-01 09:00:00",
+              "winner": 1,
+              "reason": "",
+              "point": ""
+            },
+            {
+              "chessid": "c2",
+              "blackuid": "u2",
+              "blacknick": "对手A",
+              "blackdan": 5,
+              "whiteuid": "u1",
+              "whitenick": "主号",
+              "whitedan": 6,
+              "starttime": "2026-11-02 09:00:00",
+              "winner": 2,
+              "reason": "",
+              "point": ""
+            },
+            {
+              "chessid": "c3",
+              "blackuid": "u2",
+              "blacknick": "对手A",
+              "blackdan": 5,
+              "whiteuid": "u3",
+              "whitenick": "对手B",
+              "whitedan": 3,
+              "starttime": "2026-11-03 09:00:00",
+              "winner": 0,
+              "reason": "",
+              "point": ""
+            },
+            {
+              "chessid": "c1",
+              "blackuid": "u1",
+              "blacknick": "主号",
+              "blackdan": 6,
+              "whiteuid": "u2",
+              "whitenick": "对手A",
+              "whitedan": 5,
+              "starttime": "2026-11-01 09:00:00",
+              "winner": 1,
+              "reason": "",
+              "point": ""
+            }
+          ],
+          "rootUid": "u1"
+        }
+      ],
+      "expect": {
+        "stats": {
+          "rootUid": "u1",
+          "totalGames": 3,
+          "nodeCount": 3,
+          "edgeCount": 2,
+          "expandedCount": 2,
+          "fetchFailures": 0
+        },
+        "nodes": [
+          {
+            "uid": "u2",
+            "name": "对手A",
+            "dan": 5,
+            "degree": 2,
+            "gameCount": 3
+          },
+          {
+            "uid": "u1",
+            "name": "主号",
+            "dan": 6,
+            "degree": 1,
+            "gameCount": 2
+          },
+          {
+            "uid": "u3",
+            "name": "对手B",
+            "dan": 3,
+            "degree": 1,
+            "gameCount": 1
+          }
+        ],
+        "components": [
+          {
+            "size": 3,
+            "members": [
+              "u1",
+              "u2",
+              "u3"
+            ]
+          }
+        ],
+        "edges": [
+          {
+            "a": "u1",
+            "aName": "主号",
+            "b": "u2",
+            "bName": "对手A",
+            "games": 2,
+            "aWins": 2,
+            "bWins": 0,
+            "lastTime": "2026-11-02 09:00:00"
+          },
+          {
+            "a": "u2",
+            "aName": "对手A",
+            "b": "u3",
+            "bName": "对手B",
+            "games": 1,
+            "aWins": 0,
+            "bWins": 0,
+            "lastTime": "2026-11-03 09:00:00"
+          }
+        ],
+        "commonOpponents": [
+          {
+            "uid": "u3",
+            "name": "对手B",
+            "shared": 1,
+            "gamesWithRoot": 0
+          },
+          {
+            "uid": "u2",
+            "name": "对手A",
+            "shared": 0,
+            "gamesWithRoot": 2
+          }
+        ]
+      }
+    }
+  ]
+}

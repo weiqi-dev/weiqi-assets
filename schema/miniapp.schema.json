@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://weiqi-dev.github.io/weiqi-assets/schema/miniapp.schema.json",
+  "title": "weiqi-bot Mini App manifest",
+  "description": "轻量多文件小程序工程；index.html 为入口，CSS 和经典 JavaScript 可按需拆分。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "description",
+    "type",
+    "version",
+    "entry"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,47}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "type": {
+      "const": "miniapp"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][A-Za-z0-9.-]+)?$"
+    },
+    "entry": {
+      "const": "index.html"
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*[:?#])[A-Za-z0-9._/-]+$"
+      },
+      "contains": {
+        "const": "index.html"
+      }
+    }
+  }
+}

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weiqi Assets - weiqi-bot 开放扩展资源</title>
+<link rel="icon" href="data:,">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(135deg, #1f2937 0%, #4c1d95 100%);
+    min-height: 100vh; padding: 40px 20px; color: #f8fafc;
+  }
+  .container { max-width: 880px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 36px; }
+  .header h1 { font-size: 32px; margin-bottom: 10px; }
+  .header p { font-size: 16px; opacity: .85; line-height: 1.7; }
+  .card { background: #fff; color: #1f2937; border-radius: 16px; padding: 26px 30px;
+          margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.22); }
+  .card h2 { font-size: 20px; margin-bottom: 14px; padding-bottom: 10px;
+             border-bottom: 2px solid #7c3aed; }
+  .card p { color: #4b5563; font-size: 14px; line-height: 1.8; }
+  .url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+         color: #6d28d9; background: #f5f3ff; padding: 8px 12px; border-radius: 6px;
+         word-break: break-all; margin: 8px 0; }
+  .item { padding: 14px 0; border-bottom: 1px solid #eee; }
+  .item:last-child { border-bottom: none; }
+  .item-title { font-weight: 600; margin-bottom: 4px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px;
+           border-radius: 999px; background: #ede9fe; color: #6d28d9; margin-right: 8px; }
+  .badge.site { background: #d1fae5; color: #065f46; }
+  .item-desc { font-size: 13px; color: #6b7280; line-height: 1.7; }
+  .meta { font-weight: 400; font-size: 12px; color: #9ca3af; }
+  .count { font-size: 13px; font-weight: 400; color: #9ca3af; margin-left: 8px; }
+  .hint { color: #9ca3af; font-size: 13px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  pre { background: #111827; color: #e5e7eb; padding: 14px; border-radius: 8px;
+        overflow-x: auto; font-size: 12.5px; line-height: 1.7; margin: 10px 0; }
+  a { color: #6d28d9; }
+  .links a { display: inline-block; margin: 4px 12px 4px 0; font-size: 14px; }
+  .footer { text-align: center; opacity: .75; font-size: 13px; margin-top: 32px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>⚫⚪ Weiqi Assets</h1>
+    <p>weiqi-bot 的开放扩展资源库<br>插件工件 · LLM 工具声明 · 提示词插件 · 技能配方 · SGF 分享</p>
+  </div>
+
+  <div class="card">
+    <h2>📥 扩展资源下载入口（插件 / 工具 / 提示词）</h2>
+    <p>插件、LLM 工具声明与提示词插件共用顶层清单，先取清单再按条目路径取资源：</p>
+    <div class="url">https://weiqi-dev.github.io/weiqi-assets/registry.json</div>
+    <pre>GET /registry.json
+ → 过滤 type / pointId / id（只装 plugin）
+ → GET &lt;entry.path&gt;
+ → 插件：GET &lt;manifest.code&gt; 取源码，构造 PluginArtifact
+ → 工具：仅展示 definition，不注册执行器
+ → 提示词：读取 prompt.json，按 Prompt ID 注册 / 更新 / 删除，不执行代码
+ → 校验：PluginValidator + QuickJS 试跑 + validateRankingOutput
+ → 插件写入工件（enabled=false，人工启用）</pre>
+    <p>所有路径都是仓库内相对路径，以 <code>registry.baseUrl</code> 为基准拼接。
+       默认源只读、由 git 发布；宿主可另加自定义源。提示词插件由宿主自动同步，修改内容发布新版本即可；助手页提示词列表只读。</p>
+  </div>
+
+  <div class="card">
+    <h2>🧠 技能配方入口（瘦索引 + 每技能一个 skill.json）</h2>
+    <p>技能配方是<strong>两段式清单</strong>，不经过上面的 <code>registry.json</code>：
+       <code>skills/registry.json</code> 只是瘦索引（目录），每个技能一个 <code>skills/&lt;id&gt;/skill.json</code> 才是完整配方。宿主先取索引：</p>
+    <div class="url">https://weiqi-dev.github.io/weiqi-assets/skills/registry.json</div>
+    <pre>GET /skills/registry.json                ← 瘦索引：schemaVersion=2、每条给 path=&lt;id&gt;/skill.json
+ → GET skills/&lt;id&gt;/skill.json             ← 按 baseUrl + path 逐条取完整配方（schemaVersion=1）
+ → 校验索引↔配方重叠字段一致；单条取不到/校验不过只标 unavailable，不影响其它条目
+ → 配方只引用宿主已注册的原语名，不含任何可执行代码
+ → 用户在「🧠 技能」→「在线技能」点安装，写进本地技能库
+ → 只有本地库里启用的条目才会被 LLM 调用（装了才生效）
+ → 引用宿主没有的原语 → 只展示、不可安装</pre>
+    <p>结构契约在 weiqi-bot 的 <code>application/skill/SkillRecipe.ts</code> / <code>SkillTypes.ts</code>；
+       本仓库另有 <code>schema/workflow.schema.json</code> 描述 <code>skills/&lt;id&gt;/skill.json</code> 里带 workflow 配方的形状，
+       <code>scripts/validate.mjs</code> 的 <code>validateSkillRegistry()</code> 校验索引形状 / path 存在 /
+       索引↔配方重叠字段一致 / category 白名单 / workflow 声明静态形状与引用（无 workflow 的散文配方跳过）。
+       带 workflow 的技能配方：<code>inputs</code> 填空、<code>steps</code> 声明 DAG、宿主 <code>run_workflow</code> 触发。
+       默认源是宿主代码常量，用户可在面板改成任意 https 源或一键恢复（内容未经官方审核时需自担信任）。
+       下方列表只取一次瘦索引用于展示（站点不安装技能，不需要逐条取 skill.json）；索引只做目录，完整配方在各自 <code>skill.json</code>。</p>
+  </div>
+
+  <div class="card">
+    <h2>📦 资源列表<span class="count" id="resource-count"></span></h2>
+    <div id="resource-list"><p class="hint">正在从 <code>registry.json</code> 加载…</p></div>
+    <p style="margin-top:12px">上表实时取自顶层 <code>registry.json</code> 的 <code>resources[]</code>，
+       条目数量与明细自动跟随；新增插件 / 工具只改清单，不用改本页。</p>
+  </div>
+
+  <div class="card">
+    <h2>🧩 技能配方列表（纯声明 · 装了才生效）<span class="count" id="skill-count"></span></h2>
+    <div id="skill-list"><p class="hint">正在从 <code>skills/registry.json</code> 瘦索引加载…</p></div>
+    <p style="margin-top:12px">上表实时取自 <code>skills/registry.json</code> 瘦索引的 <code>skills[]</code>，
+       条目数量与目录字段自动跟随；索引只做目录，完整配方在各自 <code>skills/&lt;id&gt;/skill.json</code>。
+       新增 / 修订配方按「建目录放 skill.json + 追加索引条目」两步走，无需写 README、无需重建 Web 资源包。
+       与插件「默认停用、人工启用」不同，技能安装即启用（纯声明零代码）。</p>
+  </div>
+
+  <div class="card">
+    <h2>🔗 SGF 二维码分享（站点能力）</h2>
+    <div class="item">
+      <div class="item-title"><span class="badge site">site</span>share/ · 扫码下载棋谱</div>
+      <div class="url">https://weiqi-dev.github.io/weiqi-assets/share/?d=&lt;encoded&gt;</div>
+      <div class="item-desc">库 <code>share/share.js</code> 负责编解码与二维码生成，
+        <code>share/index.html</code> 是扫码落页。这是宿主直接拼 URL 引用的站点能力，
+        <strong>不进顶层 registry</strong>；URL 契约与改动须知见 <a href="share/README.md">share/README.md</a>。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📖 文档</h2>
+    <div class="links">
+      <a href="docs/architecture.md">架构与分工</a>
+      <a href="docs/extension-points.md">扩展点契约</a>
+      <a href="docs/contributing.md">贡献指南</a>
+      <a href="share/README.md">SGF 分享能力</a>
+      <a href="registry.json">扩展资源清单</a>
+      <a href="skills/registry.json">技能瘦索引（清单入口）</a>
+      <a href="schema/registry.schema.json">registry schema</a>
+      <a href="schema/plugin.schema.json">plugin schema</a>
+      <a href="schema/tool.schema.json">tool schema</a>
+      <a href="https://github.com/weiqi-dev/weiqi-assets">GitHub</a>
+    </div>
+    <p style="margin-top:12px">契约数值全部来自 weiqi-bot 的具名常量，资源库不复制配额、不设经验阈值；
+       出处见各 manifest / 配方与 <a href="docs/contributing.md">贡献指南</a>。</p>
+  </div>
+
+  <div class="footer">
+    <p>纯静态资源 · 无构建 · 无依赖 · 不含内置数据</p>
+    <p>MIT License · Made for Go/Weiqi players</p>
+  </div>
+</div>
+
+<script>
+// 两个列表实时取顶层 registry.json / 技能瘦索引 skills/registry.json 渲染（站点只展示，不安装技能、不逐条取 skill.json），
+// 本页不维护任何条目数量或逐条描述的副本。技能索引只做目录，完整配方在各自 skills/<id>/skill.json。
+(function () {
+  'use strict';
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; });
+  }
+  function el(id) { return document.getElementById(id); }
+
+  function renderResources(data) {
+    var items = (data && Array.isArray(data.resources)) ? data.resources : [];
+    var count = el('resource-count');
+    if (count) count.textContent = '共 ' + items.length + ' 项';
+    if (!items.length) return '<p class="hint">清单里暂无资源条目。</p>';
+    return items.map(function (r) {
+      var meta = [];
+      if (r.pointId) meta.push('扩展点 <code>' + esc(r.pointId) + '</code>');
+      if (r.specVersion) meta.push('spec v' + esc(r.specVersion));
+      var metaHtml = meta.length ? ' <span class="meta">' + meta.join(' · ') + '</span>' : '';
+      return '<div class="item">\n' +
+        '      <div class="item-title"><span class="badge">' + esc(r.type) + '</span>' +
+        esc(r.name) + ' <code>' + esc(r.id) + '</code>' + metaHtml + '</div>\n' +
+        '      <div class="url">' + esc(r.path) + '</div>\n' +
+        '      <div class="item-desc">' + esc(r.summary) + '</div>\n' +
+        '    </div>';
+    }).join('\n');
+  }
+
+  function renderSkills(data) {
+    var items = (data && Array.isArray(data.skills)) ? data.skills : [];
+    var count = el('skill-count');
+    if (count) count.textContent = '共 ' + items.length + ' 条';
+    if (!items.length) return '<p class="hint">清单里暂无技能配方。</p>';
+    return items.map(function (s) {
+      var prims = (Array.isArray(s.primitives) ? s.primitives : [])
+        .map(function (p) { return '<code>' + esc(p) + '</code>'; }).join(' + ');
+      return '<div class="item">\n' +
+        '      <div class="item-title"><span class="badge">skill</span>' +
+        esc(s.name) + ' <code>' + esc(s.id) + '</code> · v' + esc(s.version) + '</div>\n' +
+        '      <div class="item-desc">' + esc(s.summary) + '<br>' +
+        '<span class="meta">原语：' + (prims || '（无）') + '</span></div>\n' +
+        '    </div>';
+    }).join('\n');
+  }
+
+  function load(url, listId, countId, render) {
+    fetch(url, { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) { el(listId).innerHTML = render(data); })
+      .catch(function (err) {
+        var c = el(countId);
+        if (c) c.textContent = '清单未加载';
+        el(listId).innerHTML = '<p class="hint">列表暂时无法加载（' + esc(err.message) +
+          '）。请通过 HTTP(S) 打开本站，或直接查看 <a href="' + esc(url) + '">' + esc(url) + '</a>。</p>';
+      });
+  }
+
+  load('./registry.json', 'resource-list', 'resource-count', renderResources);
+  load('./skills/registry.json', 'skill-list', 'skill-count', renderSkills);
+})();
+</script>
+</body>
+</html>

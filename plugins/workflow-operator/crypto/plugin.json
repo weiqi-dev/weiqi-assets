@@ -1,0 +1,166 @@
+{
+  "$schema": "../../../schema/plugin.schema.json",
+  "id": "workflow-operator.crypto",
+  "name": "通用摘要与 API 签名算子",
+  "type": "plugin",
+  "pointId": "workflow-operator",
+  "specVersion": 1,
+  "entry": "call",
+  "code": "plugins/workflow-operator/crypto/index.js",
+  "origin": "manual",
+  "intent": "提供纯 JavaScript UTF-8 字符串 MD5、SHA-1 摘要，以及弈客公开直播 API 所需的动态签名请求头；不访问网络。",
+  "readme": "plugins/workflow-operator/crypto/README.md",
+  "license": "MIT",
+  "tags": [
+    "workflow-operator",
+    "crypto",
+    "md5",
+    "sha1",
+    "digest"
+  ],
+  "category": "算子",
+  "exposes": [
+    {
+      "name": "md5",
+      "description": "计算字符串的 MD5 摘要。传 {text:string}，返回 32 位小写十六进制字符串；输入按 UTF-8 编码。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "待计算的原始字符串，按 UTF-8 编码。"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      },
+      "kind": "pure",
+      "idempotent": true
+    },
+    {
+      "name": "sha1",
+      "description": "计算字符串的 SHA-1 摘要。传 {text:string}，返回 40 位小写十六进制字符串；输入按 UTF-8 编码。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "待计算的原始字符串，按 UTF-8 编码。"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      },
+      "kind": "pure",
+      "idempotent": true
+    },
+    {
+      "name": "yikeHeaders",
+      "description": "生成弈客公开直播列表 API 所需的动态签名请求头。传空对象，返回 headers 对象；内部使用当前毫秒时间与随机 nonce。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": { "type": "string", "description": "可选的毫秒时间戳；省略时读取当前时间。" },
+          "curtime": { "type": "string", "description": "可选的签名时间；省略时读取当前时间。" },
+          "nonce": { "type": "string", "description": "可选的随机数；省略时生成 0..1e8 的随机整数。" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": { "type": "string" }
+      },
+      "kind": "io",
+      "idempotent": false
+    }
+  ],
+  "smoke": [
+    {
+      "method": "md5",
+      "args": [
+        {
+          "text": ""
+        }
+      ],
+      "expect": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "method": "md5",
+      "args": [
+        {
+          "text": "abc"
+        }
+      ],
+      "expect": "900150983cd24fb0d6963f7d28e17f72"
+    },
+    {
+      "method": "md5",
+      "args": [
+        {
+          "text": "你好"
+        }
+      ],
+      "expect": "7eca689f0d3389d9dea66ae112e5cfd7"
+    },
+    {
+      "method": "sha1",
+      "args": [
+        {
+          "text": ""
+        }
+      ],
+      "expect": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+    },
+    {
+      "method": "sha1",
+      "args": [
+        {
+          "text": "abc"
+        }
+      ],
+      "expect": "a9993e364706816aba3e25717850c26c9cd0d89d"
+    },
+    {
+      "method": "sha1",
+      "args": [
+        {
+          "text": "你好"
+        }
+      ],
+      "expect": "440ee0853ad1e99f962b63e459ef992d7c211722"
+    },
+    {
+      "method": "yikeHeaders",
+      "args": [
+        { "timestamp": "1700000000000", "curtime": "1700000000001", "nonce": "12345678" }
+      ],
+      "expect": {
+        "AppKey": "3396jtzhK57XhJom",
+        "CurTime": "1700000000001",
+        "CheckSum": "a7f8d017b2bdc249b159e676e447557e215c2643",
+        "Nonce": "12345678",
+        "accesstoken": "964db73af519ceeab44516bbb5a087dd",
+        "usertoken": "-1",
+        "version": "96813",
+        "Platform": "web",
+        "timestamp": "1700000000000",
+        "uuid": "web",
+        "accept-language": "zh-cn",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/plain, */*",
+        "Referer": "https://home.yikeweiqi.com/",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "weather.wttr",
+  "version": 10,
+  "name": "查天气",
+  "summary": "用 wttr.in 查天气：默认精简 j2，支持自选城市，其它需求查 :help。",
+  "routeHint": [
+    "用户想查某地天气 / 预报时",
+    "用户想管理自选城市时"
+  ],
+  "primitives": [
+    "web_fetch",
+    "web_cache_read",
+    "kv_read",
+    "kv_write"
+  ],
+  "prompt": "查天气或管理自选城市时才用；只聊天气知识不调工具。\n\n【查天气】默认 web_fetch 取 https://wttr.in/<城市>?format=j2，一次拿全直接播报。中文城市名 urlencode，别造拼音；只用实际字段，取不到如实说，不编造。\n指定城市查完，每城附一条 [添加自选](prefs-add:prefs:weather.watchlist:城市中文名)，城市名换用户原话、原样贴；查自选列表不附。\n\n【其它需求走 help】要未来几天、逐时、详细、换单位/语言、月相等，先 web_fetch 读 https://wttr.in/:help 查参数再拼 URL，别凭记忆编；响应没显全用 web_cache_read 读全。\n\n【自选】存 prefs 域键 weather.watchlist，值为城市名字符串数组，只用这个键。kv_read 读、kv_write 写回完整数组并回执，失败如实说。\n查「自选城市天气」：读列表，空/不存在告知未添加，否则每城按 j2 分别查、分组播报。\n用户点名加入/删除：先读，只追加不存在的/只删点名的，写回完整数组；添加不自动查天气。",
+  "category": "生活"
+}

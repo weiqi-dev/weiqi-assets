@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef4ff">
+  <title>中考英语单词通</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">A</span>
+        <div>
+          <h1>中考英语单词通</h1>
+          <p class="subtitle">五种题型 · 语境记忆 · 自动存档</p>
+        </div>
+      </div>
+    </header>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="study">练习</button>
+      <button class="tab" data-tab="history">答题存档</button>
+      <button class="tab" data-tab="words">词库</button>
+    </nav>
+    <button class="stats-toggle" id="stats-toggle" type="button" aria-expanded="true">
+      <span>学习统计</span><span class="stats-arrow" id="stats-arrow">▾</span>
+    </button>
+    <section class="stats" id="stats" aria-label="学习统计">
+      <div class="stat"><strong id="stat-total">0</strong><span>词库总量</span></div>
+      <div class="stat"><strong id="stat-done">0</strong><span>已练单词</span></div>
+      <div class="stat"><strong id="stat-answered">0</strong><span>累计答题</span></div>
+      <div class="stat"><strong id="stat-accuracy">0%</strong><span>正确率</span></div>
+    </section>
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </main>
+  <script src="scripts/words.js"></script>
+  <script src="scripts/quiz.js"></script>
+  <script src="scripts/state.js"></script>
+  <script src="scripts/view.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>

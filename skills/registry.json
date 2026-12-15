@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 2,
+  "name": "weiqi-bot skills",
+  "description": "通用能力配方：只组合宿主已注册的原语，不含可执行代码。",
+  "baseUrl": "https://weiqi-dev.github.io/weiqi-assets/skills/",
+  "skills": [
+    {
+      "id": "puzzle.tsumego",
+      "version": 4,
+      "name": "做题练习",
+      "summary": "用户想做题（可带题型与难度，如「做8K手筋题」）时，抽取条件并调用工具，由宿主生成带参数的做题页链接。",
+      "routeHint": [
+        "用户想做死活题 / 手筋题 / 官子题等围棋习题时",
+        "用户说做一道死活题时",
+        "用户说做8K手筋题这类带题型难度的出题时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "puzzle.tsumego/skill.json"
+    },
+    {
+      "id": "weather.wttr",
+      "version": 10,
+      "name": "查天气",
+      "summary": "用 wttr.in 查天气：默认精简 j2，支持自选城市，其它需求查 :help。",
+      "routeHint": [
+        "用户想查某地天气 / 预报时",
+        "用户想管理自选城市时"
+      ],
+      "primitives": [
+        "web_fetch",
+        "web_cache_read",
+        "kv_read",
+        "kv_write"
+      ],
+      "category": "生活",
+      "path": "weather.wttr/skill.json"
+    },
+    {
+      "id": "stock.quote",
+      "version": 8,
+      "name": "查股价",
+      "summary": "腾讯行情简版查股价：默认精简报价，支持自选股，查完可加入自选。融资余额查询走东方财富接口。",
+      "routeHint": [
+        "想查股票最新价格时",
+        "想查自选股行情 / 加入自选时",
+        "想查股票融资余额 / 融资融券数据时"
+      ],
+      "primitives": [
+        "web_fetch",
+        "web_cache_read",
+        "kv_read",
+        "kv_write"
+      ],
+      "category": "财经",
+      "path": "stock.quote/skill.json"
+    },
+    {
+      "id": "stock.news.10jqka",
+      "version": 5,
+      "name": "同花顺财经新闻",
+      "summary": "用户想看最新财经新闻 / 股市快讯时用本配方：填好 inputs 让 run_workflow 一次取回同花顺推送 JSON 并渲染成标题列表，模型不读新闻正文；改条件（翻页 / 分类 / 展示字段）按 inputs 重跑，取不到如实说明、不编造。inputs 缺省值（page=1 首页、pagesize=20 默认一次展示量、tag 空、format=list、fields 默认只显示标题、note 沿用旧配方免责原文）均有旧配方明文出处，不是拟合常数。",
+      "routeHint": [
+        "用户想看最新财经新闻 / 股市快讯时",
+        "查股价 / 聊股票话题不走这条"
+      ],
+      "primitives": [],
+      "category": "财经",
+      "path": "stock.news.10jqka/skill.json"
+    },
+    {
+      "id": "play.start",
+      "version": 1,
+      "name": "围棋对弈",
+      "summary": "用户想开始围棋对弈、下棋或观看 AI 对局时，识别对弈模式并导航到对应页面。支持真人对弈、人机对弈和 AI 自对弈；未明确模式时进入对弈选择首页。",
+      "routeHint": [
+        "用户想开始围棋对弈或下棋时",
+        "用户想开始真人对弈 / 人机 / AI 自对弈时",
+        "用户想观看 AI 对局时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "play.start/skill.json"
+    },
+    {
+      "id": "player.lookup",
+      "version": 1,
+      "name": "棋手查询",
+      "summary": "用户想查询围棋棋手资料时，提取棋手真实姓名并导航到棋手查询页面，自动执行查询。",
+      "routeHint": [
+        "用户想查某位围棋棋手资料时",
+        "用户说查询柯洁或看看申真谞的资料时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "player.lookup/skill.json"
+    },
+    {
+      "id": "tavily.search",
+      "version": 1,
+      "name": "网页搜索（Tavily）",
+      "summary": "用户想联网搜索某个话题、查网页资料或找最新信息时，用 Tavily 的 POST 搜索接口按关键词取回结果，读全后由模型解析并总结归纳；API Key 由宿主弹框录入并只发往 api.tavily.com，模型永远读不到明文。",
+      "routeHint": [
+        "用户想联网搜索某个话题时",
+        "用户想查网页资料 / 找某个说法的出处时",
+        "用户想找最新信息时",
+        "用户要的是没有对应专门技能覆盖的一般性网页检索时"
+      ],
+      "primitives": [
+        "http_fetch_auth",
+        "secret_prompt",
+        "web_cache_read"
+      ],
+      "category": "搜索",
+      "path": "tavily.search/skill.json"
+    },
+    {
+      "id": "recorder.open",
+      "version": 1,
+      "name": "记谱",
+      "summary": "用户想记录棋谱、摆子出题、拍照还原棋局时，导航到记谱页面（含摆子模式、拍照摆子、拍照识别还原等场景）。",
+      "routeHint": [
+        "用户想记一局棋或记录棋谱时",
+        "用户想摆子出题 / 摆个局面 / 摆定式时",
+        "用户说拍照摆子时",
+        "用户说拍照还原棋局或把照片里的棋盘还原成电子棋谱时",
+        "用户想导入棋谱照片时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "recorder.open/skill.json"
+    },
+    {
+      "id": "opponent.analyze",
+      "version": 1,
+      "name": "对手分析",
+      "summary": "用户想下载野狐 / OGS 账号棋谱、分析对手、发现对手常用定式时，提取账号并导航到对手分析页自动执行查询。",
+      "routeHint": [
+        "用户想按野狐 / OGS 账号下载棋谱时",
+        "用户想分析对手战绩 / 棋风时",
+        "用户想发现对手常用定式时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "opponent.analyze/skill.json"
+    },
+    {
+      "id": "joseki.home",
+      "version": 1,
+      "name": "定式",
+      "summary": "用户想进行定式探索、定式挑战或定式发现时，按功能导航到定式首页或对应的探索 / 发现 / 挑战页面。",
+      "routeHint": [
+        "用户想做定式探索时",
+        "用户想做定式挑战 / 定式题时",
+        "用户想做定式发现 / 从棋谱里发现定式规律时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "joseki.home/skill.json"
+    },
+    {
+      "id": "decision.open",
+      "version": 1,
+      "name": "实战选点",
+      "summary": "用户想做实战选点 / 决策训练 / 形势判断、生成选点题或做恶手题时，导航到实战选点页面。",
+      "routeHint": [
+        "用户想做实战选点 / 决策训练时",
+        "用户想练练形势判断时",
+        "用户想生成选点题 / 恶手题 / 决策题时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "decision.open/skill.json"
+    },
+    {
+      "id": "review.open",
+      "version": 1,
+      "name": "复盘分析",
+      "summary": "用户想 AI 复盘棋局、分析棋谱 / 胜率 / 恶手时，导航到复盘分析页面（页面内导入 SGF 或查看复盘历史）。",
+      "routeHint": [
+        "用户想 AI 复盘棋局时",
+        "用户想分析棋谱 / 看胜率曲线 / 找恶手时",
+        "用户想评估局面时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "review.open/skill.json"
+    },
+    {
+      "id": "event.search",
+      "version": 1,
+      "name": "赛事查询",
+      "summary": "用户想查云比赛 / 围棋赛事、实时排行时，按地区 / 时间 / 关键词抽取条件并导航到赛事查询页自动执行查询。",
+      "routeHint": [
+        "用户想查围棋赛事 / 云比赛时",
+        "用户想查比赛日程时",
+        "用户想看实时排行时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "event.search/skill.json"
+    },
+    {
+      "id": "fetcher.grab",
+      "version": 1,
+      "name": "抓取棋谱",
+      "summary": "从分享链接抓谱，或按棋谱类别（直播 / 做题 / 带 AI 分析标注）直达「最新棋谱」里对应来源的列表。",
+      "routeHint": [
+        "用户想抓取 / 下载棋谱时",
+        "用户想从分享链接抓谱时",
+        "用户想找直播 / 做题 / AI 棋谱时",
+        "用户想看最新棋谱时"
+      ],
+      "primitives": [
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "fetcher.grab/skill.json"
+    },
+    {
+      "id": "user.calendar.month",
+      "version": 2,
+      "name": "月历",
+      "summary": "用户要看某年某月的日历时用本配方：填好 year/month 让 run_workflow 一次取回节假日 JSON、由 calendar.buildMonth 算完整月历并走宿主旁路渲染，模型不碰历法数据、不写表格；改年月按 inputs 重跑，算子未启用或数据取不到如实说明、不编造。",
+      "routeHint": [
+        "用户想看某年某月的月历 / 日历 / 月份时",
+        "只问今天几号 / 单独问某个节气或节日日期不走这条"
+      ],
+      "primitives": [],
+      "category": "生活",
+      "path": "user.calendar.month/skill.json"
+    },
+    {
+      "id": "baidu.hotsearch",
+      "version": 7,
+      "name": "百度热搜",
+      "summary": "取回百度实时热搜榜页面，用宿主内置正则算子提取热搜关键词，逐条拼成百度搜索链接，由宿主通用 display 渲染成可点击列表",
+      "category": "搜索",
+      "primitives": [],
+      "path": "baidu.hotsearch/skill.json",
+      "routeHint": [
+        "用户说「查百度热搜」时",
+        "用户说「看看今天的热搜」时",
+        "用户说「百度热搜榜」时"
+      ]
+    },
+    {
+      "id": "circle.foxwq",
+      "version": 8,
+      "name": "弈友圈",
+      "summary": "分析某个野狐账号的弈友圈：按昵称查 UID，使用通用 web_fetch 与宿主内置 JSON 算子分页获取主账号棋谱、提取交战对手并逐个抓取，再由 circle.normalize 生成关系事实供模型分析。",
+      "routeHint": [
+        "分析某野狐账号的弈友圈",
+        "看看这个野狐号最近都跟谁下棋",
+        "找出野狐上经常互相交战的账号群体"
+      ],
+      "primitives": [],
+      "category": "围棋",
+      "path": "circle.foxwq/skill.json"
+    },
+    {
+      "id": "event.import",
+      "version": 9,
+      "name": "赛事对阵表导入",
+      "summary": "从微信公众号文章、PDF、对阵表图片或 CSV/TSV 表格中识别围棋赛事对阵表，整理成结构化草稿后交给赛事页面预览并确认导入。",
+      "routeHint": [
+        "用户复制粘贴 CSV 或 TSV 对阵表并要求导入赛事时",
+        "用户直接上传 CSV 对阵表并要求导入赛事时",
+        "用户附带 PDF 文件并要求导入赛事或对阵表时",
+        "用户附带一张或多张图片并要求导入赛事或对阵表时",
+        "用户提供微信公众号赛事对阵表文章并要求识别或导入时",
+        "用户希望把附件、图片或文章中的围棋比赛对阵表录入赛事管理时",
+        "用户要求导入某赛事某轮的对阵名单和累计积分时"
+      ],
+      "primitives": [
+        "web_fetch",
+        "web_cache_read",
+        "kv_write",
+        "navigate_to"
+      ],
+      "category": "围棋",
+      "path": "event.import/skill.json"
+    },
+    {
+      "id": "github.trending",
+      "version": 4,
+      "name": "GitHub 新星项目",
+      "summary": "通过 Workflow 一次采集 GitHub 官方 Trending 榜单，确定性提取仓库简介、语言、累计 Star、Fork 和指定周期新增 Star，再交给 LLM 集中分析；默认周榜。",
+      "routeHint": [
+        "用户想了解 GitHub 最近热门 / Trending 项目时",
+        "用户想找最近 Star 增长快的开源项目时",
+        "用户想发现近期升温的 AI、Agent、开发工具或基础设施项目时",
+        "用户想了解某个时间窗口内 GitHub 热门项目时"
+      ],
+      "primitives": [],
+      "category": "开发",
+      "path": "github.trending/skill.json"
+    },
+    {
+      "id": "games.today",
+      "version": 3,
+      "name": "今日弈赛",
+      "summary": "汇总当天围棋赛事赛果：确定性抓取野狐公开棋谱列表与弈客直播列表，按中国日期筛选；模型负责解析、去重和归纳，进行中的直播不作为赛果。",
+      "routeHint": [
+        "用户想看今天的围棋比赛结果或赛事战报时",
+        "用户想了解今日围棋赛事赛果时",
+        "用户问今天围棋比赛谁赢了、有哪些赛事时"
+      ],
+      "primitives": [],
+      "category": "围棋",
+      "path": "games.today/skill.json"
+    }
+  ]
+}
