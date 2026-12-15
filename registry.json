@@ -106,7 +106,7 @@
       "id": "stock-news",
       "type": "miniapp",
       "name": "财经快讯",
-      "summary": "直接查看同花顺最新财经新闻，支持分类筛选与翻页。",
+      "summary": "浏览同花顺财经新闻，标题默认收起摘要，支持滚动连续加载与基于当前已加载标题的 AI 汇总。",
       "path": "mini-apps/stock-news/miniapp.json",
       "category": "财经"
     },
