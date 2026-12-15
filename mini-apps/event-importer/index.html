@@ -3,9 +3,9 @@
 <body><main class="app">
 <header><h1>赛事对阵表导入</h1><p>识别对阵名单和累计积分，核对无误后再导入云比赛。</p></header>
 <section class="panel">
-<label>对阵表内容<textarea id="source" placeholder="粘贴 CSV / TSV、表格复制文本，或对阵表中的文字内容。请尽量包含赛事名称、组别、轮次、台次、黑方、白方和双方累计积分。"></textarea></label>
-<div class="actions"><button id="recognize" class="primary">识别并整理</button><button id="clear">清空</button></div>
-<p id="status" class="status">当前支持粘贴文本、CSV 和 TSV。图片/PDF 文件识别暂不在此小程序内提供。</p>
+<div class="actions"><button id="choose-source" class="primary">输入或附加材料</button><button id="recognize" disabled>识别并整理</button><button id="clear">清空</button></div>
+<p id="source-summary" class="source-summary">尚未选择材料。点击“输入或附加材料”打开宿主通用输入框，可粘贴微信链接、表格文本，或选择 PDF、图片、CSV / TSV 文件。</p>
+<p id="status" class="status">材料由宿主 Chat 输入组件统一读取和处理；小程序只负责赛事识别、预览与草稿交接。</p>
 </section>
 <section id="preview" class="panel" hidden>
 <h2>识别结果预览</h2>
