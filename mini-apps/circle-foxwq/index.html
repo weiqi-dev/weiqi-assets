@@ -1,11 +1,32 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f7fb"><title>弈友圈</title><link rel="stylesheet" href="styles/app.css"></head>
-<body><main class="app">
-<header><div><h1>弈友圈</h1><p>看看一个野狐账号最近和谁交手、棋友之间有什么联系。</p></div></header>
-<section class="panel controls">
-<label>野狐昵称<input id="nickname" autocomplete="off" placeholder="输入野狐账号昵称"></label>
-<div class="fields"><label>本人棋谱页数<select id="pages"><option value="1">1 页</option><option value="2">2 页</option><option value="3">3 页</option><option value="5">5 页</option></select></label><label>分析常见对手<select id="opponents"><option value="5">前 5 位</option><option value="8" selected>前 8 位</option><option value="12">前 12 位</option></select></label></div>
-<button id="run" class="primary">分析弈友圈</button><p id="status" class="status" role="status">数据来自野狐公开棋谱。抓取范围受页数和对手数量限制。</p>
-</section>
-<section id="result" class="panel" hidden></section>
-</main><script src="scripts/graph.js"></script><script src="scripts/main.js"></script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>弈友圈</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="mark">弈</div>
+      <div><h1>弈友圈</h1><p>从近期对局中发现棋友之间的联系</p></div>
+    </header>
+    <section class="search-panel">
+      <label for="nickname">野狐昵称</label>
+      <div class="search-row">
+        <input id="nickname" autocomplete="off" placeholder="输入野狐账号昵称">
+        <button id="run" class="primary" type="button">开始分析</button>
+      </div>
+      <p id="status" class="status" role="status">分析将基于账号近期公开棋谱及常见对手的对局。</p>
+    </section>
+    <section id="result" class="result" hidden aria-live="polite">
+      <h2 id="result-title">AI 关系分析</h2>
+      <div id="analysis" class="analysis"></div>
+    </section>
+  </main>
+  <script src="scripts/graph.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
