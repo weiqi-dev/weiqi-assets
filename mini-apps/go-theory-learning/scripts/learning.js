@@ -8,6 +8,8 @@
     G.phase = 'loading';
     G.execution.entries = [];
     G.execution.output = '';
+    G.execution.modelCharacters = 0;
+    G.execution.modelStarted = false;
     G.render();
     G.showLoading('正在请 LLM 生成下一批围棋理论知识点……');
     try {
@@ -76,10 +78,13 @@
             G.execution.entries = G.execution.entries.slice(-5);
           }
           G.showLoading('正在生成下一批知识点……');
-        } else if (event.type === 'text' && event.text && !G.execution.entries.includes('模型正在生成内容')) {
-          G.execution.entries.push('模型正在生成内容');
-          G.execution.entries = G.execution.entries.slice(-5);
-          G.showLoading('模型正在生成内容……');
+        } else if (event.type === 'text') {
+          if (event.reset) G.execution.modelCharacters = 0;
+          else if (event.text) G.execution.modelCharacters += Array.from(event.text).length;
+          if (event.text || event.reset) {
+            G.execution.modelStarted = true;
+            G.showLoading('正在生成下一批知识点……');
+          }
         } else if (event.type === 'output') {
           G.execution.output = event.status === 'completed'
             ? '已生成 ' + event.filename + '（' + event.characters + ' 字符）'
