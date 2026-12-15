@@ -1,9 +1,9 @@
 {
   "id": "stock-news",
   "name": "财经快讯",
-  "description": "直接查看同花顺最新财经新闻，支持分类筛选与翻页。",
+  "description": "浏览同花顺财经新闻，标题默认收起摘要，支持连续加载与 AI 汇总。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
   "category": "财经",
   "files": ["index.html", "styles/app.css", "scripts/main.js"]
