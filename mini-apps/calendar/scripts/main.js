@@ -152,7 +152,7 @@
   });
   $('year').addEventListener('change', () => {
     const value = Number($('year').value);
-    if (!Number.isInteger(value) || value < 1900 || value > 2100) {
+    if (!Number.isInteger(value) || value < 1901 || value > 2100) {
       $('year').value = state.year;
       return;
     }
