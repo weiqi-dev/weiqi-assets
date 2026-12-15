@@ -1,9 +1,9 @@
 {
   "id": "baidu-hotsearch",
   "name": "百度热搜",
-  "description": "查看百度实时热搜榜，点击关键词直接搜索。",
+  "description": "查看百度实时热搜榜，点击关键词通过宿主安全导航打开百度搜索。",
   "type": "miniapp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "entry": "index.html",
   "category": "资讯",
   "files": [
