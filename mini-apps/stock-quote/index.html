@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>股票行情</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand-mark">行情</div>
+      <div><h1>股票行情</h1><p class="subtitle">实时查询 · 自选管理 · 融资余额</p></div>
+    </header>
+    <section class="search panel">
+      <label for="stock-code">股票代码或名称对应代码</label>
+      <div class="search-row">
+        <input id="stock-code" autocomplete="off" placeholder="如 600519、sz000001、hk00700、usAAPL">
+        <button id="query-button" class="primary">查询</button>
+      </div>
+      <p class="hint">支持沪深 A 股、港股和美股代码；六位 A 股代码可直接输入。</p>
+      <p id="status" class="status" role="status">行情数据来自腾讯财经，可能存在延迟，仅供参考。</p>
+    </section>
+    <section class="panel">
+      <div class="section-head"><h2>查询结果</h2><button id="add-button" class="secondary" disabled>加入自选</button></div>
+      <div id="current-quote" class="empty">输入股票代码后查询行情。</div>
+    </section>
+    <section class="panel">
+      <div class="section-head"><h2>我的自选</h2><button id="refresh-button" class="quiet">刷新全部</button></div>
+      <div id="watchlist" class="watchlist"><p class="empty">还没有自选股。</p></div>
+    </section>
+    <footer>行情数据由第三方公开接口提供，可能延迟或调整；不构成投资建议。</footer>
+  </main>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
