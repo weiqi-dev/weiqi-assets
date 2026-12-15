@@ -21,7 +21,7 @@
     {"id":"calendar","type":"miniapp","name":"万年历与休假查询","summary":"查看公历、农历、节气和传统节日，查询中国法定节假日、连休日期及调休上班安排。","path":"mini-apps/calendar/miniapp.json","category":"生活"},
     {"id":"github-trending","type":"miniapp","name":"GitHub 新星项目","summary":"浏览 GitHub Trending 日榜、周榜和月榜，按新增 Star 排序，并可用 AI 解读当前榜单中的热门项目。","path":"mini-apps/github-trending/miniapp.json","category":"开发"},
     {"id":"circle-foxwq","type":"miniapp","name":"弈友圈","summary":"采集野狐账号近期公开棋谱，分析常见对手、共同对手及棋友关系网络，仅展示 AI 分析结果。","path":"mini-apps/circle-foxwq/miniapp.json","category":"围棋"},
-    {"id":"event-importer","type":"miniapp","name":"赛事对阵表导入","summary":"从粘贴的 CSV、TSV 或赛事对阵表文本识别对阵，预览校对后交给云比赛页面确认导入。","path":"mini-apps/event-importer/miniapp.json","category":"围棋"},
+    {"id":"event-importer","type":"miniapp","name":"赛事对阵表导入","summary":"复用宿主通用输入组件接收文本、微信链接、PDF、图片和 CSV / TSV，AI 识别对阵后预览校对并交给云比赛页面确认导入。","path":"mini-apps/event-importer/miniapp.json","category":"围棋"},
     {"id":"games-today","type":"miniapp","name":"今日弈赛","summary":"自动采集野狐与弈客今日已结束对局，并生成简洁 AI 赛事战报，仅展示采集状态与最终战报。","path":"mini-apps/games-today/miniapp.json","category":"围棋"}
   ]
 }
