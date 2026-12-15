@@ -21,13 +21,17 @@
     const years = state.holidays?.Years;
     if (!years) return { covered: false, name: '', kind: '' };
     let result = { covered: Object.prototype.hasOwnProperty.call(years, iso.slice(0, 4)), name: '', kind: '' };
+    let holidayName = '';
+    let workName = '';
     for (const list of Object.values(years)) {
       if (!Array.isArray(list)) continue;
       for (const item of list) {
-        if (item.StartDate <= iso && item.EndDate >= iso) result = { ...result, name: item.Name || '节假日', kind: 'holiday' };
-        if (Array.isArray(item.CompDays) && item.CompDays.includes(iso)) result = { ...result, name: item.Name || '调休', kind: 'work' };
+        if (item.StartDate <= iso && item.EndDate >= iso) holidayName = item.Name || '节假日';
+        if (Array.isArray(item.CompDays) && item.CompDays.includes(iso)) workName = item.Name || '调休';
       }
     }
+    if (workName) return { ...result, name: workName, kind: 'work' };
+    if (holidayName) return { ...result, name: holidayName, kind: 'holiday' };
     return result;
   }
   function renderMonth() {
@@ -70,7 +74,7 @@
     const [year, month, day] = iso.split('-').map(Number);
     const weekday = ['日','一','二','三','四','五','六'][new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
     $('detail-title').textContent = year + '年' + month + '月' + day + '日';
-    $('detail-badge').textContent = info.kind === 'holiday' ? '法定放假' : info.kind === 'work' ? '调休上班' : (new Date(Date.UTC(year, month - 1, day)).getUTCDay() % 6 === 0 ? '周末休息' : '工作日');
+    $('detail-badge').textContent = info.kind === 'holiday' ? '法定放假' : info.kind === 'work' ? '调休上班' : !info.covered ? '数据未覆盖' : (new Date(Date.UTC(year, month - 1, day)).getUTCDay() % 6 === 0 ? '周末休息' : '工作日');
     const root = $('detail');
     root.replaceChildren();
     const lines = [
