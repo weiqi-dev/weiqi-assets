@@ -11,14 +11,9 @@
   <main class="app">
     <header><div class="mark">▤</div><div><h1>财经快讯</h1><p class="subtitle">同花顺 · 实时推送</p></div><button id="refresh" class="quiet">刷新</button></header>
     <section class="panel filters">
-      <label for="tag">新闻分类</label>
+      <label for="tag">分类标识（可选）</label>
       <div class="filter-row">
-        <select id="tag">
-          <option value="">全部新闻</option>
-          <option value="stock">个股</option>
-          <option value="market">市场</option>
-          <option value="finance">财经</option>
-        </select>
+        <input id="tag" placeholder="留空查看全部新闻">
         <button id="apply" class="primary">筛选</button>
       </div>
       <p id="status" class="status" role="status">数据来自同花顺新闻推送。</p>
