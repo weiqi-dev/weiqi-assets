@@ -3,8 +3,12 @@
   "name": "百度热搜",
   "description": "查看百度实时热搜榜，点击关键词直接搜索。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
   "category": "资讯",
-  "files": ["index.html", "styles/app.css", "scripts/main.js"]
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/main.js"
+  ]
 }
