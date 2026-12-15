@@ -5,6 +5,8 @@
     currentQuotes: [],
     quotes: new Map(),
     margins: new Map(),
+    expandedMargins: new Set(),
+    loadingMargins: new Set(),
     querySequence: 0
   };
   const STORAGE_KEY = 'stock-watchlist-v1';
@@ -41,6 +43,10 @@
     } catch {
       return null;
     }
+  }
+
+  function isMarginEligibleStock(code) {
+    return /^(sh(600|601|603|605|688|689)\\d{3}|sz(000|001|002|003|300|301)\\d{3})$/.test(code);
   }
 
   function setStatus(target, message, error = false) {
@@ -170,28 +176,68 @@
       const remove = el('button', 'quiet danger', '移除自选');
       remove.addEventListener('click', () => removeWatch(quote.code));
       actions.append(remove);
+      if (isMarginEligibleStock(quote.code)) {
+        const expanded = state.expandedMargins.has(quote.code);
+        const toggle = el('button', 'secondary', expanded ? '收起融资融券' : '融资融券');
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        toggle.addEventListener('click', () => toggleMargin(quote.code));
+        actions.append(toggle);
+      }
     }
     card.append(actions);
 
-    if (mode === 'watch') {
-      const balance = el('div', 'balance-panel');
-      const margin = state.margins.get(quote.code);
-      if (margin && margin.ok) {
-        balance.append(
-          balanceItem('融资余额', formatYi(margin.financingBalance)),
-          balanceItem('融券余额', formatYi(margin.securitiesLendingBalance)),
-          el('p', 'balance-meta', '数据日期：' + margin.date)
-        );
-      } else {
-        balance.append(
-          balanceItem('融资余额', '暂不可用'),
-          balanceItem('融券余额', '暂不可用'),
-          el('p', 'balance-meta', margin ? margin.error : '正在加载融资融券数据…')
-        );
-      }
-      card.append(balance);
+    if (mode === 'watch' && isMarginEligibleStock(quote.code) && state.expandedMargins.has(quote.code)) {
+      card.append(renderMarginPanel(quote.code));
     }
     return card;
+  }
+
+  function renderMarginPanel(code) {
+    const balance = el('div', 'balance-panel');
+    const margin = state.margins.get(code);
+    if (margin && margin.ok) {
+      balance.append(
+        balanceItem('融资余额', formatYi(margin.financingBalance)),
+        balanceItem('融券余额', formatYi(margin.securitiesLendingBalance)),
+        el('p', 'balance-meta', '数据日期：' + margin.date)
+      );
+    } else if (state.loadingMargins.has(code)) {
+      balance.append(
+        balanceItem('融资余额', '加载中…'),
+        balanceItem('融券余额', '加载中…'),
+        el('p', 'balance-meta', '正在获取最新融资融券数据…')
+      );
+    } else {
+      balance.append(
+        balanceItem('融资余额', '暂不可用'),
+        balanceItem('融券余额', '暂不可用'),
+        el('p', 'balance-meta', margin ? margin.error : '点击“融资融券”加载数据')
+      );
+    }
+    return balance;
+  }
+
+  async function toggleMargin(code) {
+    if (!isMarginEligibleStock(code)) return;
+    if (state.expandedMargins.has(code)) {
+      state.expandedMargins.delete(code);
+      renderWatchlist();
+      return;
+    }
+    state.expandedMargins.add(code);
+    renderWatchlist();
+    const cached = state.margins.get(code);
+    if (cached && cached.ok || state.loadingMargins.has(code)) return;
+    state.loadingMargins.add(code);
+    renderWatchlist();
+    try {
+      state.margins.set(code, await loadMargin(code));
+    } catch (error) {
+      state.margins.set(code, { ok: false, error: error instanceof Error ? error.message : String(error) });
+    } finally {
+      state.loadingMargins.delete(code);
+      if (state.expandedMargins.has(code)) renderWatchlist();
+    }
   }
 
   function balanceItem(label, value) {
@@ -231,16 +277,19 @@
         const card = el('article', 'quote-card');
         card.append(el('strong', 'stock-name', code.toUpperCase()));
         card.append(el('p', 'hint', '尚未取得行情数据'));
-        const balance = el('div', 'balance-panel');
-        const margin = state.margins.get(code);
-        balance.append(
-          balanceItem('融资余额', margin && margin.ok ? formatYi(margin.financingBalance) : '暂不可用'),
-          balanceItem('融券余额', margin && margin.ok ? formatYi(margin.securitiesLendingBalance) : '暂不可用')
-        );
-        card.append(balance);
+        const actions = el('div', 'card-actions');
         const remove = el('button', 'quiet danger', '移除自选');
         remove.addEventListener('click', () => removeWatch(code));
-        card.append(remove);
+        actions.append(remove);
+        if (isMarginEligibleStock(code)) {
+          const expanded = state.expandedMargins.has(code);
+          const toggle = el('button', 'secondary', expanded ? '收起融资融券' : '融资融券');
+          toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          toggle.addEventListener('click', () => toggleMargin(code));
+          actions.append(toggle);
+          if (expanded) card.append(renderMarginPanel(code));
+        }
+        card.append(actions);
         root.append(card);
       }
     });
@@ -283,25 +332,13 @@
       return;
     }
     $('refresh-button').disabled = true;
-    setStatus('watch', '正在刷新 ' + state.watchlist.length + ' 只自选股的行情和融资融券数据…');
+    setStatus('watch', '正在刷新 ' + state.watchlist.length + ' 只自选股的行情…');
     try {
       const quotes = await loadQuotes(state.watchlist);
-      const marginResults = await Promise.all(state.watchlist.map(async code => {
-        try { return [code, await loadMargin(code)]; }
-        catch (error) {
-          return [code, { ok: false, error: error instanceof Error ? error.message : String(error) }];
-        }
-      }));
-      marginResults.forEach(([code, margin]) => state.margins.set(code, margin));
       renderWatchlist();
       const missing = state.watchlist.filter(code => !quotes.has(code));
-      const marginUnavailable = state.watchlist.filter(code => {
-        const value = state.margins.get(code);
-        return !value || !value.ok;
-      });
-      const parts = ['自选数据已刷新'];
+      const parts = ['自选行情已刷新'];
       if (missing.length) parts.push('行情未取得：' + missing.join('、'));
-      if (marginUnavailable.length) parts.push('融资融券暂无数据或不支持：' + marginUnavailable.join('、'));
       setStatus('watch', parts.join('；'), missing.length > 0);
     } catch (error) {
       setStatus('watch', error instanceof Error ? error.message : String(error), true);
@@ -355,13 +392,6 @@
     renderQueryResults();
     renderWatchlist();
     setStatus('query', '已加入自选。');
-    try {
-      state.margins.set(code, await loadMargin(code));
-      renderWatchlist();
-    } catch (error) {
-      state.margins.set(code, { ok: false, error: error instanceof Error ? error.message : String(error) });
-      renderWatchlist();
-    }
   }
 
   async function removeWatch(code) {
