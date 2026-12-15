@@ -7,7 +7,7 @@
     return el;
   }
   function decode(value) {
-    try { return JSON.parse('"' + value.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'); }
+    try { return JSON.parse('"' + value + '"'); }
     catch { return value.replace(/\\u([0-9a-f]{4})/gi, (_, code) => String.fromCharCode(parseInt(code, 16))); }
   }
   function status(message, error = false) {
