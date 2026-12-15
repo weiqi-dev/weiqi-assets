@@ -19,6 +19,10 @@
           attempts: attempts.filter(Boolean),
           nextBatch: Number(saved.nextBatch) > 0 ? Number(saved.nextBatch) : 1
         };
+        G.BATCH_SIZE = Number.isInteger(Number(saved.batchSize))
+          ? Math.max(1, Math.min(20, Number(saved.batchSize))) : 3;
+        G.activeBatchSize = Number.isInteger(Number(saved.activeBatchSize)) && Number(saved.activeBatchSize) > 0
+          ? Number(saved.activeBatchSize) : Math.max(1, G.state.queue.length || G.BATCH_SIZE);
         G.historyLoaded = initialIds.length;
         G.savedLearnedCount = G.state.learned.length;
         G.savedAttemptCount = G.state.attempts.length;
@@ -26,6 +30,18 @@
     } catch (error) {
       G.state.lastError = error instanceof Error ? error.message : String(error);
     }
+
+    G.batchSizeInput.value = String(G.BATCH_SIZE);
+    G.batchSizeInput.addEventListener('change', async () => {
+      const parsed = Number.parseInt(G.batchSizeInput.value, 10);
+      G.BATCH_SIZE = Number.isFinite(parsed) ? Math.max(1, Math.min(20, parsed)) : 3;
+      G.batchSizeInput.value = String(G.BATCH_SIZE);
+      try {
+        await G.save();
+      } catch (error) {
+        console.error('保存批次设置失败', error);
+      }
+    });
 
     G.updateStats();
     if (G.state.queue.length) {
