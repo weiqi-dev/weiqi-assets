@@ -11,7 +11,7 @@
     state: { queue: [], learned: [], attempts: [], nextBatch: 1 },
     savedLearnedCount: 0, savedAttemptCount: 0, phase: 'loading',
     selected: '', checked: false, busy: false, historyDetailId: '',
-    execution: { entries: [], output: '' }
+    execution: { entries: [], output: '', modelCharacters: 0, modelStarted: false }
   };
   G.el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -83,11 +83,14 @@
     const line = G.el('div', 'loading');
     line.append(G.el('span', 'spinner'), G.el('span', '', message));
     G.panel.append(line);
-    if (G.execution.entries.length || G.execution.output) {
+    if (G.execution.entries.length || G.execution.output || G.execution.modelStarted) {
       const log = G.el('div', 'execution-log');
       G.execution.entries.slice(-5).forEach(entry => log.append(G.el('p', '', entry)));
       if (G.execution.output) log.append(G.el('p', 'execution-output', G.execution.output));
       G.panel.append(log);
+    }
+    if (G.execution.modelStarted) {
+      G.panel.append(G.el('p', 'execution-model', '模型流式生成中 · 已接收 ' + G.execution.modelCharacters.toLocaleString() + ' 字符'));
     }
   };
   G.normalizeItem = (item, batchNo, index) => {
