@@ -1,0 +1,14 @@
+{
+  "id": "stock-quote",
+  "name": "股票行情",
+  "description": "直接查询股票实时行情，管理自选股并查看 A 股融资余额。",
+  "type": "miniapp",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "category": "财经",
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/main.js"
+  ]
+}
