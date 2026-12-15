@@ -111,6 +111,22 @@
       "summary": "查询城市实时天气与未来三天预报，自主管理小程序内的常用城市。",
       "path": "mini-apps/weather/miniapp.json",
       "category": "生活"
+    },
+    {
+      "id": "stock-news",
+      "type": "miniapp",
+      "name": "财经快讯",
+      "summary": "直接查看同花顺最新财经新闻，支持分类筛选与翻页。",
+      "path": "mini-apps/stock-news/miniapp.json",
+      "category": "财经"
+    },
+    {
+      "id": "baidu-hotsearch",
+      "type": "miniapp",
+      "name": "百度热搜",
+      "summary": "查看百度实时热搜榜，点击关键词直接搜索。",
+      "path": "mini-apps/baidu-hotsearch/miniapp.json",
+      "category": "资讯"
     }
   ]
 }
