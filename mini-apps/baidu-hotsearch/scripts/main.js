@@ -36,15 +36,18 @@
       root.append(item);
     });
   }
+  function extractWords(html) {
+    const matches = html.matchAll(/"word"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g);
+    return [...new Set([...matches].map(match => decode(match[1])).filter(word => word && word.trim()))];
+  }
   async function load() {
     $('refresh').disabled = true;
     status('正在获取实时榜单…');
     try {
       const response = await window.miniapp.network.fetch('https://top.baidu.com/board?tab=realtime');
       if (!response.ok) throw new Error('百度热搜请求失败：HTTP ' + response.status);
-      const matches = [...response.text.matchAll(/"word"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g)];
-      const words = [...new Set(matches.map(match => decode(match[1])).filter(word => word && word.trim()))];
-      if (!words.length) throw new Error('页面结构可能已变化，未能提取热搜词。');
+      const words = extractWords(response.text);
+      if (!words.length) throw new Error('百度页面未返回可识别的热搜数据，请稍后重试。');
       render(words);
       $('updated').textContent = '更新于 ' + new Date().toLocaleTimeString();
       status('共 ' + words.length + ' 条热搜');
