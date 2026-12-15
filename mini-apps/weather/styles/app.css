@@ -1,0 +1,46 @@
+:root{color-scheme:light;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#253247;background:#f3f7fb}
+*{box-sizing:border-box}
+html,body{width:100%;min-width:0;min-height:100%;margin:0}
+body{min-height:100vh;min-height:100dvh;background:#f3f7fb}
+button,input{font:inherit}
+button{min-height:42px;border:0;border-radius:11px;padding:9px 14px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.app{width:100%;max-width:760px;min-width:0;min-height:100vh;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:12px;margin:4px 0 20px}
+.mark{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#e5f1ff;color:#3677bc;font-size:26px}
+h1{margin:0;font-size:25px}
+.subtitle{margin:5px 0 0;color:#7e8999;font-size:13px}
+.panel{min-width:0;margin-top:14px;padding:17px;border:1px solid #e4ebf2;border-radius:17px;background:#fff;box-shadow:0 4px 18px rgba(32,60,90,.035)}
+.search label{display:block;margin-bottom:9px;font-size:14px;font-weight:700}
+.search-row{display:flex;gap:9px}
+input{width:100%;min-width:0;height:46px;padding:0 12px;border:1px solid #dce5ed;border-radius:11px;outline-color:#5890c8}
+.primary{flex:0 0 auto;background:#397dbb;color:#fff}
+.secondary{background:#eaf3fb;color:#326fa7}
+.quiet,.remove{background:#f2f5f8;color:#64758a}
+.status,.hint{margin:9px 0 0;color:#738399;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.status.error{color:#b24c4c}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+h2{margin:0;font-size:17px}
+.empty{margin:0;padding:20px 4px;color:#8a96a5;text-align:center;font-size:13px;line-height:1.7}
+.weather-result{min-width:0}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px 18px}
+.place{display:grid;gap:6px;min-width:0}
+.place strong{font-size:20px}
+.place span{color:#728399;font-size:13px}
+.temperature{font-size:48px;font-weight:650;line-height:1}
+.details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.detail{padding:10px 8px;border-radius:11px;background:#f4f8fc;color:#62738a;text-align:center;font-size:12px;overflow-wrap:anywhere}
+.forecast-title{margin:20px 0 10px;font-size:14px}
+.forecast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.day{display:grid;gap:7px;min-width:0;padding:11px 9px;border:1px solid #e9eef4;border-radius:12px}
+.day strong{font-size:12px}
+.day span,.day small{color:#7c899a;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.day b{font-size:13px}
+.favorites{display:grid;gap:8px}
+.favorite{display:flex;align-items:center;gap:8px;min-width:0;padding:7px;border:1px solid #e9eef4;border-radius:12px}
+.favorite-main{flex:1;min-width:0;background:transparent;color:#34445b;text-align:left;overflow-wrap:anywhere}
+.remove{flex:0 0 auto;min-height:34px;padding:5px 9px;font-size:12px}
+footer{padding:18px 4px 0;color:#98a2ae;font-size:11px;line-height:1.6}
+@media(max-width:390px){.details{grid-template-columns:1fr}.forecast{grid-template-columns:1fr}.day{grid-template-columns:1fr 1fr;align-items:center}}
+@media(min-width:600px){.app{padding-left:22px;padding-right:22px}.panel{padding:20px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
