@@ -20,13 +20,25 @@
       <button type="button" data-period="monthly">月榜</button>
     </nav>
     <section class="panel">
-      <label class="search"><span>⌕</span><input id="search" type="search" placeholder="搜索项目、简介或语言" autocomplete="off"></label>
-      <div class="section-head"><h2 id="list-title">本周新星</h2><span id="count" class="muted">—</span></div>
+      <div class="section-head">
+        <div><h2 id="list-title">本周新星</h2><span id="count" class="muted">—</span></div>
+        <button id="summarize" class="primary" type="button" disabled>AI 解读</button>
+      </div>
       <p id="status" class="status" role="status">正在获取 GitHub Trending…</p>
       <ol id="items" class="items"><li class="empty">正在加载…</li></ol>
     </section>
-    <footer>数据来自 GitHub Trending。新增 Star 为对应榜单周期的增长量，数据会随时间变化。</footer>
+    <footer>数据来自 GitHub Trending。AI 解读仅依据当前周期榜单展示的项目名称、简介及公开统计，不代表完整代码审查。</footer>
   </main>
+  <div id="summary-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="true"></div>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <header class="modal-head">
+        <div><h2 id="summary-title">热门项目解读</h2><p id="summary-subtitle" class="modal-subtitle">根据当前榜单项目归纳</p></div>
+        <button id="close-summary" class="quiet close-button" type="button" aria-label="关闭">关闭</button>
+      </header>
+      <div id="summary-content" class="summary-content" aria-live="polite">正在分析…</div>
+    </section>
+  </div>
   <script src="scripts/main.js"></script>
 </body>
 </html>
