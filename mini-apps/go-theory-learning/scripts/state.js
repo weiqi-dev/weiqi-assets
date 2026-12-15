@@ -82,6 +82,12 @@
     const line = G.el('div', 'loading');
     line.append(G.el('span', 'spinner'), G.el('span', '', message));
     G.panel.append(line);
+    if (G.execution.entries.length || G.execution.output) {
+      const log = G.el('div', 'execution-log');
+      G.execution.entries.slice(-5).forEach(entry => log.append(G.el('p', '', entry)));
+      if (G.execution.output) log.append(G.el('p', 'execution-output', G.execution.output));
+      G.panel.append(log);
+    }
   };
   G.normalizeItem = (item, batchNo, index) => {
     if (!item || typeof item.title !== 'string' || typeof item.content !== 'string' || !item.title.trim() || !item.content.trim()) return null;
