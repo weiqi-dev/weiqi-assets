@@ -26,6 +26,14 @@
     return String(item.id || item.newsId || item.url || item.jumpUrl || item.title || '');
   }
 
+  function showSummary() {
+    $('summary-modal').hidden = false;
+  }
+
+  function hideSummary() {
+    $('summary-modal').hidden = true;
+  }
+
   function render() {
     const root = $('news');
     root.replaceChildren();
@@ -106,21 +114,24 @@
     state.summarizing = true;
     $('summarize').disabled = true;
     $('summarize').textContent = '正在汇总…';
-    $('summary').hidden = false;
-    $('summary').textContent = '正在整理当前已加载新闻标题…';
+    $('summary-content').textContent = '正在汇总当前已加载的新闻标题…';
+    showSummary();
     try {
       const titles = state.items.map((item, index) =>
         (index + 1) + '. ' + (item.title || '未命名新闻')
       );
       const result = await window.miniapp.llm.execute({
-        prompt: '你是一名客观、审慎的财经新闻编辑。请只根据输入的新闻标题，对当前新闻做简明汇总：归纳主要主题和市场关注点，指出可能存在的关联；区分事实与推测，不要补充标题中没有的信息，不要给出投资建议。使用中文，分点表达，简洁清晰。',
+        prompt: '你是一名客观、审慎的财经新闻编辑。只根据输入的新闻标题，用中文输出极简摘要：最多3个要点，总字数控制在150字以内，概括最重要的市场主题和关注点。合并重复主题，不逐条复述标题；不补充标题没有的信息，不作行情预测，不给投资建议。直接输出要点，不写开场白和结尾。',
         input: { newsTitles: titles }
       });
       const output = result && (result.text || (result.data && JSON.stringify(result.data)));
       if (!output) throw new Error('LLM 没有返回汇总内容。');
-      $('summary').textContent = output;
+      const compact = output.trim();
+      $('summary-content').textContent = compact.length > 180
+        ? compact.slice(0, 180).trimEnd() + '…'
+        : compact;
     } catch (error) {
-      $('summary').textContent = error instanceof Error ? error.message : String(error);
+      $('summary-content').textContent = error instanceof Error ? error.message : String(error);
       status('AI 汇总失败，请稍后重试。', true);
     } finally {
       state.summarizing = false;
@@ -140,13 +151,19 @@
     state.items = [];
     state.seen.clear();
     state.hasMore = true;
-    $('summary').hidden = true;
-    $('summary').textContent = '';
+    hideSummary();
     $('end').hidden = true;
     render();
     loadMore();
   });
   $('summarize').addEventListener('click', summarize);
+  $('close-summary').addEventListener('click', hideSummary);
+  $('summary-modal').addEventListener('click', event => {
+    if (event.target && event.target.dataset.close === 'true') hideSummary();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('summary-modal').hidden) hideSummary();
+  });
   window.addEventListener('scroll', onScroll, { passive: true });
   loadMore();
 })();
