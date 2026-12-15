@@ -129,7 +129,26 @@
         if (char === '"') string = true;
       }
     }
-    return JSON.parse(repaired);
+    // 容忍对象或数组末尾多出的逗号，但不改动字符串内容。
+    let cleaned = '', quoted = false, escapedQuote = false;
+    for (let i = 0; i < repaired.length; i++) {
+      const char = repaired[i];
+      if (quoted) {
+        cleaned += char;
+        if (escapedQuote) escapedQuote = false;
+        else if (char === '\\') escapedQuote = true;
+        else if (char === '"') quoted = false;
+        continue;
+      }
+      if (char === '"') { quoted = true; cleaned += char; continue; }
+      if (char === ',') {
+        let next = i + 1;
+        while (next < repaired.length && /\s/.test(repaired[next])) next++;
+        if (repaired[next] === '}' || repaired[next] === ']') continue;
+      }
+      cleaned += char;
+    }
+    return JSON.parse(cleaned);
   };
   G.normalizeItem = (item, batchNo, index) => {
     if (!item || typeof item.title !== 'string' || typeof item.content !== 'string' || !item.title.trim() || !item.content.trim()) return null;
