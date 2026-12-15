@@ -1,0 +1,14 @@
+{
+  "id": "event-importer",
+  "name": "赛事对阵表导入",
+  "description": "从粘贴的 CSV、TSV 或赛事对阵表文本识别对阵，预览校对后交给云比赛页面确认导入。",
+  "type": "miniapp",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "category": "围棋",
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/main.js"
+  ]
+}
