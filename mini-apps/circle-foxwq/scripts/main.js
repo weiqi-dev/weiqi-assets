@@ -13,14 +13,14 @@
    const uid=String(user.uid),rootGames=await pages(uid,Number($('pages').value));
    const counts=new Map();
    rootGames.forEach(g=>{const b=String(g.blackuid??''),w=String(g.whiteuid??'');const other=b===uid?w:w===uid?b:'';if(other&&other!==uid)counts.set(other,(counts.get(other)||0)+1);});
-   const top=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,Number($('opponents').value));
+   const top=[...counts].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:a[0]>b[0]?1:0)).slice(0,Number($('opponents').value));
    const all=[...rootGames];let failures=0;
    for(let i=0;i<top.length;i++){ $('status').textContent='正在采集对手棋谱 '+(i+1)+'/'+top.length+'…';try{all.push(...await pages(top[i][0],Number($('pages').value)));}catch{failures++;}}
    const result=window.CircleGraph.normalize(all,uid,failures);
    $('status').textContent='采集完成：本人 '+rootGames.length+' 局，对手 '+top.length+' 位。';
    render(result,nickname,uid);
-   const compact={stats:result.stats,nodes:result.nodes.slice(0,30),components:result.components.slice(0,12),edges:result.edges.slice(0,40),commonOpponents:result.commonOpponents.slice(0,30)};
-   try{const answer=await window.miniapp.llm.chat([{role:'user',content:'请根据以下野狐弈友关系统计做简洁、审慎的中文分析。只根据实际计数讨论交战频率、共同对手、连通分量和可能的群体结构；不要自行设定熟人阈值，不要把交战关系等同现实社交关系。明确说明采集范围及失败数，不要声称数据完整。数据：'+JSON.stringify(compact)}]);$('analysis').textContent=answer;}catch(e){$('analysis').textContent='暂时无法生成 AI 归纳：'+(e.message||e);}
+   const compact={stats:result.stats,nodes:result.nodes.slice(0,12),components:result.components.slice(0,8),edges:result.edges.slice(0,16),commonOpponents:result.commonOpponents.slice(0,16)};
+   try{const answer=await window.miniapp.llm.chat([{role:'user',content:'请根据以下野狐弈友关系统计做简洁、审慎的中文分析。只根据实际计数讨论交战频率、共同对手、连通分量和可能的群体结构；不要自行设定熟人阈值，不要把交战关系等同现实社交关系。明确说明采集范围及失败数，不要声称数据完整。数据：'+JSON.stringify(compact).slice(0,6500)}]);$('analysis').textContent=answer;}catch(e){$('analysis').textContent='暂时无法生成 AI 归纳：'+(e.message||e);}
   }catch(e){$('status').textContent=e.message||String(e);}
   finally{$('run').disabled=false;}
  }
