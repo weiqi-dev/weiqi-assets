@@ -9,20 +9,22 @@
 </head>
 <body>
   <main class="app">
-    <header><div class="mark">▤</div><div><h1>财经快讯</h1><p class="subtitle">同花顺 · 实时推送</p></div><button id="refresh" class="quiet">刷新</button></header>
-    <section class="panel filters">
-      <label for="tag">分类标识（可选）</label>
-      <div class="filter-row">
-        <input id="tag" placeholder="留空查看全部新闻">
-        <button id="apply" class="primary">筛选</button>
-      </div>
-      <p id="status" class="status" role="status">数据来自同花顺新闻推送。</p>
-    </section>
+    <header>
+      <div class="mark">▤</div>
+      <div class="heading"><h1>财经快讯</h1><p class="subtitle">同花顺 · 实时推送</p></div>
+      <button id="refresh" class="quiet" type="button">刷新</button>
+    </header>
     <section class="panel">
-      <div class="section-head"><h2>最新资讯</h2><span id="count" class="muted"></span></div>
+      <div class="section-head">
+        <div><h2>最新资讯</h2><span id="count" class="muted"></span></div>
+        <button id="summarize" class="primary" type="button">AI 汇总</button>
+      </div>
+      <div id="summary" class="summary" hidden></div>
       <div id="news" class="news-list"><p class="empty">正在加载新闻…</p></div>
-      <div class="pager"><button id="prev" class="secondary" disabled>上一页</button><span id="page">第 1 页</span><button id="next" class="secondary">下一页</button></div>
+      <div id="loading" class="loading" hidden>正在加载更多新闻…</div>
+      <div id="end" class="loading" hidden>已经到底了</div>
     </section>
+    <footer id="status" role="status">数据来自同花顺新闻推送。</footer>
     <footer>新闻可能存在延迟，仅供信息参考，不构成投资建议。</footer>
   </main>
   <script src="scripts/main.js"></script>
