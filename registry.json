@@ -125,6 +125,14 @@
       "summary": "查看公历、农历、节气和传统节日，查询中国法定节假日、连休日期及调休上班安排。",
       "path": "mini-apps/calendar/miniapp.json",
       "category": "生活"
+    },
+    {
+      "id": "github-trending",
+      "type": "miniapp",
+      "name": "GitHub 新星项目",
+      "summary": "直接浏览 GitHub Trending 日榜、周榜和月榜，按新增 Star 排序并搜索开源项目。",
+      "path": "mini-apps/github-trending/miniapp.json",
+      "category": "开发"
     }
   ]
 }
