@@ -186,19 +186,6 @@
       "path": "fetcher.grab/skill.json"
     },
     {
-      "id": "user.calendar.month",
-      "version": 2,
-      "name": "月历",
-      "summary": "用户要看某年某月的日历时用本配方：填好 year/month 让 run_workflow 一次取回节假日 JSON、由 calendar.buildMonth 算完整月历并走宿主旁路渲染，模型不碰历法数据、不写表格；改年月按 inputs 重跑，算子未启用或数据取不到如实说明、不编造。",
-      "routeHint": [
-        "用户想看某年某月的月历 / 日历 / 月份时",
-        "只问今天几号 / 单独问某个节气或节日日期不走这条"
-      ],
-      "primitives": [],
-      "category": "生活",
-      "path": "user.calendar.month/skill.json"
-    },
-    {
       "id": "circle.foxwq",
       "version": 8,
       "name": "弈友圈",
