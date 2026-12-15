@@ -1,0 +1,10 @@
+{
+  "id": "stock-news",
+  "name": "财经快讯",
+  "description": "直接查看同花顺最新财经新闻，支持分类筛选与翻页。",
+  "type": "miniapp",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "category": "财经",
+  "files": ["index.html", "styles/app.css", "scripts/main.js"]
+}
