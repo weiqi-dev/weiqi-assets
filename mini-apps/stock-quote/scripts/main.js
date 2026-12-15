@@ -6,14 +6,14 @@
 
   function normalizeCode(raw) {
     const value = String(raw || '').trim();
-    if (/^(sh|sz)\\d{6}$/i.test(value)) return value.toLowerCase();
-    if (/^hk\\d{5}$/i.test(value)) return value.toLowerCase();
+    if (/^(sh|sz)\d{6}$/i.test(value)) return value.toLowerCase();
+    if (/^hk\d{5}$/i.test(value)) return value.toLowerCase();
     if (/^us[a-z][a-z0-9.]*$/i.test(value)) return 'us' + value.slice(2).toUpperCase();
-    if (/^\\d{6}$/.test(value)) {
+    if (/^\d{6}$/.test(value)) {
       if (value.startsWith('6')) return 'sh' + value;
       if (value.startsWith('0') || value.startsWith('3')) return 'sz' + value;
     }
-    if (/^\\d{5}$/.test(value)) return 'hk' + value;
+    if (/^\d{5}$/.test(value)) return 'hk' + value;
     if (/^[A-Za-z][A-Za-z0-9.]*$/.test(value)) return 'us' + value.toUpperCase();
     throw new Error('代码格式不正确。沪市用 sh600519，深市用 sz000001，港股用 hk00700，美股用 usAAPL。');
   }
