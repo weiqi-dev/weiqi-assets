@@ -26,8 +26,12 @@
       const rank = node('span', 'rank', String(index + 1));
       const link = node('a', 'word', word);
       link.href = 'https://www.baidu.com/s?wd=' + encodeURIComponent(word);
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        window.miniapp.navigation.open({ path: link.href }).catch(error => {
+          status(error instanceof Error ? error.message : String(error), true);
+        });
+      });
       item.append(rank, link, node('span', 'arrow', '›'));
       root.append(item);
     });
@@ -38,7 +42,7 @@
     try {
       const response = await window.miniapp.network.fetch('https://top.baidu.com/board?tab=realtime');
       if (!response.ok) throw new Error('百度热搜请求失败：HTTP ' + response.status);
-      const matches = [...response.text.matchAll(/"word"\s*:\s*"((?:\\.|[^"\\])*)"/g)];
+      const matches = [...response.text.matchAll(/"word"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g)];
       const words = [...new Set(matches.map(match => decode(match[1])).filter(word => word && word.trim()))];
       if (!words.length) throw new Error('页面结构可能已变化，未能提取热搜词。');
       render(words);
