@@ -68,7 +68,7 @@
             }
           }
         }
-      }, event => {
+      }, { onEvent: event => {
         if (event.type === 'progress' && event.message) {
           const detail = event.toolName
             ? '工具 ' + event.toolName + ' · ' + event.message
@@ -91,7 +91,7 @@
             : '正在生成 ' + event.filename + '（' + event.characters + ' 字符）';
           G.showLoading('正在整理生成结果……');
         }
-      });
+      } });
 
       const data = result.data;
       if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.items)) {
