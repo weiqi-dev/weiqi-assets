@@ -46,7 +46,7 @@
   }
 
   function isMarginEligibleStock(code) {
-    return /^(sh(600|601|603|605|688|689)\\d{3}|sz(000|001|002|003|300|301)\\d{3})$/.test(code);
+    return /^(sh(600|601|603|605|688|689)\d{3}|sz(000|001|002|003|300|301)\d{3})$/.test(code);
   }
 
   function setStatus(target, message, error = false) {
