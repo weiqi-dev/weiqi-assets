@@ -1,9 +1,9 @@
 {
   "id": "event-importer",
   "name": "赛事对阵表导入",
-  "description": "复用宿主通用输入组件接收文本、微信链接、PDF、图片和 CSV / TSV，AI 识别对阵后预览校对并交给云比赛页面确认导入。",
+  "description": "复用宿主通用输入组件接收文本、微信链接、PDF、图片和 CSV / TSV；AI 会提取微信公众号正文图片并进行视觉识别，对阵预览校对后交给云比赛页面确认导入。",
   "type": "miniapp",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "entry": "index.html",
   "category": "围棋",
   "files": [
