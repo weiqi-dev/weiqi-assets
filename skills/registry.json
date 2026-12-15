@@ -21,24 +21,6 @@
       "path": "puzzle.tsumego/skill.json"
     },
     {
-      "id": "weather.wttr",
-      "version": 10,
-      "name": "查天气",
-      "summary": "用 wttr.in 查天气：默认精简 j2，支持自选城市，其它需求查 :help。",
-      "routeHint": [
-        "用户想查某地天气 / 预报时",
-        "用户想管理自选城市时"
-      ],
-      "primitives": [
-        "web_fetch",
-        "web_cache_read",
-        "kv_read",
-        "kv_write"
-      ],
-      "category": "生活",
-      "path": "weather.wttr/skill.json"
-    },
-    {
       "id": "stock.news.10jqka",
       "version": 5,
       "name": "同花顺财经新闻",
