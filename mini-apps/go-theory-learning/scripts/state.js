@@ -10,7 +10,8 @@
     historyIds: [], attemptIds: [], historyLoaded: 0, historyLoading: false,
     state: { queue: [], learned: [], attempts: [], nextBatch: 1 },
     savedLearnedCount: 0, savedAttemptCount: 0, phase: 'loading',
-    selected: '', checked: false, busy: false, historyDetailId: '',\n    execution: { entries: [], output: '' }
+    selected: '', checked: false, busy: false, historyDetailId: '',
+    execution: { entries: [], output: '' }
   };
   G.el = (tag, className, text) => {
     const node = document.createElement(tag);
