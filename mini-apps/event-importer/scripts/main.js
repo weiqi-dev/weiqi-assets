@@ -31,6 +31,7 @@
  $('recognize').addEventListener('click',recognize);
  $('clear').addEventListener('click',()=>{$('source').value='';draft=null;$('preview').hidden=true;$('status').textContent='已清空。';});
  $('recheck').addEventListener('click',()=>{if(!draft)return;draft.title=$('title').value.trim();draft.groupName=$('group').value.trim()||'默认组';draft.round=Number($('round').value);try{draft=validate(draft);render();$('status').textContent='已更新预览。';}catch(e){$('status').textContent=e.message;}});
+ $('open-native').addEventListener('click',()=>window.miniapp.navigation.open({path:'/event/index.html',label:'打开云比赛文件导入'}));
  $('open-event').addEventListener('click',async()=>{
   if(!draft)return;
   try{
@@ -39,5 +40,5 @@
    await window.miniapp.navigation.open({path:'/event/index.html',label:'预览并导入赛事对阵表',handoff:draft});
   }catch(e){$('status').textContent='交接失败：'+(e.message||e);$('open-event').disabled=false;}
  });
- window.miniapp.storage.get('last-draft').then(saved=>{if(saved){try{draft=validate(saved);$('source').value='（已恢复上次识别的材料；可重新粘贴或直接核对）';render();}catch{}}}).catch(()=>{});
+ window.miniapp.storage.get('last-draft').then(saved=>{if(saved){try{draft=validate(saved);render();$('status').textContent='已恢复上次识别草稿，可核对后继续导入。';}catch{}}}).catch(()=>{});
 })();
