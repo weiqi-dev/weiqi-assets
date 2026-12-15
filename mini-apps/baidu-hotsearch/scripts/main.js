@@ -37,7 +37,7 @@
     });
   }
   function extractWords(html) {
-    const matches = html.matchAll(/"word"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"/g);
+    const matches = html.matchAll(/"word"\s*:\s*"((?:\\.|[^"\\])*)"/g);
     return [...new Set([...matches].map(match => decode(match[1])).filter(word => word && word.trim()))];
   }
   async function load() {
