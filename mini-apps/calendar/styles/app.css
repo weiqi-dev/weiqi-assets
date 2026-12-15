@@ -1,0 +1,50 @@
+:root{color-scheme:light;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#29374a;background:#f5f7fa}
+*{box-sizing:border-box}
+html,body{width:100%;min-width:0;min-height:100%;margin:0}
+body{min-height:100vh;min-height:100dvh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{width:100%;max-width:820px;min-width:0;min-height:100vh;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
+.brand-mark{display:grid;place-items:center;flex:0 0 46px;height:46px;border-radius:14px;background:#e9effb;color:#496eae;font-size:23px;font-weight:800}
+.brand-copy{flex:1;min-width:0}.brand-copy h1{margin:0;font-size:23px}.brand-copy p{margin:4px 0 0;color:#8793a2;font-size:12px}
+.quiet,.nav{border:0;border-radius:10px;background:#edf1f6;color:#60738d;min-height:40px;padding:8px 13px}
+.panel{min-width:0;margin-top:13px;padding:15px;border:1px solid #e6ebf1;border-radius:16px;background:#fff;box-shadow:0 4px 18px rgba(35,55,80,.035)}
+.month-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nav{width:40px;padding:0;font-size:25px;line-height:1}
+.month-title{display:flex;align-items:center;gap:5px;font-size:16px;font-weight:700}
+.month-title input{width:76px;border:0;border-bottom:1px solid #dfe6ee;border-radius:0;padding:4px 2px;background:transparent;text-align:right;font-size:18px;font-weight:750;color:#29374a}
+.month-title select{border:0;background:transparent;color:#29374a;font-size:18px;font-weight:750}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:15px 0 12px;color:#7e8b9b;font-size:11px}
+.legend span{display:flex;align-items:center;gap:5px}.dot{width:7px;height:7px;border-radius:50%;background:#cbd3dd}.dot.holiday{background:#e66f62}.dot.weekend{background:#8da2bf}.dot.work{background:#4b9b81}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.weekdays{padding:8px 0;border-top:1px solid #eef1f5;border-bottom:1px solid #eef1f5;color:#8b96a4;text-align:center;font-size:12px}
+.days{padding-top:7px}
+.blank{min-height:67px}
+.date-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:67px;padding:5px 1px;border:1px solid transparent;border-radius:10px;background:transparent;color:#34445a}
+.date-cell:active{background:#f1f5fa}
+.solar-day{font-size:15px;font-weight:650;line-height:1.2}
+.lunar-day{max-width:100%;color:#96a0ae;font-size:10px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.date-cell.is-weekend .solar-day{color:#7d91ad}
+.date-cell.is-holiday{background:#fff1ef}.date-cell.is-holiday .solar-day{color:#d85e53}
+.date-cell.is-workday{background:#edf7f3}.date-cell.is-workday .solar-day{color:#32856a}
+.date-cell.selected{border-color:#557fb8;box-shadow:inset 0 0 0 1px #557fb8}
+.cell-mark{position:absolute;top:3px;right:4px;color:#d85e53;font-size:9px}
+.is-workday .cell-mark{color:#32856a}
+.status{margin:11px 1px 0;color:#8793a2;font-size:11px;line-height:1.6;overflow-wrap:anywhere}.status.error{color:#b24c4c}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+h2{margin:0;font-size:16px}.muted{color:#929dab;font-size:11px}
+.day-badge{padding:4px 8px;border-radius:7px;background:#eef3f9;color:#627c9e;font-size:11px}
+.detail-content{display:grid;gap:0}
+.detail-row{display:flex;justify-content:space-between;gap:14px;padding:10px 1px;border-top:1px solid #eff2f5;font-size:12px}
+.detail-label{flex:0 0 76px;color:#8995a3}.detail-value{min-width:0;color:#394b62;text-align:right;overflow-wrap:anywhere}
+.holiday-list{display:grid;gap:9px}
+.holiday-item{min-width:0;padding:12px;border:1px solid #edf0f4;border-radius:12px}
+.holiday-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.holiday-heading strong{font-size:14px}.holiday-duration{color:#d36a5e;font-size:11px}
+.holiday-dates,.comp-days,.holiday-memo{margin:7px 0 0;color:#778598;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.comp-days{color:#39856d}.notice-link{display:inline-block;margin-top:7px;color:#4779b5;font-size:11px;text-decoration:none}
+.empty{padding:18px 4px;color:#8995a4;text-align:center;font-size:12px;line-height:1.6}
+footer{padding:16px 3px 0;color:#9aa4b0;font-size:10px;line-height:1.7}
+@media(max-width:390px){.panel{padding:12px}.date-cell,.blank{min-height:58px}.solar-day{font-size:14px}.lunar-day{font-size:9px}.days{gap:2px}.weekdays{font-size:11px}}
+@media(min-width:640px){.app{padding-left:22px;padding-right:22px}.panel{padding:20px}.date-cell,.blank{min-height:78px}}
