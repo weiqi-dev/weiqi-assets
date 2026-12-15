@@ -20,7 +20,7 @@
     doc.querySelectorAll('a[href*="h5.foxwq.com"]').forEach(link => {
       let node = link;
       for (let i = 0; i < 4 && node.parentElement; i++) node = node.parentElement;
-      const raw = (node.innerText || node.textContent || '').replace(/\\s+/g, ' ').trim();
+      const raw = (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim();
       if (!raw.includes(date)) return;
       const href = link.getAttribute('href') || '';
       records.push({
@@ -129,7 +129,7 @@
           '输出今日赛事概览、主要赛果和值得关注的焦点，使用简洁中文，优先列出有明确胜负信息的对局。',
           '必须说明查询日期、实际覆盖的数据源及其失败情况。数据不完整时明确说明，不得声称覆盖全网，不得凭记忆补全或推断未提供的比赛结果。',
           '不要输出原始 JSON，不要添加投资建议或无依据的评论。'
-        ].join('\\n'),
+        ].join('\n'),
         input
       });
       const answer = getAnswer(result);
