@@ -248,13 +248,15 @@
       const items = WORDS.filter(w => !kw ||
         w.word.toLowerCase().indexOf(kw) >= 0 ||
         w.meaning.toLowerCase().indexOf(kw) >= 0 ||
-        (w.example || '').toLowerCase().indexOf(kw) >= 0);
+        (w.example || '').toLowerCase().indexOf(kw) >= 0 ||
+        (w.level || '').toLowerCase().indexOf(kw) >= 0);
       if (!items.length) { listBox.append(S.el('p', 'notice', '没有匹配的单词。')); return; }
       items.forEach(w => {
         const card = S.el('div', 'word-card');
         const head = S.el('div', 'word-head');
         head.append(S.el('strong', '', w.word));
         if (w.phonetic) head.append(S.el('span', 'phonetic', w.phonetic));
+        if (w.level) head.append(S.el('span', 'word-level', w.level));
         card.append(head);
         card.append(S.el('div', '', w.meaning));
         if (w.example) card.append(S.el('div', 'word-example', w.example));
