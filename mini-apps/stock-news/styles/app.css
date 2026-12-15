@@ -14,7 +14,7 @@ h1{margin:0;font-size:23px}
 .panel{min-width:0;margin-top:13px;padding:16px;border:1px solid #e6ebf1;border-radius:16px;background:#fff;box-shadow:0 4px 18px rgba(35,55,80,.035)}
 label{display:block;margin-bottom:8px;font-size:13px;font-weight:700}
 .filter-row{display:flex;gap:8px}
-select{flex:1;min-width:0;height:42px;padding:0 10px;border:1px solid #dfe6ee;border-radius:10px;background:#fff;color:#34445a}
+input{flex:1;min-width:0;height:42px;padding:0 10px;border:1px solid #dfe6ee;border-radius:10px;background:#fff;color:#34445a;font:inherit}
 .primary{background:#416fb5;color:#fff}.secondary{background:#edf2f8;color:#526984}.quiet{background:#edf1f6;color:#62738a}
 .status,.muted{color:#8793a2;font-size:12px}.status{margin:9px 0 0;line-height:1.6}.status.error{color:#b24c4c}
 .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}h2{margin:0;font-size:17px}
