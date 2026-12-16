@@ -9,8 +9,6 @@
   "files": [
     "index.html",
     "styles/app.css",
-    "scripts/MarkdownRenderer.js",
-    "scripts/LLMOutputModal.js",
     "scripts/main.js"
   ]
 }
