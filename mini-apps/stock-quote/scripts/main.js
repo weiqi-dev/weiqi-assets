@@ -248,11 +248,6 @@
         return;
       }
 
-      await window.miniapp.output.show({
-        title: stockName + ' · 股吧看点',
-        subtitle: code.toUpperCase() + ' · 东方财富股吧',
-        markdown: '正在读取东方财富股吧并分析讨论动向…'
-      });
       const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
       const result = await window.miniapp.llm.execute({
         prompt: [
