@@ -27,6 +27,7 @@
   }
 
   function renderStudySetup() {
+    document.getElementById('app').classList.remove('quiz-active');
     setStatsVisibility(false);
     if (!S.pendingTypes) S.pendingTypes = S.session ? S.session.types.slice() : ['zh2en', 'en2zh'];
     if (!S.pendingCount) S.pendingCount = S.session ? S.session.count : 10;
@@ -76,18 +77,22 @@
 
   function renderStudy() {
     const sess = S.session;
-    setStatsVisibility(!!sess && sess.idx < sess.questions.length);
+    const activeQuiz = !!sess && sess.idx < sess.questions.length;
+    document.getElementById('app').classList.toggle('quiz-active', activeQuiz);
+    setStatsVisibility(activeQuiz);
     if (!sess) return renderStudySetup();
     if (sess.idx >= sess.questions.length) return renderStudyDone();
     clear();
     const q = sess.questions[sess.idx];
-    add(header('第 ' + (sess.idx + 1) + ' / ' + sess.questions.length + ' 题', safeSubtitle(q)));
-
+    const toolbar = S.el('div', 'quiz-toolbar');
+    toolbar.append(S.el('span', 'quiz-counter', (sess.idx + 1) + ' / ' + sess.questions.length));
     const progress = S.el('div', 'progress');
     const bar = S.el('div', 'progress-bar');
     bar.style.width = Math.round((sess.idx / sess.questions.length) * 100) + '%';
     progress.append(bar);
-    add(progress);
+    toolbar.append(progress);
+    add(toolbar);
+    add(S.el('p', 'muted quiz-hint', safeSubtitle(q)));
 
     const card = S.el('div', 'question-card');
     card.append(S.el('div', 'q-prompt', q.prompt));
