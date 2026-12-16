@@ -13,6 +13,8 @@
   const STORAGE_KEY = 'stock-watchlist-v1';
   const QUOTE_URL = 'https://qt.gtimg.cn/q=';
   const MAX_QUERY_STOCKS = 20;
+  const GUBA_CACHE_KEY = 'stock-guba-analysis-cache-v1';
+  const GUBA_CACHE_TTL = 30 * 60 * 1000;
 
   function normalizeCode(raw) {
     const value = String(raw || '').trim();
@@ -152,17 +154,6 @@
     return node;
   }
 
-  function showGubaModal(code, stockName, content) {
-    $('guba-title').textContent = stockName + ' · 股吧看点';
-    $('guba-subtitle').textContent = code.toUpperCase() + ' · 东方财富股吧';
-    $('guba-content').textContent = content;
-    $('guba-modal').hidden = false;
-  }
-
-  function hideGubaModal() {
-    $('guba-modal').hidden = true;
-  }
-
   function quoteCard(quote, mode) {
     const card = el('article', 'quote-card');
     const top = el('div', 'quote-top');
@@ -214,6 +205,20 @@
     return button;
   }
 
+  async function readGubaCache() {
+    try {
+      const value = await window.miniapp.storage.get(GUBA_CACHE_KEY);
+      return value && typeof value === 'object' ? value : {};
+    } catch {
+      return {};
+    }
+  }
+
+  async function writeGubaCache(cache) {
+    try { await window.miniapp.storage.set(GUBA_CACHE_KEY, cache); }
+    catch { /* 缓存写入失败不影响本次分析结果展示。 */ }
+  }
+
   async function analyzeGuba(code) {
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
@@ -221,13 +226,34 @@
     const forumCode = /^(sh|sz)\d{6}$/.test(code) ? code.slice(2)
       : /^hk\d{5}$/.test(code) ? code.slice(2) : '';
     if (!forumCode) {
-      showGubaModal(code, stockName, '暂不支持该证券：未找到可确认的东方财富个股股吧代码。');
+      window.StockLLMOutputModal.show({
+        title: stockName + ' · 股吧看点',
+        subtitle: code.toUpperCase() + ' · 东方财富股吧',
+        content: '暂不支持该证券：未找到可确认的东方财富个股股吧代码。'
+      });
       return;
     }
 
+    if (state.loadingGuba.has(code)) return;
     state.loadingGuba.add(code);
     renderWatchlist();
-    showGubaModal(code, stockName, '正在读取东方财富股吧并分析讨论动向…');
+    const cache = await readGubaCache();
+    const cached = cache[code];
+    if (cached && cached.expiresAt > Date.now() && cached.content) {
+      window.StockLLMOutputModal.show({
+        title: stockName + ' · 股吧看点',
+        subtitle: code.toUpperCase() + ' · 缓存结果 · ' + new Date(cached.updatedAt).toLocaleString(),
+        content: cached.content
+      });
+      state.loadingGuba.delete(code);
+      renderWatchlist();
+      return;
+    }
+    window.StockLLMOutputModal.show({
+      title: stockName + ' · 股吧看点',
+      subtitle: code.toUpperCase() + ' · 东方财富股吧',
+      content: '正在读取东方财富股吧并分析讨论动向…'
+    });
     try {
       const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
       const result = await window.miniapp.llm.execute({
@@ -250,9 +276,12 @@
         typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)
       )));
       if (!output || !String(output).trim()) throw new Error('LLM 没有返回股吧分析内容。');
-      $('guba-content').textContent = String(output).trim();
+      const content = String(output).trim();
+      window.StockLLMOutputModal.render(content);
+      cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + GUBA_CACHE_TTL };
+      await writeGubaCache(cache);
     } catch (error) {
-      $('guba-content').textContent = '分析失败：' + (error instanceof Error ? error.message : String(error));
+      window.StockLLMOutputModal.render('分析失败：' + (error instanceof Error ? error.message : String(error)));
     } finally {
       state.loadingGuba.delete(code);
       renderWatchlist();
@@ -489,13 +518,7 @@
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) queryStocks();
     });
     $('refresh-button').addEventListener('click', refreshWatchlist);
-    $('close-guba').addEventListener('click', hideGubaModal);
-    $('guba-modal').addEventListener('click', event => {
-      if (event.target && event.target.dataset.close === 'true') hideGubaModal();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !$('guba-modal').hidden) hideGubaModal();
-    });
+    window.StockLLMOutputModal.init();
     try {
       const saved = await window.miniapp.storage.get(STORAGE_KEY);
       if (Array.isArray(saved)) {
