@@ -60,9 +60,14 @@
   }
 
   function recipeDetail(item) {
-    return fieldValue(item.text, ['食材', '用料', '材料']) ||
-      fieldValue(item.text, ['理由', '推荐理由']) ||
-      '简单家常菜';
+    const values = [];
+    const lines = clean(item.text).split(/\n/).map(line => line.trim()).filter(Boolean);
+    for (const line of lines) {
+      const match = line.match(/^(?:菜名|理由|推荐理由|食材|用料|材料|做法)\s*[：:]\s*(.+)$/);
+      if (match && values.indexOf(match[1]) === -1) values.push(match[1]);
+    }
+    if (values.length) return values.join(' · ');
+    return clean(item.text).split(/\n/).map(line => line.trim()).filter(Boolean).join(' ');
   }
 
   function timeLabel(timestamp) {
@@ -239,7 +244,8 @@
       const title = node('h3', '', fieldValue(item.text, ['菜名', '标题']) || '未命名食谱');
       const detail = node('p', 'favorite-detail', recipeDetail(item));
       const meta = node('time', 'favorite-time', timeLabel(item.savedAt));
-      const remove = node('button', 'favorite-remove', '🗑');
+      const remove = node('button', 'remove-favorite');
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
       remove.type = 'button';
       remove.title = '删除收藏';
       remove.setAttribute('aria-label', '删除收藏');
@@ -257,9 +263,14 @@
         hideOverlay('favorites-overlay');
         setStatus('');
       });
-      card.appendChild(title);
-      card.appendChild(detail);
-      card.appendChild(meta);
+      const main = node('div', 'favorite-main');
+      main.appendChild(title);
+      main.appendChild(detail);
+      const foot = node('div', 'favorite-foot');
+      foot.appendChild(node('span', 'favorite-tag', '食谱'));
+      foot.appendChild(meta);
+      main.appendChild(foot);
+      card.appendChild(main);
       card.appendChild(remove);
       list.appendChild(card);
     });
