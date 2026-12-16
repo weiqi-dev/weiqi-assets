@@ -226,8 +226,8 @@
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
     const stockName = quote ? quote.name : code.toUpperCase();
-    const forumCode = /^(sh|sz)\\d{6}$/.test(code) ? code.slice(2)
-      : /^hk\\d{5}$/.test(code) ? code.slice(2) : '';
+    const forumCode = /^(sh|sz)\d{6}$/.test(code) ? code.slice(2)
+      : /^hk\d{5}$/.test(code) ? code.slice(2) : '';
     if (!forumCode) {
       state.gubaAnalyses.set(code, '暂不支持该证券：未找到可确认的东方财富个股股吧代码。');
       renderWatchlist();
@@ -249,7 +249,7 @@
           '区分事实、用户观点和未经证实的传闻；识别刷屏、情绪化表达、重复内容等噪声。不得把少数极端言论说成整体共识，不得编造帖子、数量、时间或情绪比例。',
           '如果页面访问失败、被拦截、内容为空或无法确认对应股票，明确报告失败原因，不要用其他来源或常识冒充股吧观点。',
           '用中文输出，结构清晰且适合手机阅读：一、讨论热度与样本范围；二、主要看多观点；三、主要看空/担忧；四、争议焦点与潜在催化；五、舆情倾向总结。指出样本局限，并声明股吧言论不代表事实或投资建议。'
-        ].join('\\n'),
+        ].join('\n'),
         input: {
           stock: { name: stockName, code: code.toUpperCase() },
           forumUrl
