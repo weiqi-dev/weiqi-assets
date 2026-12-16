@@ -3,6 +3,8 @@
   const date = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date());
+  const CACHE_KEY = 'games-today-report-v1:' + date;
+  const CACHE_TTL = 30 * 60 * 1000;
   const pages = [
     'https://foxwq.com/qipu.html',
     ...Array.from({ length: 4 }, (_, i) => 'https://foxwq.com/qipu/index/p/' + (i + 2) + '.html')
@@ -91,8 +93,51 @@
     $('coverage').textContent = coverage || '';
   }
 
-  async function run() {
+  async function readCache() {
+    try {
+      const cached = await window.miniapp.storage.get(CACHE_KEY);
+      if (!cached || cached.date !== date || typeof cached.report !== 'string' ||
+          !cached.report.trim() || !Number.isFinite(cached.expiresAt) || cached.expiresAt <= Date.now()) {
+        return null;
+      }
+      return cached;
+    } catch {
+      return null;
+    }
+  }
+
+  async function writeCache(report, coverage) {
+    try {
+      const generatedAt = Date.now();
+      await window.miniapp.storage.set(CACHE_KEY, {
+        date, report, coverage, generatedAt, expiresAt: generatedAt + CACHE_TTL
+      });
+      return generatedAt;
+    } catch {
+      return Date.now();
+    }
+  }
+
+  function showReport(report, coverage, generatedAt, cached) {
+    $('analysis').className = 'analysis';
+    $('analysis').textContent = report;
+    const time = generatedAt ? new Date(generatedAt).toLocaleTimeString() : '';
+    setStatus(cached ? '已显示缓存战报' : '今日战报已生成', 'success',
+      '查询日期（中国时间）：' + date + ' · ' + coverage +
+      (time ? ' · ' + (cached ? '缓存于 ' : '更新于 ') + time : ''));
+  }
+
+  async function run(forceRefresh = false) {
     $('refresh').disabled = true;
+    if (!forceRefresh) {
+      setStatus('正在检查本地战报缓存…', 'loading', '查询日期（中国时间）：' + date);
+      const cached = await readCache();
+      if (cached) {
+        showReport(cached.report, cached.coverage || '数据覆盖情况见战报', cached.generatedAt, true);
+        $('refresh').disabled = false;
+        return;
+      }
+    }
     setStatus('正在抓取野狐与弈客今日赛果…', 'loading', '查询日期（中国时间）：' + date);
     $('analysis').className = 'analysis muted';
     $('analysis').textContent = '正在整理赛果并生成 AI 战报…';
@@ -130,15 +175,16 @@
           '同一来源重复记录应去重；跨来源只有在赛事、轮次、双方和日期等证据充分时才合并，证据不足则分别保留。',
           '输出今日赛事概览、主要赛果和值得关注的焦点，使用简洁中文，优先列出有明确胜负信息的对局。',
           '必须说明查询日期、实际覆盖的数据源及其失败情况。数据不完整时明确说明，不得声称覆盖全网，不得凭记忆补全或推断未提供的比赛结果。',
-          '不要输出原始 JSON，不要添加投资建议或无依据的评论。'
+          '不要输出原始 JSON，不要添加投资建议或无依据的评论。',
+          '输出必须是普通纯文本，严禁使用 Markdown：不要使用 # 标题、**加粗**、*斜体*、反引号代码、Markdown 列表符号、引用符号或表格。',
+          '请用自然的中文小标题（例如“一、赛事概览”）和普通换行组织内容；需要列举时使用“1、”“2、”这样的中文文本编号。结果将直接作为纯文本展示。'
         ].join('\n'),
         input
       });
       const answer = getAnswer(result);
       if (!answer) throw new Error('模型未返回可显示的战报内容');
-      $('analysis').className = 'analysis';
-      $('analysis').textContent = answer;
-      setStatus('今日战报已生成', 'success', '查询日期（中国时间）：' + date + ' · ' + coverage);
+      const generatedAt = await writeCache(answer, coverage);
+      showReport(answer, coverage, generatedAt, false);
     } catch (error) {
       $('analysis').className = 'analysis';
       $('analysis').textContent = '今日战报生成失败：' + (error?.message || String(error));
@@ -148,6 +194,6 @@
     }
   }
 
-  $('refresh').addEventListener('click', run);
-  run();
+  $('refresh').addEventListener('click', () => run(true));
+  run(false);
 })();
