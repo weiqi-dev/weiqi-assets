@@ -136,12 +136,18 @@
       });
       const answer = getAnswer(result);
       if (!answer) throw new Error('模型未返回可显示的战报内容');
-      $('analysis').className = 'analysis';
-      $('analysis').textContent = answer;
+      $('analysis').className = 'analysis muted';
+      $('analysis').textContent = '今日战报已生成，结果已在宿主弹层中打开。';
       setStatus('今日战报已生成', 'success', '查询日期（中国时间）：' + date + ' · ' + coverage);
+      await window.miniapp.output.show({
+        title: '今日围棋战报',
+        subtitle: '查询日期（中国时间）：' + date + ' · ' + coverage,
+        markdown: answer
+      });
     } catch (error) {
       $('analysis').className = 'analysis';
       $('analysis').textContent = '今日战报生成失败：' + (error?.message || String(error));
+      await window.miniapp.output.show({ title: '今日围棋战报', markdown: '生成失败：' + (error?.message || String(error)) });
       setStatus('处理未完成，请刷新重试', 'error', '查询日期（中国时间）：' + date);
     } finally {
       $('refresh').disabled = false;
