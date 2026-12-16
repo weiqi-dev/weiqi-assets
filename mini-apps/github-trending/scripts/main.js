@@ -131,15 +131,12 @@
     }));
     try {
       const result = await window.miniapp.llm.execute({
-        prompt: '你是一名资深开源项目观察员。请只根据输入的 GitHub Trending 当前榜单数据，解读这些热门项目。榜单周期：' + period + '。请用中文输出，最多5个简短要点、总字数不超过320字：概括热门项目主要解决什么问题、所属技术方向及用途；归纳榜单中值得关注的技术主题或项目类型；挑选少量有代表性的项目解释其简介所表达的价值；结合新增 Star 等榜单数据说明热度特点。必须只解读输入中的项目，不得搜索、补充或举出榜外项目；项目功能只能依据提供的仓库名称、简介、语言等字段，不得臆测未提供的功能、质量或实际表现；区分榜单热度与技术价值，不把 Star 增长当作质量证明。不要给投资建议，不写开场白和结尾。',
+        prompt: '你是一名资深开源项目观察员。请只根据输入的 GitHub Trending 当前榜单数据，解读这些热门项目。榜单周期：' + period + '。请用中文输出，最多5个简短要点，内容清晰完整：概括热门项目主要解决什么问题、所属技术方向及用途；归纳榜单中值得关注的技术主题或项目类型；挑选少量有代表性的项目解释其简介所表达的价值；结合新增 Star 等榜单数据说明热度特点。必须只解读输入中的项目，不得搜索、补充或举出榜外项目；项目功能只能依据提供的仓库名称、简介、语言等字段，不得臆测未提供的功能、质量或实际表现；区分榜单热度与技术价值，不把 Star 增长当作质量证明。不要给投资建议，不写开场白和结尾。',
         input: { period, projects }
       });
       const output = result && (result.text || (result.data && JSON.stringify(result.data)));
       if (!output) throw new Error('LLM 没有返回解读内容。');
-      const compact = output.trim();
-      $('summary-content').textContent = compact.length > 360
-        ? compact.slice(0, 360).trimEnd() + '…'
-        : compact;
+      $('summary-content').textContent = output.trim();
     } catch (error) {
       $('summary-content').textContent = error instanceof Error ? error.message : String(error);
       status('AI 解读失败，请稍后重试。', true);
