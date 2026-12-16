@@ -26,14 +26,6 @@
     return String(item.id || item.newsId || item.url || item.jumpUrl || item.title || '');
   }
 
-  function showSummary() {
-    $('summary-modal').hidden = false;
-  }
-
-  function hideSummary() {
-    $('summary-modal').hidden = true;
-  }
-
   function render() {
     const root = $('news');
     root.replaceChildren();
@@ -113,8 +105,6 @@
     if (state.summarizing || !state.items.length) return;
     state.summarizing = true;
     $('summarize').disabled = true;
-    $('summary-content').textContent = '正在汇总当前已加载的新闻标题…';
-    showSummary();
     try {
       const titles = state.items.map((item, index) =>
         (index + 1) + '. ' + (item.title || '未命名新闻')
@@ -126,12 +116,14 @@
       const output = result && (result.text || (result.data && JSON.stringify(result.data)));
       if (!output) throw new Error('LLM 没有返回汇总内容。');
       const compact = output.trim();
-      $('summary-content').textContent = compact.length > 180
-        ? compact.slice(0, 180).trimEnd() + '…'
-        : compact;
+      await window.miniapp.output.show({
+        title: '财经快讯 AI 汇总',
+        subtitle: '基于当前已加载的 ' + state.items.length + ' 条新闻标题',
+        markdown: compact.length > 180 ? compact.slice(0, 180).trimEnd() + '…' : compact
+      });
     } catch (error) {
-      $('summary-content').textContent = error instanceof Error ? error.message : String(error);
       status('AI 汇总失败，请稍后重试。', true);
+      await window.miniapp.output.show({ title: '财经快讯 AI 汇总', markdown: '汇总失败：' + (error instanceof Error ? error.message : String(error)) });
     } finally {
       state.summarizing = false;
       $('summarize').disabled = !state.items.length;
@@ -150,19 +142,11 @@
     state.items = [];
     state.seen.clear();
     state.hasMore = true;
-    hideSummary();
     $('end').hidden = true;
     render();
     loadMore();
   });
   $('summarize').addEventListener('click', summarize);
-  $('close-summary').addEventListener('click', hideSummary);
-  $('summary-modal').addEventListener('click', event => {
-    if (event.target && event.target.dataset.close === 'true') hideSummary();
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !$('summary-modal').hidden) hideSummary();
-  });
   window.addEventListener('scroll', onScroll, { passive: true });
   loadMore();
 })();
