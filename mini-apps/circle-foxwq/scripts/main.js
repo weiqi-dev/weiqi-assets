@@ -96,8 +96,6 @@
 
     $('run').disabled = true;
     $('run').textContent = '分析中…';
-    $('result').hidden = true;
-    $('analysis').textContent = '';
     $('status').classList.remove('error');
 
     try {
@@ -128,14 +126,14 @@
       $('status').textContent = '对局关系整理完成，正在请求 AI 分析…';
       const statistics = window.CircleGraph.normalize(allGames, uid, failures);
       const analysis = await generateAnalysis(nickname, statistics, opponents.length);
-      $('analysis').textContent = analysis;
-      $('result').hidden = false;
       $('status').textContent = '分析完成';
+      await window.miniapp.output.show({
+        title: '弈友圈关系分析',
+        subtitle: '野狐账号：' + nickname + ' · 基于近期公开棋谱采样',
+        markdown: analysis
+      });
     } catch (error) {
-      $('result').hidden = false;
-      $('analysis').classList.add('error');
-      $('analysis').textContent = error instanceof Error ? error.message : String(error);
-      $('status').textContent = '分析未完成';
+      $('status').textContent = '分析未完成：' + (error instanceof Error ? error.message : String(error));
       $('status').classList.add('error');
     } finally {
       $('run').disabled = false;
