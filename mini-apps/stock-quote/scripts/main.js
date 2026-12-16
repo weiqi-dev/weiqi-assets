@@ -7,7 +7,6 @@
     margins: new Map(),
     expandedMargins: new Set(),
     loadingMargins: new Set(),
-    gubaAnalyses: new Map(),
     loadingGuba: new Set(),
     querySequence: 0
   };
@@ -153,6 +152,17 @@
     return node;
   }
 
+  function showGubaModal(code, stockName, content) {
+    $('guba-title').textContent = stockName + ' · 股吧看点';
+    $('guba-subtitle').textContent = code.toUpperCase() + ' · 东方财富股吧';
+    $('guba-content').textContent = content;
+    $('guba-modal').hidden = false;
+  }
+
+  function hideGubaModal() {
+    $('guba-modal').hidden = true;
+  }
+
   function quoteCard(quote, mode) {
     const card = el('article', 'quote-card');
     const top = el('div', 'quote-top');
@@ -193,9 +203,6 @@
     if (mode === 'watch' && isMarginEligibleStock(quote.code) && state.expandedMargins.has(quote.code)) {
       card.append(renderMarginPanel(quote.code));
     }
-    if (mode === 'watch' && (state.loadingGuba.has(quote.code) || state.gubaAnalyses.has(quote.code))) {
-      card.append(renderGubaPanel(quote.code));
-    }
     return card;
   }
 
@@ -207,21 +214,6 @@
     return button;
   }
 
-  function renderGubaPanel(code) {
-    const panel = el('section', 'guba-panel');
-    if (state.loadingGuba.has(code)) {
-      panel.append(el('p', 'guba-loading', '正在读取东方财富股吧并分析讨论动向…'));
-      return panel;
-    }
-    const result = state.gubaAnalyses.get(code);
-    if (result) {
-      const heading = el('strong', 'guba-heading', '股吧讨论分析');
-      const content = el('div', 'guba-content', result);
-      panel.append(heading, content);
-    }
-    return panel;
-  }
-
   async function analyzeGuba(code) {
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
@@ -229,14 +221,13 @@
     const forumCode = /^(sh|sz)\d{6}$/.test(code) ? code.slice(2)
       : /^hk\d{5}$/.test(code) ? code.slice(2) : '';
     if (!forumCode) {
-      state.gubaAnalyses.set(code, '暂不支持该证券：未找到可确认的东方财富个股股吧代码。');
-      renderWatchlist();
+      showGubaModal(code, stockName, '暂不支持该证券：未找到可确认的东方财富个股股吧代码。');
       return;
     }
 
-    state.gubaAnalyses.delete(code);
     state.loadingGuba.add(code);
     renderWatchlist();
+    showGubaModal(code, stockName, '正在读取东方财富股吧并分析讨论动向…');
     try {
       const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
       const result = await window.miniapp.llm.execute({
@@ -259,9 +250,9 @@
         typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)
       )));
       if (!output || !String(output).trim()) throw new Error('LLM 没有返回股吧分析内容。');
-      state.gubaAnalyses.set(code, String(output).trim());
+      $('guba-content').textContent = String(output).trim();
     } catch (error) {
-      state.gubaAnalyses.set(code, '分析失败：' + (error instanceof Error ? error.message : String(error)));
+      $('guba-content').textContent = '分析失败：' + (error instanceof Error ? error.message : String(error));
     } finally {
       state.loadingGuba.delete(code);
       renderWatchlist();
@@ -367,7 +358,6 @@
         }
         actions.append(createGubaButton(code));
         card.append(actions);
-        if (state.loadingGuba.has(code) || state.gubaAnalyses.has(code)) card.append(renderGubaPanel(code));
         root.append(card);
       }
     });
@@ -499,6 +489,13 @@
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) queryStocks();
     });
     $('refresh-button').addEventListener('click', refreshWatchlist);
+    $('close-guba').addEventListener('click', hideGubaModal);
+    $('guba-modal').addEventListener('click', event => {
+      if (event.target && event.target.dataset.close === 'true') hideGubaModal();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !$('guba-modal').hidden) hideGubaModal();
+    });
     try {
       const saved = await window.miniapp.storage.get(STORAGE_KEY);
       if (Array.isArray(saved)) {
