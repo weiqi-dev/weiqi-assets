@@ -55,3 +55,7 @@ footer{padding:18px 4px 0;color:#969daa;font-size:11px;line-height:1.6}
 @media(max-width:420px){.panel{padding:14px}.search-actions{align-items:stretch;flex-direction:column}.search-actions .primary{width:100%}.section-head{align-items:flex-start}}
 @media(min-width:600px){.app{padding-left:22px;padding-right:22px}.panel{padding:20px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.guba-panel{margin-top:12px;padding:13px;border:1px solid #e5eaf3;border-radius:12px;background:#f8faff;min-width:0}
+.guba-heading{display:block;margin-bottom:8px;color:#365fae;font-size:13px}
+.guba-loading{margin:0;color:#64748b;font-size:12px;line-height:1.6}
+.guba-content{color:#39465b;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
