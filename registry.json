@@ -5,23 +5,158 @@
   "description": "weiqi-bot 的开放扩展资源库：插件工件、LLM 工具声明、提示词与小程序资源，供宿主按需发现、安装或同步。",
   "baseUrl": "https://weiqi-dev.github.io/weiqi-assets/",
   "resources": [
-    {"id":"ranking.total-score","type":"plugin","name":"总分","summary":"按「总得分」综合积分与对手分排名，同分依次比较积分、直胜、对手分顺减，演示 ranking 扩展点的完整工件。","pointId":"ranking","specVersion":1,"path":"plugins/ranking/total-score/plugin.json","category":"排名"},
-    {"id":"ranking.direct-win","type":"plugin","name":"直胜","summary":"积分→对手分→直胜→逆减，展示直胜列；对应赛事详情页原先内置的「直胜」口径。","pointId":"ranking","specVersion":1,"path":"plugins/ranking/direct-win/plugin.json","category":"排名"},
-    {"id":"ranking.simple","type":"plugin","name":"简易","summary":"积分→对手分→逆减，不展示累进分；对应赛事详情页原先内置的「简易」口径。","pointId":"ranking","specVersion":1,"path":"plugins/ranking/simple/plugin.json","category":"排名"},
-    {"id":"web-fetch.v1","type":"tool","name":"web_fetch","summary":"取回公开网页文本内容的工具声明镜像，对齐宿主的 ModelToolDefinition。","path":"tools/web-fetch/v1/tool.json"},
-    {"id":"workflow-operator.circle","type":"plugin","name":"弈友圈关系算子","summary":"workflow-operator 算子插件：normalize 将通用 Workflow 采集的围棋对局行投影成可复算的 stats/nodes/components/edges/commonOpponents 关系事实，零网络、零时钟、零判定阈值。","pointId":"workflow-operator","specVersion":1,"path":"plugins/workflow-operator/circle/plugin.json","category":"围棋"},
-    {"id":"workflow-operator.crypto","type":"plugin","name":"通用摘要算法算子","summary":"workflow-operator 算子插件：提供 UTF-8 字符串 MD5 与 SHA-1 纯计算，供兼容协议签名与稳定指纹使用。","pointId":"workflow-operator","specVersion":1,"path":"plugins/workflow-operator/crypto/plugin.json","category":"算子"},
-    {"id":"prompt.core","type":"prompt","name":"核心提示词","summary":"宿主 Prompt Manager 的完整提示词文本；按 Prompt ID 同步覆盖，不执行远端代码。","path":"prompts/core/prompt.json","category":"开发"},
-    {"id":"go-theory-learning","type":"miniapp","name":"围棋理论学习","summary":"按批次学习围棋理论知识点，每个知识点配一道选择题，自动保存学习进度与练习记录。","path":"mini-apps/go-theory-learning/miniapp.json","category":"围棋"},
-    {"id":"english-vocab-trainer","type":"miniapp","name":"中考英语单词通","summary":"覆盖义务教育英语课程标准1600词汇（1095个初中核心词、505个小学基础词），保留精选例句与补充词，支持多种选择题练习及答题存档。","path":"mini-apps/english-vocab-trainer/miniapp.json","category":"教育"},
-    {"id":"stock-quote","type":"miniapp","name":"股票行情","summary":"支持股票代码与自然语言识别查询沪深、港股和美股行情，管理小程序本地自选股，并查看沪深 A 股融资余额与融券余额。","path":"mini-apps/stock-quote/miniapp.json","category":"财经"},
-    {"id":"weather","type":"miniapp","name":"天气","summary":"查询城市实时天气与未来三天预报，自主管理小程序内的常用城市。","path":"mini-apps/weather/miniapp.json","category":"生活"},
-    {"id":"stock-news","type":"miniapp","name":"财经快讯","summary":"浏览同花顺财经新闻，标题默认收起摘要，支持滚动连续加载与基于当前已加载标题的 AI 汇总。","path":"mini-apps/stock-news/miniapp.json","category":"财经"},
-    {"id":"baidu-hotsearch","type":"miniapp","name":"百度热搜","summary":"查看百度实时热搜榜，点击关键词通过宿主安全导航打开百度搜索，并可用 AI 归纳当前热门主题与关注现象。","path":"mini-apps/baidu-hotsearch/miniapp.json","category":"资讯"},
-    {"id":"calendar","type":"miniapp","name":"万年历与休假查询","summary":"查看公历、农历、节气和传统节日，查询中国法定节假日、连休日期及调休上班安排。","path":"mini-apps/calendar/miniapp.json","category":"生活"},
-    {"id":"github-trending","type":"miniapp","name":"GitHub 新星项目","summary":"浏览 GitHub Trending 日榜、周榜和月榜，按新增 Star 排序，并可用 AI 解读当前榜单中的热门项目。","path":"mini-apps/github-trending/miniapp.json","category":"开发"},
-    {"id":"circle-foxwq","type":"miniapp","name":"弈友圈","summary":"采集野狐账号近期公开棋谱，分析常见对手、共同对手及棋友关系网络，仅展示 AI 分析结果。","path":"mini-apps/circle-foxwq/miniapp.json","category":"围棋"},
-    {"id":"event-importer","type":"miniapp","name":"赛事对阵表导入","summary":"复用宿主通用输入组件接收文本、微信链接、PDF、图片和 CSV / TSV，AI 识别对阵后预览校对并交给云比赛页面确认导入。","path":"mini-apps/event-importer/miniapp.json","category":"围棋"},
-    {"id":"games-today","type":"miniapp","name":"今日弈赛","summary":"自动采集野狐与弈客今日已结束对局，并生成简洁 AI 赛事战报，仅展示采集状态与最终战报。","path":"mini-apps/games-today/miniapp.json","category":"围棋"}
+    {
+      "id": "ranking.total-score",
+      "type": "plugin",
+      "name": "总分",
+      "summary": "按「总得分」综合积分与对手分排名，同分依次比较积分、直胜、对手分顺减，演示 ranking 扩展点的完整工件。",
+      "pointId": "ranking",
+      "specVersion": 1,
+      "path": "plugins/ranking/total-score/plugin.json",
+      "category": "排名"
+    },
+    {
+      "id": "ranking.direct-win",
+      "type": "plugin",
+      "name": "直胜",
+      "summary": "积分→对手分→直胜→逆减，展示直胜列；对应赛事详情页原先内置的「直胜」口径。",
+      "pointId": "ranking",
+      "specVersion": 1,
+      "path": "plugins/ranking/direct-win/plugin.json",
+      "category": "排名"
+    },
+    {
+      "id": "ranking.simple",
+      "type": "plugin",
+      "name": "简易",
+      "summary": "积分→对手分→逆减，不展示累进分；对应赛事详情页原先内置的「简易」口径。",
+      "pointId": "ranking",
+      "specVersion": 1,
+      "path": "plugins/ranking/simple/plugin.json",
+      "category": "排名"
+    },
+    {
+      "id": "web-fetch.v1",
+      "type": "tool",
+      "name": "web_fetch",
+      "summary": "取回公开网页文本内容的工具声明镜像，对齐宿主的 ModelToolDefinition。",
+      "path": "tools/web-fetch/v1/tool.json"
+    },
+    {
+      "id": "workflow-operator.circle",
+      "type": "plugin",
+      "name": "弈友圈关系算子",
+      "summary": "workflow-operator 算子插件：normalize 将通用 Workflow 采集的围棋对局行投影成可复算的 stats/nodes/components/edges/commonOpponents 关系事实，零网络、零时钟、零判定阈值。",
+      "pointId": "workflow-operator",
+      "specVersion": 1,
+      "path": "plugins/workflow-operator/circle/plugin.json",
+      "category": "围棋"
+    },
+    {
+      "id": "workflow-operator.crypto",
+      "type": "plugin",
+      "name": "通用摘要算法算子",
+      "summary": "workflow-operator 算子插件：提供 UTF-8 字符串 MD5 与 SHA-1 纯计算，供兼容协议签名与稳定指纹使用。",
+      "pointId": "workflow-operator",
+      "specVersion": 1,
+      "path": "plugins/workflow-operator/crypto/plugin.json",
+      "category": "算子"
+    },
+    {
+      "id": "prompt.core",
+      "type": "prompt",
+      "name": "核心提示词",
+      "summary": "宿主 Prompt Manager 的完整提示词文本；按 Prompt ID 同步覆盖，不执行远端代码。",
+      "path": "prompts/core/prompt.json",
+      "category": "开发"
+    },
+    {
+      "id": "go-theory-learning",
+      "type": "miniapp",
+      "name": "围棋理论学习",
+      "summary": "按批次学习围棋理论知识点，每个知识点配一道选择题，自动保存学习进度与练习记录。",
+      "path": "mini-apps/go-theory-learning/miniapp.json",
+      "category": "围棋"
+    },
+    {
+      "id": "english-vocab-trainer",
+      "type": "miniapp",
+      "name": "中考英语单词通",
+      "summary": "覆盖义务教育英语课程标准1600词汇（1095个初中核心词、505个小学基础词），保留精选例句与补充词，支持多种选择题练习及答题存档。",
+      "path": "mini-apps/english-vocab-trainer/miniapp.json",
+      "category": "教育"
+    },
+    {
+      "id": "stock-quote",
+      "type": "miniapp",
+      "name": "股票行情",
+      "summary": "支持股票代码与自然语言识别查询沪深、港股和美股行情，管理小程序本地自选股，并查看沪深 A 股融资余额与融券余额。",
+      "path": "mini-apps/stock-quote/miniapp.json",
+      "category": "财经"
+    },
+    {
+      "id": "weather",
+      "type": "miniapp",
+      "name": "天气",
+      "summary": "查询城市实时天气与未来三天预报，自主管理小程序内的常用城市。",
+      "path": "mini-apps/weather/miniapp.json",
+      "category": "生活"
+    },
+    {
+      "id": "stock-news",
+      "type": "miniapp",
+      "name": "财经快讯",
+      "summary": "浏览同花顺财经新闻，标题默认收起摘要，支持滚动连续加载与基于当前已加载标题的 AI 汇总。",
+      "path": "mini-apps/stock-news/miniapp.json",
+      "category": "财经"
+    },
+    {
+      "id": "baidu-hotsearch",
+      "type": "miniapp",
+      "name": "百度热搜",
+      "summary": "查看百度实时热搜榜，点击关键词通过宿主安全导航打开百度搜索，并可用 AI 归纳当前热门主题与关注现象。",
+      "path": "mini-apps/baidu-hotsearch/miniapp.json",
+      "category": "资讯"
+    },
+    {
+      "id": "calendar",
+      "type": "miniapp",
+      "name": "万年历与休假查询",
+      "summary": "查看公历、农历、节气和传统节日，查询中国法定节假日、连休日期及调休上班安排。",
+      "path": "mini-apps/calendar/miniapp.json",
+      "category": "生活"
+    },
+    {
+      "id": "github-trending",
+      "type": "miniapp",
+      "name": "GitHub 新星项目",
+      "summary": "浏览 GitHub Trending 日榜、周榜和月榜，按新增 Star 排序，并可用 AI 解读当前榜单中的热门项目。",
+      "path": "mini-apps/github-trending/miniapp.json",
+      "category": "开发"
+    },
+    {
+      "id": "circle-foxwq",
+      "type": "miniapp",
+      "name": "弈友圈",
+      "summary": "采集野狐账号近期公开棋谱，分析常见对手、共同对手及棋友关系网络，仅展示 AI 分析结果。",
+      "path": "mini-apps/circle-foxwq/miniapp.json",
+      "category": "围棋"
+    },
+    {
+      "id": "event-importer",
+      "type": "miniapp",
+      "name": "赛事对阵表导入",
+      "summary": "复用宿主通用输入组件接收文本、微信链接、PDF、图片和 CSV / TSV；提交后自动由 AI 识别，并直接交给云比赛页面预览和确认导入。",
+      "path": "mini-apps/event-importer/miniapp.json",
+      "category": "围棋"
+    },
+    {
+      "id": "games-today",
+      "type": "miniapp",
+      "name": "今日弈赛",
+      "summary": "自动采集野狐与弈客今日已结束对局，并生成简洁 AI 赛事战报，仅展示采集状态与最终战报。",
+      "path": "mini-apps/games-today/miniapp.json",
+      "category": "围棋"
+    }
   ]
 }
