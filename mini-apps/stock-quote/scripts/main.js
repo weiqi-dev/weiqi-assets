@@ -7,6 +7,8 @@
     margins: new Map(),
     expandedMargins: new Set(),
     loadingMargins: new Set(),
+    gubaAnalyses: new Map(),
+    loadingGuba: new Set(),
     querySequence: 0
   };
   const STORAGE_KEY = 'stock-watchlist-v1';
@@ -183,13 +185,87 @@
         toggle.addEventListener('click', () => toggleMargin(quote.code));
         actions.append(toggle);
       }
+      const guba = createGubaButton(quote.code);
+      actions.append(guba);
     }
     card.append(actions);
 
     if (mode === 'watch' && isMarginEligibleStock(quote.code) && state.expandedMargins.has(quote.code)) {
       card.append(renderMarginPanel(quote.code));
     }
+    if (mode === 'watch' && (state.loadingGuba.has(quote.code) || state.gubaAnalyses.has(quote.code))) {
+      card.append(renderGubaPanel(quote.code));
+    }
     return card;
+  }
+
+  function createGubaButton(code) {
+    const button = el('button', 'secondary', '股吧看点');
+    button.type = 'button';
+    button.disabled = state.loadingGuba.has(code);
+    button.addEventListener('click', () => analyzeGuba(code));
+    return button;
+  }
+
+  function renderGubaPanel(code) {
+    const panel = el('section', 'guba-panel');
+    if (state.loadingGuba.has(code)) {
+      panel.append(el('p', 'guba-loading', '正在读取东方财富股吧并分析讨论动向…'));
+      return panel;
+    }
+    const result = state.gubaAnalyses.get(code);
+    if (result) {
+      const heading = el('strong', 'guba-heading', '股吧讨论分析');
+      const content = el('div', 'guba-content', result);
+      panel.append(heading, content);
+    }
+    return panel;
+  }
+
+  async function analyzeGuba(code) {
+    if (state.loadingGuba.has(code)) return;
+    const quote = state.quotes.get(code);
+    const stockName = quote ? quote.name : code.toUpperCase();
+    const forumCode = /^(sh|sz)\\d{6}$/.test(code) ? code.slice(2)
+      : /^hk\\d{5}$/.test(code) ? code.slice(2) : '';
+    if (!forumCode) {
+      state.gubaAnalyses.set(code, '暂不支持该证券：未找到可确认的东方财富个股股吧代码。');
+      renderWatchlist();
+      return;
+    }
+
+    state.gubaAnalyses.delete(code);
+    state.loadingGuba.add(code);
+    renderWatchlist();
+    try {
+      const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
+      const result = await window.miniapp.llm.execute({
+        prompt: [
+          '你是一名客观、审慎的证券舆情研究员。请实际访问并分析东方财富网对应股票的股吧，不要只根据股票名称或行情常识推测。',
+          '目标证券：' + stockName + '（' + code.toUpperCase() + '），东方财富股吧代码：' + forumCode + '。',
+          '目标页面：' + forumUrl,
+          '必须先使用 web_fetch 读取目标股吧页面；若返回内容被截断，使用 web_cache_read 获取完整内容。根据页面中的真实帖子标题、正文片段、发布时间、互动情况分析；必要时跟进有代表性的帖子链接。只分析页面实际提供的内容。',
+          '优先观察最近发布的帖子（尽可能覆盖最近24小时；若页面没有时间信息或数据不足，明确说明实际覆盖范围），归纳讨论热度、看多/看空/观望倾向、反复出现的核心话题、市场关注的催化因素与争议点。',
+          '区分事实、用户观点和未经证实的传闻；识别刷屏、情绪化表达、重复内容等噪声。不得把少数极端言论说成整体共识，不得编造帖子、数量、时间或情绪比例。',
+          '如果页面访问失败、被拦截、内容为空或无法确认对应股票，明确报告失败原因，不要用其他来源或常识冒充股吧观点。',
+          '用中文输出，结构清晰且适合手机阅读：一、讨论热度与样本范围；二、主要看多观点；三、主要看空/担忧；四、争议焦点与潜在催化；五、舆情倾向总结。指出样本局限，并声明股吧言论不代表事实或投资建议。'
+        ].join('\\n'),
+        input: {
+          stock: { name: stockName, code: code.toUpperCase() },
+          forumUrl
+        }
+      });
+      const output = result && (result.text || (result.data && (
+        typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)
+      )));
+      if (!output || !String(output).trim()) throw new Error('LLM 没有返回股吧分析内容。');
+      state.gubaAnalyses.set(code, String(output).trim());
+    } catch (error) {
+      state.gubaAnalyses.set(code, '分析失败：' + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      state.loadingGuba.delete(code);
+      renderWatchlist();
+    }
   }
 
   function renderMarginPanel(code) {
@@ -289,7 +365,9 @@
           actions.append(toggle);
           if (expanded) card.append(renderMarginPanel(code));
         }
+        actions.append(createGubaButton(code));
         card.append(actions);
+        if (state.loadingGuba.has(code) || state.gubaAnalyses.has(code)) card.append(renderGubaPanel(code));
         root.append(card);
       }
     });
