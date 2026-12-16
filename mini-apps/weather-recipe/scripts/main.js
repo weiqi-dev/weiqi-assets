@@ -60,14 +60,15 @@
   }
 
   function recipeDetail(item) {
-    const values = [];
     const lines = clean(item.text).split(/\n/).map(line => line.trim()).filter(Boolean);
+    const content = [];
     for (const line of lines) {
-      const match = line.match(/^(?:菜名|理由|推荐理由|食材|用料|材料|做法)\s*[：:]\s*(.+)$/);
-      if (match && values.indexOf(match[1]) === -1) values.push(match[1]);
+      if (/^(?:菜名|理由|推荐理由)\s*[：:]/.test(line)) continue;
+      const match = line.match(/^(?:食材|用料|材料|做法)\s*[：:]\s*(.+)$/);
+      content.push(match ? match[1] : line);
     }
-    if (values.length) return values.join(' · ');
-    return clean(item.text).split(/\n/).map(line => line.trim()).filter(Boolean).join(' ');
+    const summary = content.join(' · ').replace(/\s+/g, ' ').trim();
+    return summary.length > 80 ? summary.slice(0, 80).trimEnd() + '…' : summary;
   }
 
   function timeLabel(timestamp) {
