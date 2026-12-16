@@ -3,7 +3,7 @@
   "name": "百度热搜",
   "description": "查看百度实时热搜榜，点击关键词通过宿主安全导航打开百度搜索，并可用 AI 分析当前热门话题。",
   "type": "miniapp",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "entry": "index.html",
   "category": "资讯",
   "files": [
