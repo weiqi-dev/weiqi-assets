@@ -11,8 +11,6 @@
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
   }
-  function showSummary() { $('summary-modal').hidden = false; }
-  function hideSummary() { $('summary-modal').hidden = true; }
   function render() {
     $('list-title').textContent = labels[state.period];
     $('count').textContent = state.projects.length + ' 个项目';
@@ -117,8 +115,6 @@
     state.summarizing = true;
     $('summarize').disabled = true;
     $('summary-subtitle').textContent = labels[state.period] + ' · 当前榜单 ' + state.projects.length + ' 个项目';
-    $('summary-content').textContent = '正在解读当前热门项目…';
-    showSummary();
     const period = labels[state.period];
     const projects = state.projects.slice(0, 25).map((project, index) => ({
       rank: index + 1,
@@ -136,10 +132,14 @@
       });
       const output = result && (result.text || (result.data && JSON.stringify(result.data)));
       if (!output) throw new Error('LLM 没有返回解读内容。');
-      $('summary-content').textContent = output.trim();
+      await window.miniapp.output.show({
+        title: '热门项目解读',
+        subtitle: labels[state.period] + ' · 当前榜单 ' + state.projects.length + ' 个项目',
+        markdown: output.trim()
+      });
     } catch (error) {
-      $('summary-content').textContent = error instanceof Error ? error.message : String(error);
       status('AI 解读失败，请稍后重试。', true);
+      await window.miniapp.output.show({ title: '热门项目解读', markdown: '解读失败：' + (error instanceof Error ? error.message : String(error)) });
     } finally {
       state.summarizing = false;
       $('summarize').disabled = !state.projects.length;
@@ -158,12 +158,5 @@
   });
   $('refresh').addEventListener('click', load);
   $('summarize').addEventListener('click', summarize);
-  $('close-summary').addEventListener('click', hideSummary);
-  $('summary-modal').addEventListener('click', event => {
-    if (event.target && event.target.dataset.close === 'true') hideSummary();
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !$('summary-modal').hidden) hideSummary();
-  });
   load();
 })();
