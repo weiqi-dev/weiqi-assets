@@ -1,9 +1,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  let draft = null;
   let sourceText = '';
   let sourceFiles = [];
   let pdfMode = 'text';
+  let submitting = false;
 
   const prompt = [
     '你是围棋赛事对阵表识别器。把用户提供的所有材料整理成标准 JSON，且只输出 JSON：',
@@ -57,60 +57,29 @@
     };
   }
 
-  function render() {
-    $('preview').hidden = false;
-    $('title').value = draft.title;
-    $('group').value = draft.groupName;
-    $('round').value = String(draft.round);
-    $('stats').innerHTML = '<div><b>' + draft.matches.length + '</b><span>场对局</span></div>'
-      + '<div><b>' + new Set(draft.matches.flatMap((match) => [match.p1Name, match.p2Name]).filter(Boolean)).size
-      + '</b><span>名棋手</span></div><div><b>' + draft.round + '</b><span>轮次</span></div>'
-      + '<div><b>' + draft.groupName + '</b><span>分组</span></div>';
-    $('matches').replaceChildren();
-    draft.matches.forEach((match) => {
-      const row = document.createElement('tr');
-      [match.table, match.p1Name, match.p1Score, match.p2Name || '轮空', match.p2Score].forEach((value) => {
-        const cell = document.createElement('td');
-        cell.textContent = String(value);
-        row.append(cell);
-      });
-      $('matches').append(row);
-    });
-  }
-
   function renderSourceSummary() {
     const names = sourceFiles.map((file) => file.name);
     const parts = [];
     if (sourceText) parts.push(sourceText.length > 180 ? sourceText.slice(0, 180) + '…' : sourceText);
     if (names.length) parts.push('附件：' + names.join('、'));
     $('source-summary').textContent = parts.length ? parts.join('；') : '尚未选择材料。';
-    $('recognize').disabled = !sourceText && sourceFiles.length === 0;
   }
 
-  async function chooseSource() {
-    $('choose-source').disabled = true;
-    try {
-      const selected = await window.miniapp.input.request();
-      if (!selected) return;
-      sourceText = String(selected.text || '').trim();
-      sourceFiles = Array.isArray(selected.files) ? selected.files : [];
-      pdfMode = selected.pdfMode === 'images' ? 'images' : 'text';
-      renderSourceSummary();
-      $('status').textContent = '材料已准备。点击“识别并整理”开始 AI 识别。';
-    } catch (error) {
-      $('status').textContent = error.message || String(error);
-    } finally {
-      $('choose-source').disabled = false;
-    }
-  }
-
-  async function recognize() {
+  async function submitMaterials(selected) {
+    sourceText = String(selected.text || '').trim();
+    sourceFiles = Array.isArray(selected.files) ? selected.files : [];
+    pdfMode = selected.pdfMode === 'images' ? 'images' : 'text';
+    renderSourceSummary();
     if (!sourceText && sourceFiles.length === 0) {
-      $('status').textContent = '请先输入或附加赛事材料。';
+      $('status').textContent = '没有收到材料，请重新输入或附加文件。';
       return;
     }
-    $('recognize').disabled = true;
-    $('status').textContent = '正在由 LLM 综合识别材料…';
+
+    submitting = true;
+    $('choose-source').disabled = true;
+    $('choose-source').textContent = '正在识别…';
+    $('clear').hidden = true;
+    $('status').textContent = '材料已提交，正在由 LLM 识别赛事和对阵信息…';
     try {
       const result = await window.miniapp.llm.execute({
         prompt,
@@ -122,68 +91,47 @@
       const value = parse(result.data !== undefined ? result.data : result.text);
       if (value.error) {
         $('status').textContent = value.error + ' ' + (Array.isArray(value.questions) ? value.questions.join('；') : '');
+        $('clear').hidden = false;
         return;
       }
-      draft = validate(value);
-      render();
-      $('status').textContent = '识别完成，请逐项核对赛事名称、轮次、棋手和累计积分。';
-      await window.miniapp.storage.set('last-draft', draft);
-    } catch (error) {
-      $('status').textContent = error.message || String(error);
-    } finally {
-      $('recognize').disabled = !sourceText && sourceFiles.length === 0;
-    }
-  }
-
-  $('choose-source').addEventListener('click', chooseSource);
-  $('recognize').addEventListener('click', recognize);
-  $('clear').addEventListener('click', () => {
-    sourceText = '';
-    sourceFiles = [];
-    draft = null;
-    $('preview').hidden = true;
-    renderSourceSummary();
-    $('status').textContent = '已清空。';
-  });
-  $('recheck').addEventListener('click', () => {
-    if (!draft) return;
-    draft.title = $('title').value.trim();
-    draft.groupName = $('group').value.trim() || '默认组';
-    draft.round = Number($('round').value);
-    try {
-      draft = validate(draft);
-      render();
-      $('status').textContent = '已更新预览。';
-    } catch (error) {
-      $('status').textContent = error.message || String(error);
-    }
-  });
-  $('open-event').addEventListener('click', async () => {
-    if (!draft) return;
-    try {
-      draft.title = $('title').value.trim();
-      draft.groupName = $('group').value.trim() || '默认组';
-      draft.round = Number($('round').value);
-      draft = validate(draft);
-      $('open-event').disabled = true;
+      const draft = validate(value);
+      await window.miniapp.storage.set('last-draft', draft).catch(() => {});
+      $('status').textContent = '识别完成，正在打开云比赛页面…';
       await window.miniapp.navigation.open({
         path: '/event/index.html',
         label: '预览并导入赛事对阵表',
         handoff: draft
       });
     } catch (error) {
-      $('status').textContent = '交接失败：' + (error.message || error);
-      $('open-event').disabled = false;
+      $('status').textContent = error.message || String(error);
+      $('clear').hidden = false;
+    } finally {
+      submitting = false;
+      $('choose-source').disabled = false;
+      $('choose-source').textContent = '重新输入或附加材料';
     }
-  });
+  }
 
-  renderSourceSummary();
-  window.miniapp.storage.get('last-draft').then((saved) => {
-    if (!saved) return;
+  async function chooseSource() {
+    if (submitting) return;
+    $('choose-source').disabled = true;
     try {
-      draft = validate(saved);
-      render();
-      $('status').textContent = '已恢复上次识别草稿，可核对后继续导入。';
-    } catch { /* 忽略无效的旧草稿 */ }
-  }).catch(() => {});
+      const selected = await window.miniapp.input.request();
+      if (selected) await submitMaterials(selected);
+    } catch (error) {
+      $('status').textContent = error.message || String(error);
+    } finally {
+      if (!submitting) $('choose-source').disabled = false;
+    }
+  }
+
+  $('choose-source').addEventListener('click', chooseSource);
+  $('clear').addEventListener('click', () => {
+    sourceText = '';
+    sourceFiles = [];
+    pdfMode = 'text';
+    renderSourceSummary();
+    $('status').textContent = '已清空，可以重新提交材料。';
+    $('clear').hidden = true;
+  });
 })();
