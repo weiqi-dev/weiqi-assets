@@ -116,7 +116,6 @@
     if (state.summarizing || !state.projects.length) return;
     state.summarizing = true;
     $('summarize').disabled = true;
-    $('summarize').textContent = 'AI处理中…';
     $('summary-subtitle').textContent = labels[state.period] + ' · 当前榜单 ' + state.projects.length + ' 个项目';
     $('summary-content').textContent = '正在解读当前热门项目…';
     showSummary();
