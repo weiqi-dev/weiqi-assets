@@ -1,7 +1,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const HOLIDAY_URL = 'https://raw.githubusercontent.com/lanceliao/china-holiday-calender/master/holidayAPI.json';
-  const state = { year: new Date().getFullYear(), month: new Date().getMonth() + 1, holidays: null, selected: null };
+  const today = new Date();
+  const state = { year: today.getFullYear(), month: today.getMonth() + 1, holidays: null, selected: isoDate(today.getFullYear(), today.getMonth() + 1, today.getDate()) };
   const core = window.CalendarCore;
 
   function el(tag, cls, value) {
@@ -133,7 +134,7 @@
   async function loadHolidays() {
     setStatus('正在获取中国法定节假日和调休安排…');
     try {
-      const response = await window.miniapp.network.fetch(HOLIDAY_URL);
+      const response = await window.miniapp.network.fetch(HOLIDAY_URL + '?_=' + Date.now());
       if (!response.ok) throw new Error('节假日数据请求失败：HTTP ' + response.status);
       const data = JSON.parse(response.text);
       if (!data || !data.Years || typeof data.Years !== 'object') throw new Error('节假日数据格式不正确。');
@@ -149,11 +150,7 @@
 
   $('previous').addEventListener('click', () => changeMonth(-1));
   $('next').addEventListener('click', () => changeMonth(1));
-  $('today').addEventListener('click', () => {
-    const now = new Date();
-    state.year = now.getFullYear(); state.month = now.getMonth() + 1;
-    renderMonth(); selectDate(isoDate(state.year, state.month, now.getDate()));
-  });
+  $('refresh').addEventListener('click', () => loadHolidays());
   $('year').addEventListener('change', () => {
     const value = Number($('year').value);
     if (!Number.isInteger(value) || value < 1901 || value > 2100) {
