@@ -75,7 +75,7 @@
     if (state.summarizing || !state.words.length) return;
     state.summarizing = true;
     $('summarize').disabled = true;
-    $('summarize').textContent = '分析中…';
+    $('summarize').textContent = 'AI处理中…';
     $('summary-content').textContent = '正在分析当前热门关键词…';
     showSummary();
     try {
@@ -96,7 +96,7 @@
     } finally {
       state.summarizing = false;
       $('summarize').disabled = !state.words.length;
-      $('summarize').textContent = 'AI 分析';
+      $('summarize').textContent = 'AI';
     }
   }
 
