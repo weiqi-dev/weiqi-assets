@@ -157,6 +157,14 @@
       "summary": "自动采集野狐与弈客今日已结束对局，并生成简洁 AI 赛事战报，仅展示采集状态与最终战报。",
       "path": "mini-apps/games-today/miniapp.json",
       "category": "围棋"
+    },
+    {
+      "id": "weather-recipe",
+      "type": "miniapp",
+      "name": "不时不食",
+      "summary": "根据当天天气与温度，用 AI 推荐简单的一餐，支持自定义城市、饮食偏好与食谱收藏。",
+      "path": "mini-apps/weather-recipe/miniapp.json",
+      "category": "生活"
     }
   ]
 }
