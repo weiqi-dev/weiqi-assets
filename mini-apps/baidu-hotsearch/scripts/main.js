@@ -16,9 +16,6 @@
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
   }
-  function showSummary() { $('summary-modal').hidden = false; }
-  function hideSummary() { $('summary-modal').hidden = true; }
-
   function render(words) {
     const root = $('items');
     root.replaceChildren();
@@ -75,8 +72,6 @@
     if (state.summarizing || !state.words.length) return;
     state.summarizing = true;
     $('summarize').disabled = true;
-    $('summary-content').textContent = '正在分析当前热门关键词…';
-    showSummary();
     try {
       const keywords = state.words.slice(0, 30).map((word, index) => (index + 1) + '. ' + word);
       const result = await window.miniapp.llm.execute({
@@ -86,12 +81,14 @@
       const output = result && (result.text || (result.data && JSON.stringify(result.data)));
       if (!output) throw new Error('LLM 没有返回分析内容。');
       const compact = output.trim();
-      $('summary-content').textContent = compact.length > 260
-        ? compact.slice(0, 260).trimEnd() + '…'
-        : compact;
+      await window.miniapp.output.show({
+        title: '热门关键词分析',
+        subtitle: '根据当前百度热搜榜关键词归纳',
+        markdown: compact.length > 260 ? compact.slice(0, 260).trimEnd() + '…' : compact
+      });
     } catch (error) {
-      $('summary-content').textContent = error instanceof Error ? error.message : String(error);
       status('AI 分析失败，请稍后重试。', true);
+      await window.miniapp.output.show({ title: '热门关键词分析', markdown: '分析失败：' + (error instanceof Error ? error.message : String(error)) });
     } finally {
       state.summarizing = false;
       $('summarize').disabled = !state.words.length;
@@ -101,12 +98,5 @@
 
   $('refresh').addEventListener('click', load);
   $('summarize').addEventListener('click', summarize);
-  $('close-summary').addEventListener('click', hideSummary);
-  $('summary-modal').addEventListener('click', event => {
-    if (event.target && event.target.dataset.close === 'true') hideSummary();
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !$('summary-modal').hidden) hideSummary();
-  });
   load();
 })();
