@@ -45,6 +45,19 @@
 
     <footer>行情及融资融券数据由第三方公开接口提供，可能延迟或调整；不构成投资建议。</footer>
   </main>
+  <section id="guba-modal" class="modal" hidden aria-modal="true" role="dialog" aria-labelledby="guba-title">
+    <button class="modal-backdrop" type="button" data-close="true" aria-label="关闭股吧分析"></button>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="guba-title">股吧看点</h2>
+          <p id="guba-subtitle" class="modal-subtitle"></p>
+        </div>
+        <button id="close-guba" class="quiet close-button" type="button" aria-label="关闭">关闭</button>
+      </div>
+      <div id="guba-content" class="modal-content" aria-live="polite"></div>
+    </div>
+  </section>
   <script src="scripts/main.js"></script>
 </body>
 </html>
