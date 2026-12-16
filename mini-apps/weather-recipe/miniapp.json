@@ -3,7 +3,7 @@
   "name": "不时不食",
   "description": "根据当天天气与温度，用 AI 推荐简单的一餐，支持自定义城市与饮食偏好。",
   "type": "miniapp",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "entry": "index.html",
   "category": "生活",
   "files": [

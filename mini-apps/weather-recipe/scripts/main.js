@@ -7,6 +7,15 @@
   const FAVORITES_KEY = 'weather-recipe-favorites-v1';
   const CACHE_TTL = 30 * 60 * 1000;
 
+  const RECIPE_POOLS = {
+    proteins: ['鸡蛋', '豆腐', '虾仁', '鱼片', '鸡胸肉', '瘦猪肉', '牛肉', '粉丝', '玉米', '毛豆', '花生', '火腿', '皮蛋', '蛤蜊', '鱿鱼'],
+    vegetables: ['冬瓜', '丝瓜', '番茄', '白菜', '西兰花', '蘑菇', '茄子', '莴笋', '黄瓜', '苦瓜', '南瓜', '胡萝卜', '莲藕', '菠菜', '生菜', '豆角', '土豆', '青椒', '洋葱', '萝卜', '山药', '芦笋', '芹菜', '空心菜'],
+    methods: ['清蒸', '快炒', '凉拌', '炖煮', '焖烧', '白灼', '煎烤', '做汤', '蒸拌', '爆炒', '卤煮', '烩制'],
+    flavors: ['清淡', '鲜甜', '微酸', '咸鲜', '酱香', '蒜香', '黑椒', '香辣', '咖喱', '葱香', '五香', '麻酱'],
+    textures: ['汤汁多一些', '少油干香', '软烂入味', '脆嫩爽口', '浓稠下饭', '清爽不腻', '一口锅完成', '适合配米饭'],
+    accents: ['撒少量白芝麻', '点缀香菜', '加几粒枸杞', '淋少许香醋', '放少量蒜末', '加一点柠檬汁', '撒少量胡椒', '放几片紫菜', '加少量坚果碎', '淋少许香油']
+  };
+
   const state = {
     config: { city: '北京', diet: '' },
     favorites: [],
@@ -48,6 +57,44 @@
     const source = clean(text);
     for (let i = 0; i < source.length; i += 1) value = (value * 31 + source.charCodeAt(i)) >>> 0;
     return String(value);
+  }
+
+  function randomInt(max) {
+    const crypto = window.crypto || window.msCrypto;
+    if (crypto && typeof crypto.getRandomValues === 'function') {
+      const values = new Uint32Array(1);
+      crypto.getRandomValues(values);
+      return values[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  function pickMany(pool, count) {
+    const items = pool.slice();
+    const picked = [];
+    const total = Math.min(count, items.length);
+    for (let i = 0; i < total; i += 1) {
+      picked.push(items.splice(randomInt(items.length), 1)[0]);
+    }
+    return picked;
+  }
+
+  function buildRandomConstraints() {
+    const proteins = pickMany(RECIPE_POOLS.proteins, 2);
+    const vegetables = pickMany(RECIPE_POOLS.vegetables, 3);
+    const methods = pickMany(RECIPE_POOLS.methods, 2);
+    const flavors = pickMany(RECIPE_POOLS.flavors, 2);
+    const texture = pickMany(RECIPE_POOLS.textures, 1)[0];
+    const accent = pickMany(RECIPE_POOLS.accents, 1)[0];
+    return {
+      seed: String(randomInt(900000) + 100000),
+      proteins,
+      vegetables,
+      methods,
+      flavors,
+      texture,
+      accent
+    };
   }
 
   function fieldValue(text, names) {
@@ -176,10 +223,24 @@
     };
   }
 
-  async function requestRecipe(weather) {
+  async function requestRecipe(weather, constraints) {
     const prompt = [
       '你是一位家常菜厨师。',
-      '请根据城市当天的天气、温度和饮食偏好，随机推荐一道简单、易做的一餐。',
+      '请根据城市当天的天气、温度和饮食偏好，推荐一道简单、易做的一餐。',
+      '本轮有程序生成的随机约束，必须优先遵守这些约束，不要只按常见搭配自由发挥。',
+      '主食材候选：' + constraints.proteins.join('、'),
+      '蔬菜候选：' + constraints.vegetables.join('、'),
+      '做法候选：' + constraints.methods.join('、'),
+      '口味候选：' + constraints.flavors.join('、'),
+      '口感要求：' + constraints.texture,
+      '点缀要求：' + constraints.accent,
+      '生成规则：',
+      '1. 菜名里的主食材必须来自主食材候选或蔬菜候选。',
+      '2. 做法必须明显体现做法候选中的一种。',
+      '3. 口味和点缀必须体现口味候选、点缀要求中的至少一个。',
+      '4. 不要把所有推荐都写成葱丝、葱油或葱花相关；除非随机约束明确包含葱香，否则不要把葱作为核心内容。',
+      '5. 食材要少量、家常，做法控制在三步以内。',
+      '6. 如果用户饮食偏好与随机约束冲突，优先满足饮食偏好，再从剩余约束中选择。',
       '固定按以下格式输出四行，不要输出JSON或代码块：',
       '菜名：菜名',
       '理由：一句话说明为什么适合这个天气，必须明确提及天气和温度',
@@ -193,7 +254,9 @@
         city: weather.city,
         currentWeather: weather.weather,
         temperatureC: weather.temp,
-        dietPreference: state.config.diet || '无'
+        dietPreference: state.config.diet || '无',
+        randomSeed: constraints.seed,
+        randomConstraints: constraints
       }
     });
     const text = clean(responseText(result));
@@ -303,7 +366,8 @@
     setStatus('正在获取天气并生成食谱…');
     try {
       const weather = await getWeather(state.config.city);
-      const text = await requestRecipe(weather);
+      const constraints = buildRandomConstraints();
+      const text = await requestRecipe(weather, constraints);
       state.current = text;
       state.currentId = hash(text);
       renderRecipe(text);
