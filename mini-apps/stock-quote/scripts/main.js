@@ -13,7 +13,7 @@
   const STORAGE_KEY = 'stock-watchlist-v1';
   const QUOTE_URL = 'https://qt.gtimg.cn/q=';
   const MAX_QUERY_STOCKS = 20;
-  const GUBA_CACHE_KEY = 'stock-guba-analysis-cache-v1';
+  const GUBA_CACHE_KEY = 'stock-guba-analysis-cache-v2';
   const GUBA_CACHE_TTL = 30 * 60 * 1000;
 
   function normalizeCode(raw) {
@@ -255,10 +255,11 @@
           '目标证券：' + stockName + '（' + code.toUpperCase() + '），东方财富股吧代码：' + forumCode + '。',
           '目标页面：' + forumUrl,
           '必须先使用 web_fetch 读取目标股吧页面；若返回内容被截断，使用 web_cache_read 获取完整内容。根据页面中的真实帖子标题、正文片段、发布时间、互动情况分析；必要时跟进有代表性的帖子链接。只分析页面实际提供的内容。',
-          '优先观察最近发布的帖子（尽可能覆盖最近24小时；若页面没有时间信息或数据不足，明确说明实际覆盖范围），归纳讨论热度、看多/看空/观望倾向、反复出现的核心话题、市场关注的催化因素与争议点。',
-          '区分事实、用户观点和未经证实的传闻；识别刷屏、情绪化表达、重复内容等噪声。不得把少数极端言论说成整体共识，不得编造帖子、数量、时间或情绪比例。',
+          '优先观察最近发布的帖子（尽可能覆盖最近24小时；若页面没有时间信息或数据不足，明确说明实际覆盖范围），只提炼重复出现、具有代表性的观点，不逐条复述帖子。',
+          '区分事实、用户观点和未经证实的传闻；过滤刷屏、情绪化表达和重复内容。不得把少数极端言论说成整体共识，不得编造帖子、数量、时间或情绪比例。',
           '如果页面访问失败、被拦截、内容为空或无法确认对应股票，明确报告失败原因，不要用其他来源或常识冒充股吧观点。',
-          '用中文输出，结构清晰且适合手机阅读：一、讨论热度与样本范围；二、主要看多观点；三、主要看空/担忧；四、争议焦点与潜在催化；五、舆情倾向总结。指出样本局限，并声明股吧言论不代表事实或投资建议。'
+          '输出必须简洁，中文总长度严格控制在800字以内，建议300-500字；不要表格，不要长篇背景介绍，不要逐帖罗列，不要重复结论。',
+          '只按以下四个小标题输出：**整体情绪**（热度、样本范围和总体倾向）；**多空分歧**（各自最核心的一两条理由）；**关键关注**（最值得留意的催化、争议或风险）；**简要结论**（一句话概括舆情及其局限）。股吧言论不代表事实，也不构成投资建议。'
         ].join('\n'),
         input: {
           stock: { name: stockName, code: code.toUpperCase() },
@@ -269,7 +270,11 @@
         typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)
       )));
       if (!output || !String(output).trim()) throw new Error('LLM 没有返回股吧分析内容。');
-      const content = String(output).trim();
+      const rawContent = String(output).trim();
+      const characters = Array.from(rawContent);
+      const content = characters.length > 800
+        ? characters.slice(0, 780).join('').replace(/\\s+$/, '') + '\\n\\n（内容已按800字上限截断）'
+        : rawContent;
       cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + GUBA_CACHE_TTL };
       await writeGubaCache(cache);
       await window.miniapp.output.show({
