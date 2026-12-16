@@ -64,12 +64,11 @@ const ENTRY_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const KNOWN_POINT_IDS = ['ranking', 'workflow-operator'];
 
 /**
- * 面板筛选分类白名单。来源：weiqi-bot presentation/adapters/web/pages/assistant/ChatPage.ts 内联的
- * EXTENSION_CATEGORIES（人工标注的业务分类表，不是拟合出来的数值）。
- * 两处必须同步；写不在表里的值，宿主会按 pointId / id 命名空间兜底推导，
- * 但容易让贡献者以为标注生效，因此在这里提前拦下。
+ * 资源面板分类校验表。基础分类覆盖宿主内置分类；教育、资讯是资源目录使用的业务分类。
+ * 宿主支持显式 category 透传，并按当前资源动态生成筛选项，因此这里校验的是仓库认可的
+ * 分类标签，不要求每个标签都成为宿主内置枚举。
  */
-const KNOWN_CATEGORIES = ['排名', '算子', '围棋', '财经', '搜索', '生活', '开发', '未分类'];
+const KNOWN_CATEGORIES = ['排名', '算子', '围棋', '财经', '搜索', '生活', '开发', '教育', '资讯', '未分类'];
 
 function validateCategory(obj, ctx) {
   const c = obj?.category;
