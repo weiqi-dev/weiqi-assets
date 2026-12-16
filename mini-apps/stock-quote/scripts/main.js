@@ -226,10 +226,10 @@
     const forumCode = /^(sh|sz)\d{6}$/.test(code) ? code.slice(2)
       : /^hk\d{5}$/.test(code) ? code.slice(2) : '';
     if (!forumCode) {
-      window.StockLLMOutputModal.show({
+      await window.miniapp.output.show({
         title: stockName + ' · 股吧看点',
         subtitle: code.toUpperCase() + ' · 东方财富股吧',
-        content: '暂不支持该证券：未找到可确认的东方财富个股股吧代码。'
+        markdown: '暂不支持该证券：未找到可确认的东方财富个股股吧代码。'
       });
       return;
     }
@@ -240,19 +240,19 @@
     const cache = await readGubaCache();
     const cached = cache[code];
     if (cached && cached.expiresAt > Date.now() && cached.content) {
-      window.StockLLMOutputModal.show({
+      await window.miniapp.output.show({
         title: stockName + ' · 股吧看点',
         subtitle: code.toUpperCase() + ' · 缓存结果 · ' + new Date(cached.updatedAt).toLocaleString(),
-        content: cached.content
+        markdown: cached.content
       });
       state.loadingGuba.delete(code);
       renderWatchlist();
       return;
     }
-    window.StockLLMOutputModal.show({
+    await window.miniapp.output.show({
       title: stockName + ' · 股吧看点',
       subtitle: code.toUpperCase() + ' · 东方财富股吧',
-      content: '正在读取东方财富股吧并分析讨论动向…'
+      markdown: '正在读取东方财富股吧并分析讨论动向…'
     });
     try {
       const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
@@ -277,11 +277,11 @@
       )));
       if (!output || !String(output).trim()) throw new Error('LLM 没有返回股吧分析内容。');
       const content = String(output).trim();
-      window.StockLLMOutputModal.render(content);
+      await window.miniapp.output.show({ title: stockName + ' · 股吧看点', subtitle: code.toUpperCase() + ' · 东方财富股吧', markdown: content });
       cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + GUBA_CACHE_TTL };
       await writeGubaCache(cache);
     } catch (error) {
-      window.StockLLMOutputModal.render('分析失败：' + (error instanceof Error ? error.message : String(error)));
+      await window.miniapp.output.show({ title: stockName + ' · 股吧看点', subtitle: code.toUpperCase() + ' · 东方财富股吧', markdown: '分析失败：' + (error instanceof Error ? error.message : String(error)) });
     } finally {
       state.loadingGuba.delete(code);
       renderWatchlist();
@@ -518,7 +518,6 @@
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) queryStocks();
     });
     $('refresh-button').addEventListener('click', refreshWatchlist);
-    window.StockLLMOutputModal.init();
     try {
       const saved = await window.miniapp.storage.get(STORAGE_KEY);
       if (Array.isArray(saved)) {
