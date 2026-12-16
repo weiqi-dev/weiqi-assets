@@ -113,7 +113,6 @@
     if (state.summarizing || !state.items.length) return;
     state.summarizing = true;
     $('summarize').disabled = true;
-    $('summarize').textContent = 'AI处理中…';
     $('summary-content').textContent = '正在汇总当前已加载的新闻标题…';
     showSummary();
     try {
