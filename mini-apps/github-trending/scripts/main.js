@@ -114,7 +114,6 @@
     if (state.summarizing || !state.projects.length) return;
     state.summarizing = true;
     $('summarize').disabled = true;
-    $('summary-subtitle').textContent = labels[state.period] + ' · 当前榜单 ' + state.projects.length + ' 个项目';
     const period = labels[state.period];
     const projects = state.projects.slice(0, 25).map((project, index) => ({
       rank: index + 1,
