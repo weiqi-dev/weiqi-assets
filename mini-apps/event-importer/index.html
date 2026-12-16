@@ -1,17 +1,11 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f5f7fa"><title>赛事对阵表导入</title><link rel="stylesheet" href="styles/app.css"></head>
 <body><main class="app">
-<header><h1>赛事对阵表导入</h1><p>识别对阵名单和累计积分，核对无误后再导入云比赛。</p></header>
+<header><h1>赛事对阵表导入</h1><p>提交赛事材料，AI 自动识别后直接进入云比赛页面预览和确认导入。</p></header>
 <section class="panel">
-<div class="actions"><button id="choose-source" class="primary">输入或附加材料</button><button id="recognize" disabled>识别并整理</button><button id="clear">清空</button></div>
-<p id="source-summary" class="source-summary">尚未选择材料。点击“输入或附加材料”打开宿主通用输入框，可粘贴微信链接、表格文本，或选择 PDF、图片、CSV / TSV 文件。</p>
-<p id="status" class="status">材料由宿主 Chat 输入组件统一读取和处理；小程序只负责赛事识别、预览与草稿交接。</p>
-</section>
-<section id="preview" class="panel" hidden>
-<h2>识别结果预览</h2>
-<div class="fields"><label>赛事名称<input id="title"></label><label>分组<input id="group"></label><label>轮次<input id="round" type="number" min="1" step="1"></label></div>
-<div class="stats" id="stats"></div><div class="table-wrap"><table><thead><tr><th>台次</th><th>黑方</th><th>累计分</th><th>白方</th><th>累计分</th></tr></thead><tbody id="matches"></tbody></table></div>
-<div class="actions"><button id="recheck">重新识别</button><button id="open-event" class="primary">确认草稿并导入</button></div>
-<p class="foot">小程序只负责识别和预览。最终写入赛事库仍需在云比赛页面确认；积分为截至本轮累计大分，不是本轮胜负分。</p>
+<button id="choose-source" class="primary">输入或附加赛事材料</button>
+<p id="source-summary" class="source-summary">点击上方按钮打开宿主输入框，可粘贴微信公众号链接、表格文本，或附加 PDF、图片、CSV / TSV 文件。提交材料后将自动开始 AI 识别。</p>
+<p id="status" class="status" role="status" aria-live="polite">材料由宿主通用输入组件统一接收和处理；识别完成后直接交给云比赛页面预览。</p>
+<button id="clear" hidden>重新输入</button>
 </section>
 </main><script src="scripts/main.js"></script></body></html>
