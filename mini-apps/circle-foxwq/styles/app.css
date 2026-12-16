@@ -13,7 +13,7 @@ header p{margin:4px 0 0;color:#8793a2;font-size:12px}
 .search-panel,.result{min-width:0;padding:17px;border:1px solid #e6ebf1;border-radius:16px;background:#fff;box-shadow:0 4px 18px rgba(35,55,80,.035)}
 label{display:block;margin-bottom:8px;color:#536176;font-size:12px;font-weight:650}
 .search-row{display:flex;gap:9px;min-width:0}
-input{flex:1;min-width:0;height:43px;padding:0 12px;border:1px solid #dfe5ec;border-radius:10px;background:#fbfcfe;color:#26364b;font-size:14px;outline-color:#5273b5}
+input{flex:1;min-width:0;height:54px;min-height:54px;padding:12px 14px;border:1px solid #dfe5ec;border-radius:10px;background:#fbfcfe;color:#26364b;font-size:16px;line-height:1.4;outline-color:#5273b5;-webkit-appearance:none;appearance:none}
 button{flex:none;min-height:43px;padding:9px 16px;border:0;border-radius:10px;font-size:13px;font-weight:650}
 .primary{background:#294b80;color:#fff}
 .status{margin:10px 1px 0;color:#8793a2;font-size:11px;line-height:1.6}
