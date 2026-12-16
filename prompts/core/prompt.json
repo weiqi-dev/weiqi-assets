@@ -2,7 +2,7 @@
   "id": "prompt.core",
   "name": "核心提示词",
   "type": "prompt",
-  "version": 41,
+  "version": 42,
   "prompts": [
     {
       "id": "chat.conversation.system",
@@ -423,6 +423,16 @@
       "id": "tool.miniapp_delete_file",
       "name": "工具提示词包：miniapp_delete_file",
       "content": "{\"contractVersion\":1,\"model\":{\"description\":\"删除小程序工程中的一个非入口文件；只有用户明确要求删除文件或重构确实需要时才调用。\",\"parameters\":{\"id\":\"已由 miniapp_list 返回的准确小程序 ID。\",\"path\":\"要删除的工程相对路径；不能删除 index.html。\"}}}"
+    },
+    {
+      "id": "tool.miniapp_help.description",
+      "name": "小程序专题帮助工具说明",
+      "content": "按需读取小程序开发专题。只有当前需求确实涉及对应能力时才调用；不要为了了解接口而逐项读取。"
+    },
+    {
+      "id": "tool.miniapp_help.topic",
+      "name": "小程序专题帮助参数说明",
+      "content": "llm=AI调用；input=宿主附件与文本输入；network=公开网络请求；storage=本地持久化；navigation=宿主站内导航；output=统一输出弹层；ui=沙箱与响应式界面；existing=读取和增量修改已有小程序。"
     },
     {
       "id": "miniapp.dev.llm",
