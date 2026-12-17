@@ -13,7 +13,7 @@
   const STORAGE_KEY = 'stock-watchlist-v1';
   const QUOTE_URL = 'https://qt.gtimg.cn/q=';
   const MAX_QUERY_STOCKS = 20;
-  const GUBA_CACHE_KEY = 'stock-guba-analysis-cache-v2';
+  const GUBA_CACHE_KEY = 'stock-guba-analysis-cache-v3';
   const GUBA_CACHE_TTL = 30 * 60 * 1000;
 
   function normalizeCode(raw) {
@@ -267,6 +267,84 @@
     catch { /* 缓存写入失败不影响本次分析结果展示。 */ }
   }
 
+  function gubaApiUrl(forumCode) {
+    const params = new URLSearchParams({
+      code: forumCode,
+      type: '0',
+      index: '1',
+      pageSize: '30',
+      deviceid: '100',
+      version: '200',
+      product: 'Guba',
+      plat: 'Web'
+    });
+    return 'https://gbapi.eastmoney.com/webarticlelist/api/Article/Articlelist?' + params.toString();
+  }
+
+  function parseGubaPosts(raw, expectedCode) {
+    const source = String(raw || '').trim();
+    if (!source || /^</.test(source) || /身份核实|访问验证|验证码|安全验证|访问过于频繁/i.test(source)) {
+      throw new Error('东方财富股吧接口返回了验证页或非 JSON 内容，暂时无法获取帖子。');
+    }
+
+    let payload;
+    try {
+      payload = JSON.parse(source);
+    } catch {
+      throw new Error('东方财富股吧接口返回格式异常，不是有效 JSON。');
+    }
+    const posts = payload && Array.isArray(payload.re) ? payload.re
+      : payload && payload.data && Array.isArray(payload.data.re) ? payload.data.re
+      : null;
+    if (!posts) {
+      const message = payload && (payload.message || payload.msg || payload.ErrorMessage);
+      throw new Error('东方财富股吧接口未返回帖子列表' + (message ? '：' + message : '。'));
+    }
+    if (!posts.length) {
+      throw new Error('东方财富股吧接口当前没有返回帖子，不能据此判断市场情绪。');
+    }
+
+    const unique = new Map();
+    for (const item of posts) {
+      if (!item || typeof item !== 'object') continue;
+      const itemCode = String(
+        item.stock_code || item.stockCode || item.guba_code || item.gubaCode || item.code || ''
+      ).replace(/^(sh|sz)/i, '');
+      if (itemCode && itemCode !== expectedCode) {
+        throw new Error('接口返回了其他股票的帖子，已停止分析以避免串股。');
+      }
+      const title = String(item.post_title || item.title || '').trim();
+      if (!title) continue;
+      const id = String(item.post_id || item.postId || item.article_id || item.articleId || '');
+      const publishedAt = String(item.post_publish_time || item.publish_time || item.time || '').trim();
+      const body = String(item.post_content || item.post_content_text || item.content || '').trim();
+      const key = id || (title + '|' + publishedAt);
+      if (unique.has(key)) continue;
+      unique.set(key, {
+        title: title.slice(0, 240),
+        content: body.slice(0, 1600),
+        publishedAt,
+        author: String(item.user_nickname || item.userName || item.nickname || '').slice(0, 80),
+        views: Number(item.post_click_count || item.click_count || 0) || 0,
+        comments: Number(item.post_comment_count || item.comment_count || 0) || 0,
+        url: String(item.post_url || item.url || '').slice(0, 500)
+      });
+    }
+    const result = [...unique.values()];
+    if (!result.length) {
+      throw new Error('接口虽返回数据，但没有可用的帖子标题，不能形成舆情结论。');
+    }
+    return result.slice(0, 30);
+  }
+
+  async function fetchGubaPosts(forumCode) {
+    const response = await window.miniapp.network.fetch(gubaApiUrl(forumCode));
+    if (!response || !response.ok) {
+      throw new Error('东方财富股吧接口请求失败' + (response && response.status ? '：HTTP ' + response.status : '。'));
+    }
+    return parseGubaPosts(response.text, forumCode);
+  }
+
   async function analyzeGuba(code, options = {}) {
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
@@ -299,23 +377,26 @@
         return;
       }
 
-      const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
+      const posts = await fetchGubaPosts(forumCode);
+      const timeValues = posts.map(post => post.publishedAt).filter(Boolean);
+      const timeScope = timeValues.length
+        ? '帖子发布时间范围：' + timeValues.slice().sort()[0] + ' 至 ' + timeValues.slice().sort().at(-1)
+        : '接口未提供可识别的帖子发布时间';
       const result = await window.miniapp.llm.execute({
         prompt: [
-          '你是一名客观、审慎的证券舆情研究员。请实际访问并分析东方财富网对应股票的股吧，不要只根据股票名称或行情常识推测。',
+          '你是一名客观、审慎的证券舆情研究员。你只能分析 input.posts 中提供的东方财富股吧真实帖子，不得访问网页、调用 web_fetch 或引用其他来源。',
           '目标证券：' + stockName + '（' + code.toUpperCase() + '），东方财富股吧代码：' + forumCode + '。',
-          '目标页面：' + forumUrl,
-          '必须先使用 web_fetch 读取目标股吧页面；若返回内容被截断，使用 web_cache_read 获取完整内容。根据页面中的真实帖子标题、正文片段、发布时间、互动情况分析；必要时跟进有代表性的帖子链接。只分析页面实际提供的内容。',
-          '优先观察最近发布的帖子（尽可能覆盖最近24小时；若页面没有时间信息或数据不足，明确说明实际覆盖范围），只提炼重复出现、具有代表性的观点，不逐条复述帖子。',
-          '区分事实、用户观点和未经证实的传闻；过滤刷屏、情绪化表达和重复内容。不得把少数极端言论说成整体共识，不得编造帖子、数量、时间或情绪比例。',
-          '如果页面访问失败、被拦截、内容为空或无法确认对应股票，明确报告失败原因，不要用其他来源或常识冒充股吧观点。',
-          '输出必须简洁，中文总长度严格控制在800字以内，建议300-500字；不要表格，不要长篇背景介绍，不要逐帖罗列，不要重复结论。',
-          '只输出普通文本，不得使用任何 Markdown 格式。不要使用井号标题、星号加粗、项目符号、编号列表、引用符号、代码块或 Markdown 表格。',
-          '按以下四个自然段组织内容，每段开头使用普通文字标签，不添加 Markdown 符号：整体情绪：说明热度、样本范围和总体倾向。多空分歧：概括各自最核心的一两条理由。关键关注：指出值得留意的催化、争议或风险。简要结论：用一句话概括舆情及其局限。股吧言论不代表事实，也不构成投资建议。'
+          '本批数据共 ' + posts.length + ' 条去重帖子。' + timeScope + '。接口每次最多取最近30条，不能将这批样本夸大为全部帖子或完整的最近24小时舆情。',
+          '帖子字段包括标题、可能存在的正文、发布时间、作者、阅读数和评论数。正文缺失时只能依据标题与互动数据谨慎归纳，不得自行补写帖子内容。',
+          '区分事实、用户观点和未经证实的传闻；过滤重复、刷屏和极端情绪表达。不得把少数言论说成整体共识，不得编造帖子数量、时间、情绪比例或因果关系。',
+          '如果样本有限，明确说明样本限制；不能把阅读数或评论数直接等同于看多/看空。',
+          '输出中文，控制在800字以内，建议300-500字。只输出普通文本，不得使用任何 Markdown 格式，不要表格、井号标题、星号加粗、项目符号、编号列表、引用符号或代码块。',
+          '按四个自然段组织，每段开头使用普通文字标签：整体情绪：说明样本量、时间范围和总体倾向。多空分歧：概括各自核心理由。关键关注：指出值得留意的催化、争议或风险。简要结论：一句话概括舆情及局限。股吧言论不代表事实，也不构成投资建议。'
         ].join('\n'),
         input: {
           stock: { name: stockName, code: code.toUpperCase() },
-          forumUrl
+          sampleCount: posts.length,
+          posts
         }
       });
       const output = result && (result.text || (result.data && (
@@ -331,7 +412,7 @@
       await writeGubaCache(cache);
       showGubaDialog({
         title: stockName + ' · 股吧看点',
-        subtitle: code.toUpperCase() + (forceRefresh ? ' · 已重新分析' : ' · 东方财富股吧'),
+        subtitle: code.toUpperCase() + (forceRefresh ? ' · 已重新分析' : ' · 东方财富股吧 · ' + posts.length + '条帖子'),
         content,
         refreshable: true,
         onRefresh: () => analyzeGuba(code, { forceRefresh: true })
@@ -349,7 +430,6 @@
       renderWatchlist();
     }
   }
-
   function renderMarginPanel(code) {
     const balance = el('div', 'balance-panel');
     const margin = state.margins.get(code);
