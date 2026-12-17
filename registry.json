@@ -157,6 +157,14 @@
       "summary": "结合城市实时天气与温度生成500字以内的简洁家常食谱，支持用自然语言指定想吃的食材、菜品类型、荤素、口味及忌口，并优先按偏好推荐，支持收藏。",
       "path": "mini-apps/weather-recipe/miniapp.json",
       "category": "生活"
+    },
+    {
+      "id": "voice-recorder",
+      "type": "miniapp",
+      "name": "录音",
+      "summary": "通过宿主麦克风权限录制音频，保存本地录音历史，并支持播放和删除。",
+      "path": "mini-apps/voice-recorder/miniapp.json",
+      "category": "工具"
     }
   ]
 }
