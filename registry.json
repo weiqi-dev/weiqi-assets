@@ -162,7 +162,7 @@
       "id": "voice-recorder",
       "type": "miniapp",
       "name": "录音",
-      "summary": "通过宿主麦克风权限录制音频，保存本地录音历史，并支持播放和删除。",
+      "summary": "开始录音需宿主确认麦克风权限；录音保存在本机历史中，可通过宿主播放器回放或删除。",
       "path": "mini-apps/voice-recorder/miniapp.json",
       "category": "工具"
     }
