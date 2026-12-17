@@ -74,7 +74,7 @@
       "id": "english-vocab-trainer",
       "type": "miniapp",
       "name": "中考英语单词通",
-      "summary": "覆盖义务教育英语课程标准1600词汇（1095个初中核心词、505个小学基础词），保留精选例句与补充词，支持多种选择题练习及答题存档。",
+      "summary": "覆盖义务教育英语课程标准1600词汇，支持多种选择题练习、自动答题存档，以及基于真实学习记录的 AI 学习总结与练习建议。",
       "path": "mini-apps/english-vocab-trainer/miniapp.json",
       "category": "教育"
     },
