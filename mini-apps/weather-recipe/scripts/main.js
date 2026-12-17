@@ -3,7 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const CONFIG_KEY = 'weather-recipe-config-v1';
-  const CACHE_KEY = 'weather-recipe-cache-v2';
+  const CACHE_KEY = 'weather-recipe-cache-v3';
   const FAVORITES_KEY = 'weather-recipe-favorites-v1';
   const CACHE_TTL = 30 * 60 * 1000;
 
@@ -225,33 +225,28 @@
 
   async function requestRecipe(weather, constraints) {
     const prompt = [
-      '你是一位擅长家常菜和应季饮食的专业厨师。请结合天气、温度和用户饮食偏好，设计一道真正可以照着完成的家常菜。',
-      '必须遵守随机食材与做法约束，但可以合理补充常见辅料和调味料；若饮食偏好冲突，以用户偏好为先。',
-      '主食材候选：' + constraints.proteins.join('、'),
-      '蔬菜候选：' + constraints.vegetables.join('、'),
-      '做法候选：' + constraints.methods.join('、'),
-      '口味候选：' + constraints.flavors.join('、'),
-      '口感要求：' + constraints.texture,
-      '点缀要求：' + constraints.accent,
-      '内容要求：',
-      '1. 不要为了简短而省略关键内容，给出完整、可操作的食谱，全文建议 500 至 800 个中文字符。',
-      '2. 食材列出具体用量，按 2 人份估算；调味料单独列出用量。用量要合理，不要只写食材名称。',
-      '3. 写清楚烹饪前的处理和准备工作，例如清洗、切配、腌制及需要提前浸泡的食材。',
-      '4. 烹饪步骤写 4 至 6 步，每步单独一行，说明先后顺序、火候、时间和关键判断标准；不要把全部步骤压缩成一句话。',
-      '5. 补充 1 至 3 条实用小贴士，例如替代食材、避免翻车的要点或搭配建议。',
-      '6. 推荐理由要结合当前城市天气和温度，解释这道菜为何适合当下，不要泛泛而谈。',
-      '7. 不要编造营养数据，不要给医疗建议；涉及生肉、海鲜、蛋类时，确保提示充分加热。',
-      '严格按以下纯文本结构输出，不要输出 JSON 或 Markdown 代码块：',
-      '第一行：菜名',
-      '推荐理由：具体说明天气与菜品的联系',
-      '食材用量：逐项列出食材和用量',
-      '调味料：逐项列出调味料和用量',
-      '准备工作：说明清洗、切配、腌制等准备',
-      '烹饪步骤：',
-      '步骤1：具体操作、火候和时间',
-      '步骤2：具体操作、火候和时间',
-      '继续列出步骤，直到完成',
-      '烹饪小贴士：列出实用提示'
+      '你是一位擅长家常菜的厨师。结合城市天气、温度和用户饮食偏好，推荐一道简单好做的家常菜。',
+      '请遵守以下随机食材、做法和口味约束；可补充少量常见辅料，饮食偏好优先。',
+      '主食材：' + constraints.proteins.join('、'),
+      '蔬菜：' + constraints.vegetables.join('、'),
+      '做法：' + constraints.methods.join('、'),
+      '口味：' + constraints.flavors.join('、'),
+      '口感：' + constraints.texture,
+      '点缀：' + constraints.accent,
+      '输出要求：全文严格控制在500字以内，尽可能简洁、点到为止，不写长篇说明。',
+      '给出菜名、简短推荐理由、主要食材及大致用量、关键调味料用量、简要做法（3至4步）和一句小贴士。',
+      '步骤要清楚说明关键操作与必要火候，不必写繁琐准备过程，不要展开常识解释。',
+      '推荐理由结合天气简单说明即可；不编造营养数据，不提供医疗或投资类建议。',
+      '只输出纯文本，按以下结构组织，不要输出 JSON 或 Markdown 代码块：',
+      '菜名',
+      '推荐理由：',
+      '食材与用量：',
+      '调味料：',
+      '做法：',
+      '1. …',
+      '2. …',
+      '3. …',
+      '小贴士：'
     ].join('\n');
 
     const result = await window.miniapp.llm.execute({
@@ -265,8 +260,13 @@
         randomConstraints: constraints
       }
     });
-    const text = clean(responseText(result));
+    let text = clean(responseText(result));
     if (!text) throw new Error('AI 没有返回食谱内容');
+    if (text.length > 500) {
+      const excerpt = text.slice(0, 500);
+      const boundary = Math.max(excerpt.lastIndexOf('\n'), excerpt.lastIndexOf('。'), excerpt.lastIndexOf('！'), excerpt.lastIndexOf('？'));
+      text = excerpt.slice(0, boundary > 300 ? boundary + 1 : 500).trimEnd();
+    }
     return text;
   }
 
