@@ -3,7 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const CONFIG_KEY = 'weather-recipe-config-v1';
-  const CACHE_KEY = 'weather-recipe-cache-v3';
+  const CACHE_KEY = 'weather-recipe-cache-v4';
   const FAVORITES_KEY = 'weather-recipe-favorites-v1';
   const CACHE_TTL = 30 * 60 * 1000;
 
@@ -132,7 +132,7 @@
       const saved = await window.miniapp.storage.get(CONFIG_KEY);
       if (saved && typeof saved === 'object') {
         state.config.city = clean(saved.city).slice(0, 40) || '北京';
-        state.config.diet = clean(saved.diet).slice(0, 80);
+        state.config.diet = clean(saved.diet).slice(0, 300);
       }
     } catch (error) {}
     $('city').value = state.config.city;
@@ -141,7 +141,7 @@
 
   async function saveConfig() {
     state.config.city = clean($('city').value).slice(0, 40) || '北京';
-    state.config.diet = clean($('diet').value).slice(0, 80);
+    state.config.diet = clean($('diet').value).slice(0, 300);
     try {
       await window.miniapp.storage.set(CONFIG_KEY, state.config);
     } catch (error) {}
@@ -170,7 +170,7 @@
 
   async function saveCache(text) {
     try {
-      await window.miniapp.storage.set(CACHE_KEY, { savedAt: Date.now(), text: clean(text) });
+      await window.miniapp.storage.set(CACHE_KEY, { savedAt: Date.now(), text: clean(text), dietPreference: state.config.diet });
     } catch (error) {}
   }
 
@@ -178,6 +178,7 @@
     try {
       const cached = await window.miniapp.storage.get(CACHE_KEY);
       if (!cached || !clean(cached.text)) return null;
+      if (clean(cached.dietPreference) !== state.config.diet) return null;
       const savedAt = Number(cached.savedAt);
       const age = Date.now() - savedAt;
       if (!savedAt || age > CACHE_TTL || age < 0) return null;
@@ -226,13 +227,16 @@
   async function requestRecipe(weather, constraints) {
     const prompt = [
       '你是一位擅长家常菜的厨师。结合城市天气、温度和用户饮食偏好，推荐一道简单好做的家常菜。',
-      '请遵守以下随机食材、做法和口味约束；可补充少量常见辅料，饮食偏好优先。',
-      '主食材：' + constraints.proteins.join('、'),
-      '蔬菜：' + constraints.vegetables.join('、'),
-      '做法：' + constraints.methods.join('、'),
-      '口味：' + constraints.flavors.join('、'),
-      '口感：' + constraints.texture,
-      '点缀：' + constraints.accent,
+      '用户饮食偏好是自然语言要求，可能指定想吃的食材、菜系、菜品类型、荤素、烹饪方式、口味、忌口或其他要求。请先理解其真实意图。',
+      '用户偏好具有最高优先级：明确指定想吃什么时，优先围绕指定内容推荐，不要被随机食材列表带偏；明确忌口或排除的食材必须避开。',
+      '不要把饮食偏好局限为酸甜苦辣等口味标签，也不要擅自把用户的具体食材或菜品要求改写成宽泛口味。',
+      '只有在不违反用户偏好、指定食材和忌口的前提下，才参考以下随机建议增加变化；发生冲突时忽略随机建议。',
+      '随机主食材建议：' + constraints.proteins.join('、'),
+      '随机蔬菜建议：' + constraints.vegetables.join('、'),
+      '随机做法建议：' + constraints.methods.join('、'),
+      '随机口味建议：' + constraints.flavors.join('、'),
+      '随机口感建议：' + constraints.texture,
+      '随机点缀建议：' + constraints.accent,
       '输出要求：全文严格控制在500字以内，尽可能简洁、点到为止，不写长篇说明。',
       '给出菜名、简短推荐理由、主要食材及大致用量、关键调味料用量、简要做法（3至4步）和一句小贴士。',
       '步骤要清楚说明关键操作与必要火候，不必写繁琐准备过程，不要展开常识解释。',
