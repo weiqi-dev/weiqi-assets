@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --panel: #fff;
+  --ink: #263445;
+  --muted: #8995a4;
+  --line: #e8edf2;
+  --primary: #416fb5;
+  --danger: #d65b5b;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; min-width: 0; min-height: 100%; margin: 0; }
+body {
+  min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { min-height: 42px; padding: 10px 16px; border: 0; border-radius: 12px; font: inherit; font-size: 14px; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+.app { width: 100%; max-width: 620px; min-width: 0; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+header { display: flex; align-items: center; gap: 12px; margin: 4px 0 22px; }
+.brand-mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #e8eef8; color: var(--primary); font-size: 22px; font-weight: 700; }
+h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+.brand-copy p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.recorder, .history { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: 0 4px 18px #2337500b; }
+.recorder { text-align: center; }
+.status { min-height: 20px; color: var(--muted); font-size: 13px; }
+.status.error { color: var(--danger); }
+.duration { margin: 14px 0 20px; font-size: clamp(38px, 12vw, 52px); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.record-button { display: inline-flex; align-items: center; gap: 9px; min-width: 148px; justify-content: center; background: var(--danger); color: #fff; font-weight: 600; }
+.record-button span { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+.record-button.recording span { border-radius: 3px; animation: pulse 1.2s infinite; }
+.secondary { background: #eaf0f8; color: var(--primary); }
+.text-button { background: transparent; color: var(--muted); }
+.hint, .player-hint { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.history { margin-top: 16px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+h2 { margin: 0; font-size: 16px; }
+.section-head span { color: var(--muted); font-size: 12px; }
+.records { display: flex; flex-direction: column; gap: 9px; }
+.record-item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.record-main { flex: 1; min-width: 0; }
+.record-name { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.record-meta { margin-top: 5px; color: var(--muted); font-size: 11px; }
+.record-actions { display: flex; flex: none; gap: 4px; }
+.record-actions button { min-height: 34px; padding: 7px 10px; border-radius: 9px; font-size: 12px; }
+.play { background: #eaf0f8; color: var(--primary); }
+.delete { background: #fff1f1; color: var(--danger); }
+.empty { padding: 20px 8px; color: var(--muted); text-align: center; font-size: 13px; }
+.player-hint { text-align: center; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (min-width: 600px) { .app { padding-left: 22px; padding-right: 22px; } .recorder, .history { padding: 22px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; } }
