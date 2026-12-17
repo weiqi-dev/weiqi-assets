@@ -121,6 +121,18 @@
           setStatus(error && error.message ? error.message : '打开播放器失败', true);
         }
       });
+      const download = document.createElement('button');
+      download.className = 'download';
+      download.type = 'button';
+      download.textContent = '下载';
+      download.addEventListener('click', async () => {
+        try {
+          await window.miniapp.audio.download(record.id);
+          setStatus('已开始下载，请查看设备的下载列表');
+        } catch (error) {
+          setStatus(error && error.message ? error.message : '下载失败', true);
+        }
+      });
       const rename = document.createElement('button');
       rename.className = 'rename';
       rename.type = 'button';
@@ -169,7 +181,7 @@
           setStatus(error && error.message ? error.message : '删除失败', true);
         }
       });
-      actions.append(play, rename, remove);
+      actions.append(play, download, rename, remove);
       item.append(main, actions);
       root.append(item);
     });
