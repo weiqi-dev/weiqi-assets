@@ -198,18 +198,11 @@
   }
 
   function createGubaButton(code) {
-    const actions = el('div', 'guba-actions');
     const button = el('button', 'secondary', '股吧看点');
     button.type = 'button';
     button.disabled = state.loadingGuba.has(code);
     button.addEventListener('click', () => analyzeGuba(code));
-    const refresh = el('button', 'quiet', '刷新分析');
-    refresh.type = 'button';
-    refresh.disabled = state.loadingGuba.has(code);
-    refresh.title = '跳过缓存，重新获取股吧内容并进行 AI 分析';
-    refresh.addEventListener('click', () => analyzeGuba(code, { forceRefresh: true }));
-    actions.append(button, refresh);
-    return actions;
+    return button;
   }
 
   async function readGubaCache() {
@@ -230,8 +223,8 @@
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
     const stockName = quote ? quote.name : code.toUpperCase();
-    const forumCode = /^(sh|sz)\d{6}$/.test(code) ? code.slice(2)
-      : /^hk\d{5}$/.test(code) ? code.slice(2) : '';
+    const forumCode = /^(sh|sz)\\d{6}$/.test(code) ? code.slice(2)
+      : /^hk\\d{5}$/.test(code) ? code.slice(2) : '';
     if (!forumCode) {
       await window.miniapp.output.show({
         title: stockName + ' · 股吧看点',
@@ -243,52 +236,66 @@
 
     state.loadingGuba.add(code);
     renderWatchlist();
+    let forceRefresh = options.forceRefresh === true;
     try {
-      const cache = await readGubaCache();
-      const cached = cache[code];
-      if (!options.forceRefresh && cached && cached.expiresAt > Date.now() && cached.content) {
-        await window.miniapp.output.show({
-          title: stockName + ' · 股吧看点',
-          subtitle: code.toUpperCase() + ' · 缓存结果 · ' + new Date(cached.updatedAt).toLocaleString(),
-          markdown: cached.content
+      while (true) {
+        const cache = await readGubaCache();
+        const cached = cache[code];
+        if (!forceRefresh && cached && cached.expiresAt > Date.now() && cached.content) {
+          const action = await window.miniapp.output.show({
+            title: stockName + ' · 股吧看点',
+            subtitle: code.toUpperCase() + ' · 缓存结果 · ' + new Date(cached.updatedAt).toLocaleString(),
+            markdown: cached.content,
+            refreshable: true
+          });
+          if (action === 'refresh') {
+            forceRefresh = true;
+            continue;
+          }
+          return;
+        }
+
+        const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
+        const result = await window.miniapp.llm.execute({
+          prompt: [
+            '你是一名客观、审慎的证券舆情研究员。请实际访问并分析东方财富网对应股票的股吧，不要只根据股票名称或行情常识推测。',
+            '目标证券：' + stockName + '（' + code.toUpperCase() + '），东方财富股吧代码：' + forumCode + '。',
+            '目标页面：' + forumUrl,
+            '必须先使用 web_fetch 读取目标股吧页面；若返回内容被截断，使用 web_cache_read 获取完整内容。根据页面中的真实帖子标题、正文片段、发布时间、互动情况分析；必要时跟进有代表性的帖子链接。只分析页面实际提供的内容。',
+            '优先观察最近发布的帖子（尽可能覆盖最近24小时；若页面没有时间信息或数据不足，明确说明实际覆盖范围），只提炼重复出现、具有代表性的观点，不逐条复述帖子。',
+            '区分事实、用户观点和未经证实的传闻；过滤刷屏、情绪化表达和重复内容。不得把少数极端言论说成整体共识，不得编造帖子、数量、时间或情绪比例。',
+            '如果页面访问失败、被拦截、内容为空或无法确认对应股票，明确报告失败原因，不要用其他来源或常识冒充股吧观点。',
+            '输出必须简洁，中文总长度严格控制在800字以内，建议300-500字；不要表格，不要长篇背景介绍，不要逐帖罗列，不要重复结论。',
+            '只按以下四个小标题输出：**整体情绪**（热度、样本范围和总体倾向）；**多空分歧**（各自最核心的一两条理由）；**关键关注**（最值得留意的催化、争议或风险）；**简要结论**（一句话概括舆情及其局限）。股吧言论不代表事实，也不构成投资建议。'
+          ].join('\\n'),
+          input: {
+            stock: { name: stockName, code: code.toUpperCase() },
+            forumUrl
+          }
         });
+        const output = result && (result.text || (result.data && (
+          typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)
+        )));
+        if (!output || !String(output).trim()) throw new Error('LLM 没有返回股吧分析内容。');
+        const rawContent = String(output).trim();
+        const characters = Array.from(rawContent);
+        const content = characters.length > 800
+          ? characters.slice(0, 780).join('').replace(/\\s+$/, '') + '\\n\\n（内容已按800字上限截断）'
+          : rawContent;
+        cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + GUBA_CACHE_TTL };
+        await writeGubaCache(cache);
+        const action = await window.miniapp.output.show({
+          title: stockName + ' · 股吧看点',
+          subtitle: code.toUpperCase() + (forceRefresh ? ' · 已重新分析' : ' · 东方财富股吧'),
+          markdown: content,
+          refreshable: true
+        });
+        if (action === 'refresh') {
+          forceRefresh = true;
+          continue;
+        }
         return;
       }
-
-      const forumUrl = 'https://guba.eastmoney.com/list,' + forumCode + '.html';
-      const result = await window.miniapp.llm.execute({
-        prompt: [
-          '你是一名客观、审慎的证券舆情研究员。请实际访问并分析东方财富网对应股票的股吧，不要只根据股票名称或行情常识推测。',
-          '目标证券：' + stockName + '（' + code.toUpperCase() + '），东方财富股吧代码：' + forumCode + '。',
-          '目标页面：' + forumUrl,
-          '必须先使用 web_fetch 读取目标股吧页面；若返回内容被截断，使用 web_cache_read 获取完整内容。根据页面中的真实帖子标题、正文片段、发布时间、互动情况分析；必要时跟进有代表性的帖子链接。只分析页面实际提供的内容。',
-          '优先观察最近发布的帖子（尽可能覆盖最近24小时；若页面没有时间信息或数据不足，明确说明实际覆盖范围），只提炼重复出现、具有代表性的观点，不逐条复述帖子。',
-          '区分事实、用户观点和未经证实的传闻；过滤刷屏、情绪化表达和重复内容。不得把少数极端言论说成整体共识，不得编造帖子、数量、时间或情绪比例。',
-          '如果页面访问失败、被拦截、内容为空或无法确认对应股票，明确报告失败原因，不要用其他来源或常识冒充股吧观点。',
-          '输出必须简洁，中文总长度严格控制在800字以内，建议300-500字；不要表格，不要长篇背景介绍，不要逐帖罗列，不要重复结论。',
-          '只按以下四个小标题输出：**整体情绪**（热度、样本范围和总体倾向）；**多空分歧**（各自最核心的一两条理由）；**关键关注**（最值得留意的催化、争议或风险）；**简要结论**（一句话概括舆情及其局限）。股吧言论不代表事实，也不构成投资建议。'
-        ].join('\n'),
-        input: {
-          stock: { name: stockName, code: code.toUpperCase() },
-          forumUrl
-        }
-      });
-      const output = result && (result.text || (result.data && (
-        typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2)
-      )));
-      if (!output || !String(output).trim()) throw new Error('LLM 没有返回股吧分析内容。');
-      const rawContent = String(output).trim();
-      const characters = Array.from(rawContent);
-      const content = characters.length > 800
-        ? characters.slice(0, 780).join('').replace(/\s+$/, '') + '\n\n（内容已按800字上限截断）'
-        : rawContent;
-      cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + GUBA_CACHE_TTL };
-      await writeGubaCache(cache);
-      await window.miniapp.output.show({
-        title: stockName + ' · 股吧看点',
-        subtitle: code.toUpperCase() + (options.forceRefresh ? ' · 已重新分析' : ' · 东方财富股吧'),
-        markdown: content
-      });
     } catch (error) {
       await window.miniapp.output.show({
         title: stockName + ' · 股吧看点',
