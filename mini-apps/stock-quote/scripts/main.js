@@ -198,11 +198,18 @@
   }
 
   function createGubaButton(code) {
+    const actions = el('div', 'guba-actions');
     const button = el('button', 'secondary', '股吧看点');
     button.type = 'button';
     button.disabled = state.loadingGuba.has(code);
     button.addEventListener('click', () => analyzeGuba(code));
-    return button;
+    const refresh = el('button', 'quiet', '刷新分析');
+    refresh.type = 'button';
+    refresh.disabled = state.loadingGuba.has(code);
+    refresh.title = '跳过缓存，重新获取股吧内容并进行 AI 分析';
+    refresh.addEventListener('click', () => analyzeGuba(code, { forceRefresh: true }));
+    actions.append(button, refresh);
+    return actions;
   }
 
   async function readGubaCache() {
@@ -219,7 +226,7 @@
     catch { /* 缓存写入失败不影响本次分析结果展示。 */ }
   }
 
-  async function analyzeGuba(code) {
+  async function analyzeGuba(code, options = {}) {
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
     const stockName = quote ? quote.name : code.toUpperCase();
@@ -239,7 +246,7 @@
     try {
       const cache = await readGubaCache();
       const cached = cache[code];
-      if (cached && cached.expiresAt > Date.now() && cached.content) {
+      if (!options.forceRefresh && cached && cached.expiresAt > Date.now() && cached.content) {
         await window.miniapp.output.show({
           title: stockName + ' · 股吧看点',
           subtitle: code.toUpperCase() + ' · 缓存结果 · ' + new Date(cached.updatedAt).toLocaleString(),
@@ -279,7 +286,7 @@
       await writeGubaCache(cache);
       await window.miniapp.output.show({
         title: stockName + ' · 股吧看点',
-        subtitle: code.toUpperCase() + ' · 东方财富股吧',
+        subtitle: code.toUpperCase() + (options.forceRefresh ? ' · 已重新分析' : ' · 东方财富股吧'),
         markdown: content
       });
     } catch (error) {
