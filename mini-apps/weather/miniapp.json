@@ -3,7 +3,7 @@
   "name": "天气",
   "description": "查询城市实时天气和未来三天预报，自主管理常用城市。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
   "category": "生活",
   "files": [
