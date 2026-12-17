@@ -90,3 +90,62 @@
   display: block;
   max-width: 100%;
 }
+
+
+/* Recent learning history cards: compact timestamp at the top-right and clear answer marks. */
+.history-item .history-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 5px;
+}
+.history-item .history-time {
+  margin: 0;
+  color: #858697;
+  font-size: 11px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.history-item .history-title {
+  display: block;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.history-item .history-result {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.history-result-mark {
+  display: inline-flex;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+}
+.history-result.is-correct { color: #20734f; }
+.history-result.is-correct .history-result-mark {
+  background: #e2f6eb;
+  color: #16834f;
+}
+.history-result.is-wrong { color: #a33e3e; }
+.history-result.is-wrong .history-result-mark {
+  background: #ffebea;
+  color: #c33f3f;
+}
+.history-result-action {
+  margin-left: auto;
+  color: #858697;
+  font-weight: 500;
+}
+.history-result-neutral {
+  color: #77788a;
+  font-weight: 500;
+}
