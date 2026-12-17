@@ -43,7 +43,6 @@ h2{margin:0;font-size:17px}
 .negative{color:#15966c;font-size:13px;font-weight:700}
 .change{margin:9px 0 0;color:#858d9b;font-size:12px}
 .card-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #f0f2f6}
-.guba-actions{display:flex;gap:8px;min-width:0}
 .card-actions button{min-height:34px;padding:6px 10px;font-size:12px}
 .balance-panel{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;padding:11px;border-radius:11px;background:#f7f8fb}
 .balance-item{min-width:0}
