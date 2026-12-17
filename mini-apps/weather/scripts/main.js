@@ -13,19 +13,12 @@
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
   }
-  function localizedDescription(record, fallback = '天气情况') {
-    if (!record || typeof record !== 'object') return fallback;
-    const candidates = [
-      record.lang_xx,
-      record.lang_zh_cn,
-      record.lang_zh,
-      record.weatherDesc
-    ];
-    for (const entries of candidates) {
-      const value = Array.isArray(entries) && entries[0] && entries[0].value;
-      if (typeof value === 'string' && value.trim()) return value.trim();
+  function localizedDescription(record) {
+    const value = record?.lang_xx?.[0]?.value;
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new Error('天气接口未返回中文天气描述。');
     }
-    return fallback;
+    return value.trim();
   }
   async function getWeather(city) {
     const url = 'https://wttr.in/' + encodeURIComponent(city) + '?format=j1&lang=zh-cn';
@@ -49,7 +42,7 @@
         date: day.date,
         max: day.maxtempC,
         min: day.mintempC,
-        description: localizedDescription(day.hourly?.[4], '—'),
+        description: localizedDescription(day.hourly?.[4]),
         rain: day.hourly?.[4]?.chanceofrain || '0'
       }))
     };
