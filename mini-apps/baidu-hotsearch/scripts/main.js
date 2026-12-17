@@ -75,7 +75,7 @@
     try {
       const keywords = state.words.slice(0, 30).map((word, index) => (index + 1) + '. ' + word);
       const result = await window.miniapp.llm.execute({
-        prompt: '你是一名客观的热点观察编辑。请根据输入的百度实时热搜关键词，分析当前公众关注的主要主题和话题聚类，指出值得关注的现象及可能的关联。请用中文输出：最多4个简短要点，总字数不超过220字。必须区分“榜单显示的热度”与“你对主题的归纳”，不能仅凭关键词推断事件细节、原因或真实性；不确定处明确说明。不要预测走势，不作投资建议，不逐条复述关键词。直接输出分析，不写开场白和结尾。',
+        prompt: '你是一名客观的热点观察编辑。请根据输入的百度实时热搜关键词，分析当前公众关注的主要主题和话题聚类，指出值得关注的现象及可能的关联。请用中文输出：最多4个简短要点，总字数不超过500字；尽可能简要，优先提炼最重要的主题、现象和关联，避免铺陈、重复和逐条解释。必须区分“榜单显示的热度”与“你对主题的归纳”，不能仅凭关键词推断事件细节、原因或真实性；不确定处明确说明。不要预测走势，不作投资建议，不逐条复述关键词。直接输出分析，不写开场白和结尾。',
         input: { trendingKeywords: keywords }
       });
       const output = result && (result.text || (result.data && JSON.stringify(result.data)));
@@ -84,7 +84,7 @@
       await window.miniapp.output.show({
         title: '热门关键词分析',
         subtitle: '根据当前百度热搜榜关键词归纳',
-        markdown: compact.length > 260 ? compact.slice(0, 260).trimEnd() + '…' : compact
+        markdown: compact
       });
     } catch (error) {
       status('AI 分析失败，请稍后重试。', true);
