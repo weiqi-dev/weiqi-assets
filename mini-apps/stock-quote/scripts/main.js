@@ -271,8 +271,8 @@
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
     const stockName = quote ? quote.name : code.toUpperCase();
-    const forumCode = /^(sh|sz)\\d{6}$/.test(code) ? code.slice(2)
-      : /^hk\\d{5}$/.test(code) ? code.slice(2) : '';
+    const forumCode = /^(sh|sz)\d{6}$/.test(code) ? code.slice(2)
+      : /^hk\d{5}$/.test(code) ? code.slice(2) : '';
     if (!forumCode) {
       showGubaDialog({
         title: stockName + ' · 股吧看点',
@@ -325,7 +325,7 @@
       const rawContent = String(output).trim();
       const characters = Array.from(rawContent);
       const content = characters.length > 800
-        ? characters.slice(0, 780).join('').replace(/\\s+$/, '') + '\n\n（内容已按800字上限截断）'
+        ? characters.slice(0, 780).join('').replace(/\s+$/, '') + '\n\n（内容已按800字上限截断）'
         : rawContent;
       cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + GUBA_CACHE_TTL };
       await writeGubaCache(cache);
