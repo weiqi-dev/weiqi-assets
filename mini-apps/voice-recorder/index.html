@@ -17,9 +17,9 @@
       <div id="status" class="status" role="status">准备就绪</div>
       <div id="duration" class="duration">00:00</div>
       <div class="controls">
-        <button id="record" class="record-button" type="button"><span></span><b>开始录音</b></button>
-        <button id="stop" class="secondary" type="button" disabled>完成</button>
-        <button id="cancel" class="text-button" type="button" disabled>取消</button>
+        <button id="record" class="record-button icon-button" type="button" aria-label="开始录音" title="开始录音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3m-4 0h8"/></svg></button>
+        <button id="stop" class="secondary icon-button" type="button" aria-label="完成录音" title="完成录音" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+        <button id="cancel" class="text-button icon-button" type="button" aria-label="取消录音" title="取消录音" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
       <p class="hint">点击开始录音后，宿主会先弹出确认；系统授权通过后才开始录制。录音保存在本机，不会自动上传。</p>
     </section>
