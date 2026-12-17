@@ -118,11 +118,13 @@
     if (event.type === 'file-progress') {
       const percent = event.total ? Math.floor(event.transferred / event.total * 100) : 0;
       $('transfer').classList.remove('hidden');
-      $('transfer').textContent = (event.direction === 'send' ? '发送' : '接收') + '文件：' + percent + '%';
+      $('transfer').replaceChildren();
+      const label = document.createElement('span');
+      label.textContent = (event.direction === 'send' ? '发送' : '接收') + '文件：' + percent + '%';
       const progress = document.createElement('progress');
       progress.max = event.total || 1;
       progress.value = event.transferred;
-      $('transfer').append(progress);
+      $('transfer').append(label, progress);
       if (percent >= 100) window.setTimeout(() => $('transfer').classList.add('hidden'), 2500);
       return;
     }
