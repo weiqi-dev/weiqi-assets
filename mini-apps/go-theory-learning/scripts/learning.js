@@ -11,11 +11,18 @@
     try {
       const result = await window.miniapp.llm.execute({
         prompt: [
-          '为围棋理论学习小程序生成一批适合自学的知识点和配套选择题。',
+          '为围棋理论学习小程序一次性生成一整批适合自学的知识点和配套选择题。',
           '主题限定围棋规则、术语、棋理、布局、中盘、死活的文字原理、官子、形势判断、对局礼仪与学习方法。',
+          '本次必须一次性完整生成 batchSize 个知识点，不能拆成多次模型请求，也不能只生成部分内容。',
           '每个知识点讲解约 80-120 个汉字，配 2-6 条要点和一道选择题；每题恰好 3 个清晰且互不重复的选项，answer 必须与其中一个 options 字符串完全一致。',
           '讲解必须自洽，不编造规则；题目只考当前知识点，答案和解析准确。知识点允许与历史内容重复，也可以换角度复习。',
-          '只讲理论，不要棋谱、坐标、图表、棋盘、图形、图片、SVG 或棋形特殊符号。'
+          '只讲理论，不要棋谱、坐标、图表、棋盘、图形、图片、SVG 或棋形特殊符号。',
+          '',
+          '输出方式是强制要求：必须使用 OutputService 工具生成一个完整的 .json 文件。',
+          '先调用 output_create 创建 JSON 文件输出任务，再调用 output_append 将完整 JSON 数据写入该任务，最后调用 output_finalize 完成文件。',
+          'JSON 文件的根对象必须是 {"items":[...]}，items 数量必须恰好等于 batchSize，字段结构严格遵守提供的 JSON Schema。',
+          '不要把完整 JSON 放在普通文本回复中，不要用 Markdown 代码块，不要省略字段；只有完成 output_finalize 并生成 JSON 文件才算成功。',
+          '最终普通文本回复只需简短说明文件已生成，不要重复 JSON 内容。'
         ].join(String.fromCharCode(10)),
         input: {
           batchSize,
@@ -66,9 +73,23 @@
         }
       });
 
-      const data = result.data;
+      const jsonFile = G.safeArray(result && result.files).find(file => {
+        const name = String(file && file.name || '').toLowerCase();
+        const mimeType = String(file && file.mimeType || '').toLowerCase();
+        return name.endsWith('.json') || mimeType.includes('application/json') || mimeType.includes('+json');
+      });
+      if (!jsonFile || !jsonFile.blob || typeof jsonFile.blob.text !== 'function') {
+        throw new Error('LLM 未通过 OutputService 返回 JSON 文件，请重试');
+      }
+
+      let data;
+      try {
+        data = JSON.parse(await jsonFile.blob.text());
+      } catch (error) {
+        throw new Error('LLM 返回的 JSON 文件内容无法解析：' + (error instanceof Error ? error.message : String(error)));
+      }
       if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.items)) {
-        throw new Error('LLM 未返回符合要求的知识点数据');
+        throw new Error('JSON 文件内容不符合知识点数据结构');
       }
 
       const batchNo = G.state.nextBatch++;
