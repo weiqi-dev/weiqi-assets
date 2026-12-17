@@ -34,16 +34,6 @@
 
   window.VocabAiAdvisor.init();
 
-  // 统计区折叠开关
-  const toggle = document.getElementById('stats-toggle');
-  const stats = document.getElementById('stats');
-  const arrow = document.getElementById('stats-arrow');
-  toggle.addEventListener('click', () => {
-    const collapsed = stats.classList.toggle('collapsed');
-    toggle.setAttribute('aria-expanded', String(!collapsed));
-    arrow.textContent = collapsed ? '▸' : '▾';
-  });
-
   document.querySelectorAll('.tab').forEach(b => {
     b.addEventListener('click', () => window.switchTab(b.dataset.tab));
   });
