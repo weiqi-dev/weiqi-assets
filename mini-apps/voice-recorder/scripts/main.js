@@ -2,6 +2,31 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
+  const ICONS = {
+    mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3m-4 0h8"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    check: '<path d="m5 12 4 4L19 6"/>',
+    x: '<path d="m18 6-12 12M6 6l12 12"/>',
+    play: '<path d="m8 5 12 7-12 7V5Z"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>'
+  };
+
+  function setIcon(button, name, label) {
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONS[name] + '</svg>';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
+
+  function createIconButton(className, name, label) {
+    const button = document.createElement('button');
+    button.className = className;
+    button.type = 'button';
+    setIcon(button, name, label);
+    return button;
+  }
+
   const state = { recording: false, startedAt: 0, timer: null, records: [] };
 
   function setStatus(message, error = false) {
@@ -29,7 +54,7 @@
   function updateControls() {
     $('record').disabled = state.recording;
     $('record').classList.toggle('recording', state.recording);
-    $('record').querySelector('b').textContent = state.recording ? '正在录音' : '开始录音';
+    setIcon($('record'), 'mic', state.recording ? '正在录音' : '开始录音');
     $('stop').disabled = !state.recording;
     $('cancel').disabled = !state.recording;
   }
@@ -109,10 +134,7 @@
 
       const actions = document.createElement('div');
       actions.className = 'record-actions';
-      const play = document.createElement('button');
-      play.className = 'play';
-      play.type = 'button';
-      play.textContent = '播放';
+      const play = createIconButton('play', 'play', '播放');
       play.addEventListener('click', async () => {
         try {
           await window.miniapp.audio.play(record.id);
@@ -121,10 +143,7 @@
           setStatus(error && error.message ? error.message : '打开播放器失败', true);
         }
       });
-      const download = document.createElement('button');
-      download.className = 'download';
-      download.type = 'button';
-      download.textContent = '下载';
+      const download = createIconButton('download', 'download', '下载');
       download.addEventListener('click', async () => {
         try {
           await window.miniapp.audio.download(record.id);
@@ -133,10 +152,7 @@
           setStatus(error && error.message ? error.message : '下载失败', true);
         }
       });
-      const rename = document.createElement('button');
-      rename.className = 'rename';
-      rename.type = 'button';
-      rename.textContent = '改名';
+      const rename = createIconButton('rename', 'edit', '改名');
       rename.addEventListener('click', () => {
         if (main.querySelector('.record-editor')) return;
         const editor = document.createElement('div');
@@ -147,9 +163,7 @@
         input.maxLength = 100;
         input.value = record.name || '录音';
         input.setAttribute('aria-label', '录音名称');
-        const save = document.createElement('button');
-        save.type = 'button';
-        save.textContent = '保存';
+        const save = createIconButton('editor-save', 'check', '保存');
         save.addEventListener('click', async () => {
           const nextName = input.value.trim();
           if (!nextName) { setStatus('录音名称不能为空', true); return; }
@@ -161,17 +175,12 @@
             setStatus(error && error.message ? error.message : '修改名称失败', true);
           }
         });
-        const cancel = document.createElement('button');
-        cancel.type = 'button';
-        cancel.textContent = '取消';
+        const cancel = createIconButton('editor-cancel', 'x', '取消');
         cancel.addEventListener('click', () => editor.remove());
         editor.append(input, save, cancel);
         main.append(editor);
       });
-      const remove = document.createElement('button');
-      remove.className = 'delete';
-      remove.type = 'button';
-      remove.textContent = '删除';
+      const remove = createIconButton('delete', 'trash', '删除');
       remove.addEventListener('click', async () => {
         try {
           await window.miniapp.audio.delete(record.id);
