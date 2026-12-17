@@ -4,7 +4,7 @@
   G.requestBatch = async () => {
     if (G.busy) return;
     G.busy = true;
-    const batchSize = G.BATCH_SIZE;
+    const batchSize = 20;
     G.phase = 'loading';
     G.render();
     G.showLoading('正在请 LLM 生成下一批围棋理论知识点……');
@@ -66,7 +66,7 @@
         }
         if (inString) {
           if (escaped) escaped = false;
-          else if (char === '\\\\') escaped = true;
+          else if (char === '\\') escaped = true;
           else if (char === '"') inString = false;
           continue;
         }
