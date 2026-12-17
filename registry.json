@@ -74,7 +74,7 @@
       "id": "english-vocab-trainer",
       "type": "miniapp",
       "name": "中考英语单词通",
-      "summary": "覆盖义务教育英语课程标准1600词汇，支持多种选择题练习、自动答题存档，并可在学习统计面板中使用 AI 总结学习情况与获取练习建议。",
+      "summary": "覆盖义务教育英语课程标准1600词汇，支持多种选择题练习、自动答题存档，并可在学习统计面板中使用 AI 总结学习情况与获取练习建议；分析完成后再展示结果弹层。",
       "path": "mini-apps/english-vocab-trainer/miniapp.json",
       "category": "教育"
     },
