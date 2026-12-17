@@ -32,6 +32,8 @@
     window.switchTab('study');
   };
 
+  window.VocabAiAdvisor.init();
+
   // 统计区折叠开关
   const toggle = document.getElementById('stats-toggle');
   const stats = document.getElementById('stats');
