@@ -19,11 +19,25 @@
         G.panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
         G.panel.focus({ preventScroll: true });
       });
-      row.append(G.el('strong', '', item.title), G.el('small', '', new Date(item.completedAt).toLocaleString()));
       const attempt = G.state.attempts.find(record => record.occurrenceId === item.occurrenceId);
-      row.append(G.el('span', 'history-result', attempt
-        ? (attempt.correct ? '答题正确 · 查看详情 ›' : '答题未正确 · 查看详情 ›')
-        : '查看学习内容 ›'));
+      const meta = G.el('div', 'history-meta');
+      meta.append(G.el('small', 'history-time', new Date(item.completedAt).toLocaleString('zh-CN', {
+        month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
+      })));
+      row.append(meta, G.el('strong', 'history-title', item.title));
+
+      if (attempt) {
+        const correct = Boolean(attempt.correct);
+        const result = G.el('span', 'history-result ' + (correct ? 'is-correct' : 'is-wrong'));
+        result.append(
+          G.el('span', 'history-result-mark', correct ? '✓' : '×'),
+          G.el('span', 'history-result-label', correct ? '答题正确' : '答题错误'),
+          G.el('span', 'history-result-action', '查看详情 ›')
+        );
+        row.append(result);
+      } else {
+        row.append(G.el('span', 'history-result history-result-neutral', '查看学习内容 ›'));
+      }
       G.historyEl.append(row);
     });
     if (G.historyLoaded < G.historyIds.length) {
