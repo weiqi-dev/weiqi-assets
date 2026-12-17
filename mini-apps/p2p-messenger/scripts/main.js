@@ -172,8 +172,7 @@
     }
   }
 
-  async function sendMessage(event) {
-    event.preventDefault();
+  async function sendMessage() {
     const text = $('message').value.trim();
     if (!text || !state.connected) return;
     try {
@@ -225,7 +224,12 @@
   function bindEvents() {
     $('create').addEventListener('click', createRoom);
     $('join').addEventListener('click', joinRoom);
-    $('message-form').addEventListener('submit', sendMessage);
+    $('send').addEventListener('click', sendMessage);
+    $('message').addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      void sendMessage();
+    });
     $('disconnect').addEventListener('click', disconnect);
     $('file').addEventListener('change', () => {
       const file = $('file').files && $('file').files[0];
