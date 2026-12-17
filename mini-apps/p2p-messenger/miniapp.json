@@ -3,9 +3,9 @@
   "name": "点对点通信",
   "description": "通过宿主 WebRTC 基础设施建立点对点连接，双方可互发文字消息和文件。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
-  "category": "工具",
+  "category": "生活",
   "files": [
     "index.html",
     "styles/app.css",
