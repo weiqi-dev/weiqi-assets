@@ -373,7 +373,6 @@
       main.appendChild(title);
       main.appendChild(detail);
       const foot = node('div', 'favorite-foot');
-      foot.appendChild(node('span', 'favorite-tag', '食谱'));
       foot.appendChild(meta);
       main.appendChild(foot);
       card.appendChild(main);
