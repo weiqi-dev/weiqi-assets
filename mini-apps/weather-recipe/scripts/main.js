@@ -3,8 +3,8 @@
 
   const $ = id => document.getElementById(id);
   const CONFIG_KEY = 'weather-recipe-config-v1';
-  const CACHE_KEY = 'weather-recipe-cache-v4';
-  const FAVORITES_KEY = 'weather-recipe-favorites-v1';
+  const CACHE_KEY = 'weather-recipe-cache-v5';
+  const FAVORITES_KEY = 'weather-recipe-favorites-v2';
   const CACHE_TTL = 30 * 60 * 1000;
 
   const RECIPE_POOLS = {
@@ -19,7 +19,7 @@
   const state = {
     config: { city: '北京', diet: '' },
     favorites: [],
-    current: '',
+    current: null,
     currentId: '',
     busy: false
   };
@@ -97,43 +97,23 @@
     };
   }
 
-  function fieldValue(text, names) {
-    const lines = clean(text).split(/\n/).map(line => line.trim()).filter(Boolean);
-    for (const line of lines) {
-      const match = line.match(new RegExp('^(?:' + names.join('|') + ')\\s*[：:]\\s*(.+)$'));
-      if (match) return clean(match[1]);
+  function normalizeRecipe(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('AI 返回的食谱结构不正确');
+    const text = item => typeof item === 'string' ? item.trim() : '';
+    const list = item => Array.isArray(item) ? item.map(text).filter(Boolean) : [];
+    const recipe = {
+      title: text(value.title), reason: text(value.reason),
+      ingredients: list(value.ingredients), seasonings: list(value.seasonings),
+      steps: list(value.steps), tip: text(value.tip)
+    };
+    if (!recipe.title || !recipe.reason || !recipe.ingredients.length || !recipe.steps.length) {
+      throw new Error('AI 返回的食谱缺少必要字段，请重新生成');
     }
-    return '';
+    return recipe;
   }
 
-  function recipeParts(text) {
-    const lines = clean(text).split(/\n/).map(line => line.trim()).filter(Boolean);
-    let title = '今日食谱';
-    if (lines.length) {
-      const labeled = lines[0].match(/^(?:菜名|标题)\\s*[：:]\\s*(.+)$/);
-      if (labeled) {
-        title = labeled[1].trim();
-        lines.shift();
-      } else if (/^(?:菜名|标题)\\s*[：:]?$/.test(lines[0])) {
-        lines.shift();
-        title = lines.shift() || title;
-      } else {
-        title = lines.shift();
-      }
-    }
-    return { title, lines };
-  }
-
-  function recipeDetail(item) {
-    const lines = recipeParts(item.text).lines;
-    const content = [];
-    for (const line of lines) {
-      if (/^(?:菜名|理由|推荐理由)\s*[：:]/.test(line)) continue;
-      const match = line.match(/^(?:食材|用料|材料|做法)\s*[：:]\s*(.+)$/);
-      content.push(match ? match[1] : line);
-    }
-    const summary = content.join(' · ').replace(/\s+/g, ' ').trim();
-    return summary.length > 150 ? summary.slice(0, 150).trimEnd() + '…' : summary;
+  function recipeId(recipe) {
+    return hash(JSON.stringify(recipe));
   }
 
   function timeLabel(timestamp) {
@@ -171,9 +151,9 @@
     try {
       const saved = await window.miniapp.storage.get(FAVORITES_KEY);
       const items = saved && Array.isArray(saved.items) ? saved.items : [];
-      state.favorites = items.filter(item => item && clean(item.text)).slice(0, 50).map(item => ({
-        id: clean(item.id) || hash(clean(item.text)),
-        text: clean(item.text),
+      state.favorites = items.filter(item => item && item.recipe && item.recipe.title).slice(0, 50).map(item => ({
+        id: clean(item.id) || recipeId(item.recipe),
+        recipe: normalizeRecipe(item.recipe),
         savedAt: Number(item.savedAt) || Date.now()
       }));
     } catch (error) {}
@@ -186,53 +166,24 @@
     } catch (error) {}
   }
 
-  async function saveCache(text) {
+  async function saveCache(recipe) {
     try {
-      await window.miniapp.storage.set(CACHE_KEY, { savedAt: Date.now(), text: clean(text), dietPreference: state.config.diet });
+      await window.miniapp.storage.set(CACHE_KEY, { savedAt: Date.now(), recipe, dietPreference: state.config.diet });
     } catch (error) {}
   }
 
   async function loadCache() {
     try {
       const cached = await window.miniapp.storage.get(CACHE_KEY);
-      if (!cached || !clean(cached.text)) return null;
+      if (!cached || !cached.recipe) return null;
       if (clean(cached.dietPreference) !== state.config.diet) return null;
       const savedAt = Number(cached.savedAt);
       const age = Date.now() - savedAt;
       if (!savedAt || age > CACHE_TTL || age < 0) return null;
-      return clean(cached.text);
+      return normalizeRecipe(cached.recipe);
     } catch (error) {
       return null;
     }
-  }
-
-  function structuredRecipe(result) {
-    let value = result?.data ?? result?.output ?? result?.text ?? result;
-    if (typeof value === 'string') {
-      try { value = JSON.parse(value.trim().replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '')); }
-      catch (error) { throw new Error('AI 返回的食谱不是有效 JSON'); }
-    }
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('AI 返回的食谱结构不正确');
-    const text = item => typeof item === 'string' ? item.trim() : '';
-    const list = item => Array.isArray(item) ? item.map(text).filter(Boolean) : [];
-    const recipe = {
-      title: text(value.title || value.name), reason: text(value.reason || value.recommendationReason),
-      ingredients: list(value.ingredients || value.materials), seasonings: list(value.seasonings || value.condiments),
-      steps: list(value.steps || value.instructions), tip: text(value.tip || value.tips)
-    };
-    if (!recipe.title || !recipe.reason || !recipe.ingredients.length || !recipe.steps.length) {
-      throw new Error('AI 返回的食谱缺少必要字段，请重新生成');
-    }
-    return recipe;
-  }
-
-  function recipeToText(recipe) {
-    const lines = ['菜名：' + recipe.title, '推荐理由：' + recipe.reason, '食材与用量：',
-      ...recipe.ingredients.map(item => '· ' + item)];
-    if (recipe.seasonings.length) lines.push('调味料：', ...recipe.seasonings.map(item => '· ' + item));
-    lines.push('做法：', ...recipe.steps.map((item, index) => (index + 1) + '. ' + item));
-    if (recipe.tip) lines.push('小贴士：' + recipe.tip);
-    return lines.join('\n');
   }
 
   async function getWeather(city) {
@@ -306,64 +257,37 @@
         }
       }
     });
-    return recipeToText(structuredRecipe(result));
+    return normalizeRecipe(result && result.data);
   }
 
-  function renderRecipe(text) {
+  function renderRecipe(recipe) {
     const root = $('recipe');
     if (!root) return;
     root.replaceChildren();
-    const parts = recipeParts(text);
-    const lines = parts.lines;
-    const title = parts.title.replace(/^#+\\s*/, '');
-    root.appendChild(node('h2', '', title));
+    root.appendChild(node('h2', '', recipe.title));
 
-    let currentSection = null;
-    let sectionBody = null;
-    const sectionNames = /^(推荐理由|理由|食材用量|食材|用料|材料|调味料|准备工作|烹饪步骤|做法|烹饪小贴士|小贴士)\s*[：:]?\s*(.*)$/;
-    const startSection = (name, firstLine) => {
+    const addSection = (title, items, ordered) => {
+      if (!items.length) return;
       const section = node('section', 'recipe-section');
-      section.appendChild(node('h3', '', name));
-      sectionBody = node('div', 'recipe-section-body');
-      section.appendChild(sectionBody);
+      section.appendChild(node('h3', '', title));
+      const body = node('div', 'recipe-section-body');
+      items.forEach((value, index) => {
+        const item = node(ordered ? 'div' : 'p', ordered ? 'recipe-step' : 'recipe-line');
+        if (ordered) {
+          item.appendChild(node('strong', 'step-label', (index + 1) + '. '));
+          item.appendChild(document.createTextNode(value));
+        } else item.textContent = value;
+        body.appendChild(item);
+      });
+      section.appendChild(body);
       root.appendChild(section);
-      currentSection = name;
-      if (firstLine) appendRecipeLine(firstLine);
-    };
-    const appendRecipeLine = line => {
-      if (!sectionBody) {
-        startSection('食谱说明', line);
-        return;
-      }
-      const step = line.match(/^(步骤\s*\d+)[：:]\s*(.*)$/);
-      const item = node(step ? 'div' : 'p', step ? 'recipe-step' : 'recipe-line');
-      if (step) {
-        item.appendChild(node('strong', 'step-label', step[1]));
-        item.appendChild(document.createTextNode(step[2]));
-      } else {
-        const pair = line.match(/^([^：:]{1,16})[：:]\s*(.+)$/);
-        if (pair && /^(?:主料|配料|用量|时间|火候)$/.test(pair[1])) {
-          item.appendChild(node('strong', 'inline-label', pair[1] + '：'));
-          item.appendChild(document.createTextNode(pair[2]));
-        } else {
-          item.textContent = line;
-        }
-      }
-      sectionBody.appendChild(item);
     };
 
-    lines.forEach(line => {
-      const match = line.match(sectionNames);
-      if (match) {
-        const name = match[1] === '理由' ? '推荐理由'
-          : (match[1] === '食材' || match[1] === '用料' || match[1] === '材料') ? '食材用量'
-          : (match[1] === '做法') ? '烹饪步骤'
-          : (match[1] === '小贴士') ? '烹饪小贴士' : match[1];
-        startSection(name, match[2]);
-      } else {
-        appendRecipeLine(line);
-      }
-    });
+    addSection('推荐理由', [recipe.reason], false);
+    addSection('食材与用量', recipe.ingredients, false);
+    addSection('调味料', recipe.seasonings, false);
+    addSection('烹饪步骤', recipe.steps, true);
+    addSection('小贴士', recipe.tip ? [recipe.tip] : [], false);
     const actions = $('recipe-actions');
     if (actions) actions.hidden = false;
     updateFavoriteButton();
@@ -386,8 +310,8 @@
     }
     state.favorites.forEach(item => {
       const card = node('article', 'favorite-card');
-      const title = node('h3', '', recipeParts(item.text).title || '未命名食谱');
-      const detail = node('p', 'favorite-detail', recipeDetail(item));
+      const title = node('h3', '', item.recipe.title);
+      const detail = node('p', 'favorite-detail', [item.recipe.reason, ...item.recipe.ingredients].join(' · ').slice(0, 150));
       const meta = node('time', 'favorite-time', timeLabel(item.savedAt));
       const remove = node('button', 'remove-favorite');
       remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
@@ -402,9 +326,9 @@
         updateFavoriteButton();
       });
       card.addEventListener('click', () => {
-        state.current = item.text;
+        state.current = item.recipe;
         state.currentId = item.id;
-        renderRecipe(item.text);
+        renderRecipe(item.recipe);
         hideOverlay('favorites-overlay');
         setStatus('');
       });
@@ -429,7 +353,7 @@
     } else {
       state.favorites.unshift({
         id: state.currentId || hash(state.current),
-        text: state.current,
+        recipe: state.current,
         savedAt: Date.now()
       });
       state.favorites = state.favorites.slice(0, 50);
@@ -447,11 +371,11 @@
     try {
       const weather = await getWeather(state.config.city);
       const constraints = buildRandomConstraints();
-      const text = await requestRecipe(weather, constraints);
-      state.current = text;
-      state.currentId = hash(text);
-      renderRecipe(text);
-      await saveCache(text);
+      const recipe = await requestRecipe(weather, constraints);
+      state.current = recipe;
+      state.currentId = recipeId(recipe);
+      renderRecipe(recipe);
+      await saveCache(recipe);
       setStatus('');
     } catch (error) {
       setStatus(error && error.message ? error.message : '生成失败，请稍后重试', true);
@@ -493,7 +417,7 @@
     const cached = await loadCache();
     if (cached) {
       state.current = cached;
-      state.currentId = hash(cached);
+      state.currentId = recipeId(cached);
       renderRecipe(cached);
       setStatus('');
       return;
