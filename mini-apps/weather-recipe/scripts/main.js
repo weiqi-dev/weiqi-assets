@@ -3,7 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const CONFIG_KEY = 'weather-recipe-config-v1';
-  const CACHE_KEY = 'weather-recipe-cache-v1';
+  const CACHE_KEY = 'weather-recipe-cache-v2';
   const FAVORITES_KEY = 'weather-recipe-favorites-v1';
   const CACHE_TTL = 30 * 60 * 1000;
 
