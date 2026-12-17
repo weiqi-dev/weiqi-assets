@@ -115,7 +115,7 @@
       content.push(match ? match[1] : line);
     }
     const summary = content.join(' · ').replace(/\s+/g, ' ').trim();
-    return summary.length > 80 ? summary.slice(0, 80).trimEnd() + '…' : summary;
+    return summary.length > 150 ? summary.slice(0, 150).trimEnd() + '…' : summary;
   }
 
   function timeLabel(timestamp) {
@@ -225,27 +225,33 @@
 
   async function requestRecipe(weather, constraints) {
     const prompt = [
-      '你是一位家常菜厨师。',
-      '请根据城市当天的天气、温度和饮食偏好，推荐一道简单、易做的一餐。',
-      '本轮有程序生成的随机约束，必须优先遵守这些约束，不要只按常见搭配自由发挥。',
+      '你是一位擅长家常菜和应季饮食的专业厨师。请结合天气、温度和用户饮食偏好，设计一道真正可以照着完成的家常菜。',
+      '必须遵守随机食材与做法约束，但可以合理补充常见辅料和调味料；若饮食偏好冲突，以用户偏好为先。',
       '主食材候选：' + constraints.proteins.join('、'),
       '蔬菜候选：' + constraints.vegetables.join('、'),
       '做法候选：' + constraints.methods.join('、'),
       '口味候选：' + constraints.flavors.join('、'),
       '口感要求：' + constraints.texture,
       '点缀要求：' + constraints.accent,
-      '生成规则：',
-      '1. 菜名里的主食材必须来自主食材候选或蔬菜候选。',
-      '2. 做法必须明显体现做法候选中的一种。',
-      '3. 口味和点缀必须体现口味候选、点缀要求中的至少一个。',
-      '4. 不要把所有推荐都写成葱丝、葱油或葱花相关；除非随机约束明确包含葱香，否则不要把葱作为核心内容。',
-      '5. 食材要少量、家常，做法控制在三步以内。',
-      '6. 如果用户饮食偏好与随机约束冲突，优先满足饮食偏好，再从剩余约束中选择。',
-      '固定按以下格式输出四行，不要输出JSON或代码块：',
-      '菜名：菜名',
-      '理由：一句话说明为什么适合这个天气，必须明确提及天气和温度',
-      '食材：列出少量主要食材',
-      '做法：用一句话概括简单做法'
+      '内容要求：',
+      '1. 不要为了简短而省略关键内容，给出完整、可操作的食谱，全文建议 500 至 800 个中文字符。',
+      '2. 食材列出具体用量，按 2 人份估算；调味料单独列出用量。用量要合理，不要只写食材名称。',
+      '3. 写清楚烹饪前的处理和准备工作，例如清洗、切配、腌制及需要提前浸泡的食材。',
+      '4. 烹饪步骤写 4 至 6 步，每步单独一行，说明先后顺序、火候、时间和关键判断标准；不要把全部步骤压缩成一句话。',
+      '5. 补充 1 至 3 条实用小贴士，例如替代食材、避免翻车的要点或搭配建议。',
+      '6. 推荐理由要结合当前城市天气和温度，解释这道菜为何适合当下，不要泛泛而谈。',
+      '7. 不要编造营养数据，不要给医疗建议；涉及生肉、海鲜、蛋类时，确保提示充分加热。',
+      '严格按以下纯文本结构输出，不要输出 JSON 或 Markdown 代码块：',
+      '第一行：菜名',
+      '推荐理由：具体说明天气与菜品的联系',
+      '食材用量：逐项列出食材和用量',
+      '调味料：逐项列出调味料和用量',
+      '准备工作：说明清洗、切配、腌制等准备',
+      '烹饪步骤：',
+      '步骤1：具体操作、火候和时间',
+      '步骤2：具体操作、火候和时间',
+      '继续列出步骤，直到完成',
+      '烹饪小贴士：列出实用提示'
     ].join('\n');
 
     const result = await window.miniapp.llm.execute({
@@ -272,16 +278,52 @@
     let title = lines.shift() || '今日食谱';
     title = title.replace(/^(?:菜名|标题)\s*[：:]\s*/, '').replace(/^#+\s*/, '');
     root.appendChild(node('h2', '', title));
-    lines.forEach(line => {
-      const match = line.match(/^(理由|食材|做法)\s*[：:]\s*(.+)$/);
-      if (!match) {
-        root.appendChild(node('p', '', line));
+
+    let currentSection = null;
+    let sectionBody = null;
+    const sectionNames = /^(推荐理由|理由|食材用量|食材|用料|材料|调味料|准备工作|烹饪步骤|做法|烹饪小贴士|小贴士)\s*[：:]?\s*(.*)$/;
+    const startSection = (name, firstLine) => {
+      const section = node('section', 'recipe-section');
+      section.appendChild(node('h3', '', name));
+      sectionBody = node('div', 'recipe-section-body');
+      section.appendChild(sectionBody);
+      root.appendChild(section);
+      currentSection = name;
+      if (firstLine) appendRecipeLine(firstLine);
+    };
+    const appendRecipeLine = line => {
+      if (!sectionBody) {
+        startSection('食谱说明', line);
         return;
       }
-      const p = node('p', match[1] === '理由' ? 'reason' : '');
-      p.appendChild(node('span', 'label', match[1] + '：'));
-      p.appendChild(document.createTextNode(match[2]));
-      root.appendChild(p);
+      const step = line.match(/^(步骤\s*\d+)[：:]\s*(.*)$/);
+      const item = node(step ? 'div' : 'p', step ? 'recipe-step' : 'recipe-line');
+      if (step) {
+        item.appendChild(node('strong', 'step-label', step[1]));
+        item.appendChild(document.createTextNode(step[2]));
+      } else {
+        const pair = line.match(/^([^：:]{1,16})[：:]\s*(.+)$/);
+        if (pair && /^(?:主料|配料|用量|时间|火候)$/.test(pair[1])) {
+          item.appendChild(node('strong', 'inline-label', pair[1] + '：'));
+          item.appendChild(document.createTextNode(pair[2]));
+        } else {
+          item.textContent = line;
+        }
+      }
+      sectionBody.appendChild(item);
+    };
+
+    lines.forEach(line => {
+      const match = line.match(sectionNames);
+      if (match) {
+        const name = match[1] === '理由' ? '推荐理由'
+          : (match[1] === '食材' || match[1] === '用料' || match[1] === '材料') ? '食材用量'
+          : (match[1] === '做法') ? '烹饪步骤'
+          : (match[1] === '小贴士') ? '烹饪小贴士' : match[1];
+        startSection(name, match[2]);
+      } else {
+        appendRecipeLine(line);
+      }
     });
     const actions = $('recipe-actions');
     if (actions) actions.hidden = false;
