@@ -110,7 +110,7 @@
         (index + 1) + '. ' + (item.title || '未命名新闻')
       );
       const result = await window.miniapp.llm.execute({
-        prompt: '你是一名客观、审慎的财经新闻编辑。只根据输入的新闻标题，用中文输出极简摘要：最多3个要点，总字数控制在150字以内，概括最重要的市场主题和关注点。合并重复主题，不逐条复述标题；不补充标题没有的信息，不作行情预测，不给投资建议。直接输出要点，不写开场白和结尾。',
+        prompt: '你是一名客观、审慎的财经新闻编辑。请只根据输入的新闻标题，用中文对当前新闻做一份简明但有实质内容的综合分析，全文不超过500字，通常控制在250至400字。不要为了追求短而只写几句空泛概括。先归并重复新闻，再提炼主要财经主题、重要事件及其可能反映的市场关注点；说明不同主题之间的联系，必要时指出值得继续关注的变化或风险。以清晰的小标题或3至5个要点组织内容，避免逐条复述标题。不补充标题没有的信息；无法确认的影响应明确使用审慎措辞，不作行情预测，不给投资建议。直接输出分析，不写开场白和客套结尾。',
         input: { newsTitles: titles }
       });
       const output = result && (result.text || (result.data && JSON.stringify(result.data)));
@@ -119,7 +119,7 @@
       await window.miniapp.output.show({
         title: '财经快讯 AI 汇总',
         subtitle: '基于当前已加载的 ' + state.items.length + ' 条新闻标题',
-        markdown: compact.length > 180 ? compact.slice(0, 180).trimEnd() + '…' : compact
+        markdown: compact
       });
     } catch (error) {
       status('AI 汇总失败，请稍后重试。', true);
