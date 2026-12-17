@@ -207,30 +207,18 @@
   }
 
   function structuredRecipe(result) {
-    let value = result && typeof result === 'object' && result.data !== undefined
-      ? result.data
-      : result && typeof result === 'object' && result.output !== undefined
-        ? result.output
-        : result && typeof result === 'object' && result.text !== undefined
-          ? result.text
-          : result;
+    let value = result?.data ?? result?.output ?? result?.text ?? result;
     if (typeof value === 'string') {
-      const text = value.trim().replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '');
-      try { value = JSON.parse(text); }
+      try { value = JSON.parse(value.trim().replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '')); }
       catch (error) { throw new Error('AI 返回的食谱不是有效 JSON'); }
     }
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw new Error('AI 返回的食谱结构不正确');
-    }
-    const asText = item => typeof item === 'string' ? item.trim() : '';
-    const asList = item => Array.isArray(item) ? item.map(asText).filter(Boolean) : [];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('AI 返回的食谱结构不正确');
+    const text = item => typeof item === 'string' ? item.trim() : '';
+    const list = item => Array.isArray(item) ? item.map(text).filter(Boolean) : [];
     const recipe = {
-      title: asText(value.title || value.name),
-      reason: asText(value.reason || value.recommendationReason),
-      ingredients: asList(value.ingredients || value.materials),
-      seasonings: asList(value.seasonings || value.condiments),
-      steps: asList(value.steps || value.instructions),
-      tip: asText(value.tip || value.tips)
+      title: text(value.title || value.name), reason: text(value.reason || value.recommendationReason),
+      ingredients: list(value.ingredients || value.materials), seasonings: list(value.seasonings || value.condiments),
+      steps: list(value.steps || value.instructions), tip: text(value.tip || value.tips)
     };
     if (!recipe.title || !recipe.reason || !recipe.ingredients.length || !recipe.steps.length) {
       throw new Error('AI 返回的食谱缺少必要字段，请重新生成');
@@ -239,12 +227,8 @@
   }
 
   function recipeToText(recipe) {
-    const lines = [
-      '菜名：' + recipe.title,
-      '推荐理由：' + recipe.reason,
-      '食材与用量：',
-      ...recipe.ingredients.map(item => '· ' + item)
-    ];
+    const lines = ['菜名：' + recipe.title, '推荐理由：' + recipe.reason, '食材与用量：',
+      ...recipe.ingredients.map(item => '· ' + item)];
     if (recipe.seasonings.length) lines.push('调味料：', ...recipe.seasonings.map(item => '· ' + item));
     lines.push('做法：', ...recipe.steps.map((item, index) => (index + 1) + '. ' + item));
     if (recipe.tip) lines.push('小贴士：' + recipe.tip);
