@@ -16,6 +16,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button { min-height: 42px; padding: 10px 16px; border: 0; border-radius: 12px; font: inherit; font-size: 14px; cursor: pointer; touch-action: manipulation; }
+.icon-button { display: inline-grid; place-items: center; width: 42px; min-width: 42px; height: 42px; padding: 9px; }
+.icon-button svg, .record-actions svg, .record-editor svg { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 button:disabled { opacity: .4; cursor: not-allowed; }
 .app { width: 100%; max-width: 620px; min-width: 0; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 header { display: flex; align-items: center; gap: 12px; margin: 4px 0 22px; }
@@ -28,9 +30,9 @@ h1 { margin: 0; font-size: 22px; line-height: 1.3; }
 .status.error { color: var(--danger); }
 .duration { margin: 14px 0 20px; font-size: clamp(38px, 12vw, 52px); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
 .controls { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.record-button { display: inline-flex; align-items: center; gap: 9px; min-width: 148px; justify-content: center; background: var(--danger); color: #fff; font-weight: 600; }
-.record-button span { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
-.record-button.recording span { border-radius: 3px; animation: pulse 1.2s infinite; }
+.record-button { width: 54px; min-width: 54px; height: 54px; border-radius: 50%; background: var(--danger); color: #fff; }
+.record-button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.record-button.recording svg { animation: pulse 1.2s infinite; }
 .secondary { background: #eaf0f8; color: var(--primary); }
 .text-button { background: transparent; color: var(--muted); }
 .hint, .player-hint { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
@@ -44,11 +46,13 @@ h2 { margin: 0; font-size: 16px; }
 .record-name { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .record-meta { margin-top: 5px; color: var(--muted); font-size: 11px; }
 .record-actions { display: flex; flex: none; gap: 4px; }
-.record-actions button { min-height: 34px; padding: 7px 10px; border-radius: 9px; font-size: 12px; }
+.record-actions button { display: inline-grid; place-items: center; width: 36px; min-width: 36px; min-height: 36px; padding: 8px; border-radius: 9px; }
+.record-actions button svg { width: 18px; height: 18px; }
 .play, .rename, .download { background: #eaf0f8; color: var(--primary); }
 .record-editor { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .record-editor input { flex: 1; min-width: 100px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; }
-.record-editor button { min-height: 34px; padding: 7px 10px; border-radius: 8px; background: #eaf0f8; color: var(--primary); font-size: 12px; }
+.record-editor button { display: inline-grid; place-items: center; width: 36px; min-width: 36px; min-height: 36px; padding: 8px; border-radius: 8px; background: #eaf0f8; color: var(--primary); }
+.record-editor .editor-cancel { background: #f2f4f7; color: var(--muted); }
 .delete { background: #fff1f1; color: var(--danger); }
 .empty { padding: 20px 8px; color: var(--muted); text-align: center; font-size: 13px; }
 .player-hint { text-align: center; }
