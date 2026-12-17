@@ -3,7 +3,7 @@
   "name": "录音",
   "description": "简单的录音工具，支持开始、停止、取消录音，查看本地录音历史、重命名、播放或删除录音。",
   "type": "miniapp",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "entry": "index.html",
   "category": "生活",
   "files": [
