@@ -154,7 +154,7 @@
       "id": "weather-recipe",
       "type": "miniapp",
       "name": "不时不食",
-      "summary": "结合城市实时天气与温度生成详细家常食谱，包含食材用量、准备工作、分步烹饪做法和实用小贴士，支持自定义饮食偏好与收藏。",
+      "summary": "结合城市实时天气与温度生成500字以内的简洁家常食谱，包含食材用量、关键做法和烹饪小贴士，支持自定义饮食偏好与收藏。",
       "path": "mini-apps/weather-recipe/miniapp.json",
       "category": "生活"
     }
