@@ -52,7 +52,7 @@
   async function stopRecording() {
     if (!state.recording) return;
     try {
-      const saved = await window.miniapp.audio.record.stop();
+      await window.miniapp.audio.record.stop();
       state.recording = false;
       window.clearInterval(state.timer);
       state.timer = null;
