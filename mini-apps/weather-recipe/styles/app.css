@@ -75,14 +75,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .sheet input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: #fbfcfe; color: var(--ink); font: inherit; }
 .sheet input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(65, 111, 181, .1); }
 .favorites-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
-.favorite-card { display: flex; align-items: stretch; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.favorite-main { display: block; flex: 1; width: 100%; min-width: 0; padding: 12px 14px; border: 0; border-radius: 0; background: transparent; color: inherit; text-align: left; }
+ .favorite-card { position: relative; display: block; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.favorite-main { display: block; width: 100%; min-width: 0; padding: 12px 48px 12px 14px; border: 0; border-radius: 0; background: transparent; color: inherit; text-align: left; }
 .favorite-card h3 { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .favorite-detail { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 5px 0 0; color: #748195; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-.favorite-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.favorite-tag { padding: 2px 8px; border-radius: 999px; background: #edf1f6; color: var(--primary); font-size: 11px; font-weight: 600; }
-.favorite-time { margin-left: auto; color: #98a2ae; font-size: 11px; }
-.remove-favorite { display: grid; place-items: center; width: 40px; min-height: 40px; flex: 0 0 40px; align-self: center; padding: 0; border: 0; background: transparent; color: #9aa5b2; }
+.favorite-foot { display: flex; align-items: center; margin-top: 8px; }
+.favorite-time { color: #98a2ae; font-size: 11px; }
+.remove-favorite { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: #9aa5b2; }
 .remove-favorite svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .empty { padding: 22px 8px; color: var(--muted); text-align: center; font-size: 13px; }
 @media (min-width: 600px) {
