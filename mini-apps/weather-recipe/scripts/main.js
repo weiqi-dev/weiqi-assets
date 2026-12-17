@@ -206,17 +206,49 @@
     }
   }
 
-  function responseText(result) {
-    if (!result) return '';
-    if (typeof result === 'string') return result;
-    if (typeof result.text === 'string') return result.text;
-    if (typeof result.content === 'string') return result.content;
-    if (Array.isArray(result.content)) {
-      return result.content.map(item => item && typeof item.text === 'string' ? item.text : '').join('\n').trim();
+  function structuredRecipe(result) {
+    let value = result && typeof result === 'object' && result.data !== undefined
+      ? result.data
+      : result && typeof result === 'object' && result.output !== undefined
+        ? result.output
+        : result && typeof result === 'object' && result.text !== undefined
+          ? result.text
+          : result;
+    if (typeof value === 'string') {
+      const text = value.trim().replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '');
+      try { value = JSON.parse(text); }
+      catch (error) { throw new Error('AI 返回的食谱不是有效 JSON'); }
     }
-    if (result.data) return responseText(result.data);
-    if (result.output) return responseText(result.output);
-    return '';
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error('AI 返回的食谱结构不正确');
+    }
+    const asText = item => typeof item === 'string' ? item.trim() : '';
+    const asList = item => Array.isArray(item) ? item.map(asText).filter(Boolean) : [];
+    const recipe = {
+      title: asText(value.title || value.name),
+      reason: asText(value.reason || value.recommendationReason),
+      ingredients: asList(value.ingredients || value.materials),
+      seasonings: asList(value.seasonings || value.condiments),
+      steps: asList(value.steps || value.instructions),
+      tip: asText(value.tip || value.tips)
+    };
+    if (!recipe.title || !recipe.reason || !recipe.ingredients.length || !recipe.steps.length) {
+      throw new Error('AI 返回的食谱缺少必要字段，请重新生成');
+    }
+    return recipe;
+  }
+
+  function recipeToText(recipe) {
+    const lines = [
+      '菜名：' + recipe.title,
+      '推荐理由：' + recipe.reason,
+      '食材与用量：',
+      ...recipe.ingredients.map(item => '· ' + item)
+    ];
+    if (recipe.seasonings.length) lines.push('调味料：', ...recipe.seasonings.map(item => '· ' + item));
+    lines.push('做法：', ...recipe.steps.map((item, index) => (index + 1) + '. ' + item));
+    if (recipe.tip) lines.push('小贴士：' + recipe.tip);
+    return lines.join('\n');
   }
 
   async function getWeather(city) {
@@ -259,16 +291,8 @@
       '给出菜名、简短推荐理由、主要食材及大致用量、关键调味料用量、简要做法（3至4步）和一句小贴士。',
       '步骤要清楚说明关键操作与必要火候，不必写繁琐准备过程，不要展开常识解释。',
       '推荐理由结合天气简单说明即可；不编造营养数据，不提供医疗或投资类建议。',
-      '只输出纯文本，按以下结构组织，不要输出 JSON 或 Markdown 代码块：',
-      '菜名',
-      '推荐理由：',
-      '食材与用量：',
-      '调味料：',
-      '做法：',
-      '1. …',
-      '2. …',
-      '3. …',
-      '小贴士：'
+      '严格按提供的 JSON Schema 返回结构化数据；字段内容只写实际内容，不要在字段值中重复“菜名：”“做法：”等标签。',
+      '全文内容尽量简洁，控制在500字以内。'
     ].join('\n');
 
     const result = await window.miniapp.llm.execute({
@@ -280,16 +304,25 @@
         dietPreference: state.config.diet || '无',
         randomSeed: constraints.seed,
         randomConstraints: constraints
+      },
+      output: {
+        format: 'json',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            title: { type: 'string', description: '菜品名称，不带“菜名：”等标签' },
+            reason: { type: 'string', description: '结合天气和用户偏好的简短推荐理由' },
+            ingredients: { type: 'array', items: { type: 'string' }, description: '主要食材及大致用量' },
+            seasonings: { type: 'array', items: { type: 'string' }, description: '关键调味料及用量' },
+            steps: { type: 'array', items: { type: 'string' }, description: '3至4步简明做法，包含关键操作和火候' },
+            tip: { type: 'string', description: '一句实用小贴士' }
+          },
+          required: ['title', 'reason', 'ingredients', 'seasonings', 'steps', 'tip']
+        }
       }
     });
-    let text = clean(responseText(result));
-    if (!text) throw new Error('AI 没有返回食谱内容');
-    if (text.length > 500) {
-      const excerpt = text.slice(0, 500);
-      const boundary = Math.max(excerpt.lastIndexOf('\n'), excerpt.lastIndexOf('。'), excerpt.lastIndexOf('！'), excerpt.lastIndexOf('？'));
-      text = excerpt.slice(0, boundary > 300 ? boundary + 1 : 500).trimEnd();
-    }
-    return text;
+    return recipeToText(structuredRecipe(result));
   }
 
   function renderRecipe(text) {
