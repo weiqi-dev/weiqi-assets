@@ -9,6 +9,7 @@
   "files": [
     "index.html",
     "styles/app.css",
-    "scripts/main.js"
+    "scripts/main.js",
+    "scripts/guba.js"
   ]
 }
