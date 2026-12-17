@@ -19,9 +19,12 @@
           '只讲理论，不要棋谱、坐标、图表、棋盘、图形、图片、SVG 或棋形特殊符号。',
           '',
           '输出方式是强制要求：必须使用 OutputService 工具生成一个完整的 .json 文件。',
-          '先调用 output_create 创建 JSON 文件输出任务，再调用 output_append 将完整 JSON 数据写入该任务，最后调用 output_finalize 完成文件。',
-          'JSON 文件的根对象必须是 {"items":[...]}，items 数量必须恰好等于 batchSize，字段结构严格遵守提供的 JSON Schema。',
-          '不要把完整 JSON 放在普通文本回复中，不要用 Markdown 代码块，不要省略字段；只有完成 output_finalize 并生成 JSON 文件才算成功。',
+          '先调用 output_create 创建 JSON 文件输出任务，然后将一个完整 JSON 文档按连续文本分片多次调用 output_append 写入，最后调用 output_finalize 完成文件。',
+          '重要：每次 output_append 的 content 最多约 2000 个字符，绝不能一次把整个 JSON 或一个超长知识点塞进单次工具调用；应连续追加足够多的分片，直到完整 JSON 全部写入。',
+          '分片必须严格保持原始 JSON 字符串顺序：第一片从 {"items":[ 开始，中间片直接接续前一片，最后一片写完最后一个项目并闭合 ]}。分片边界可以位于任意字符处，不要重复、跳过或改写字符。',
+          '必须先在内部准备好全部 batchSize 个知识点组成的完整 JSON，再分片写入；不能因为分片而减少知识点数量，不能拆成多次模型生成请求。',
+          'JSON 文件的根对象必须是 {"items":[...]}，items 数量必须恰好等于 batchSize，字段结构严格遵守提供的 JSON Schema。写入完成前不得调用 output_finalize；确认全部 batchSize 个项目及 JSON 闭合符号都已追加后，才允许 finalize。',
+          '不要把完整 JSON 放在普通文本回复中，不要用 Markdown 代码块，不要省略字段；只有完成全部分片追加、再完成 output_finalize 并生成 JSON 文件才算成功。',
           '最终普通文本回复只需简短说明文件已生成，不要重复 JSON 内容。'
         ].join(String.fromCharCode(10)),
         input: {
