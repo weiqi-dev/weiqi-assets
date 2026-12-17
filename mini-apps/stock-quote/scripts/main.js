@@ -223,8 +223,8 @@
     if (state.loadingGuba.has(code)) return;
     const quote = state.quotes.get(code);
     const stockName = quote ? quote.name : code.toUpperCase();
-    const forumCode = /^(sh|sz)\\d{6}$/.test(code) ? code.slice(2)
-      : /^hk\\d{5}$/.test(code) ? code.slice(2) : '';
+    const forumCode = /^(sh|sz)\d{6}$/.test(code) ? code.slice(2)
+      : /^hk\d{5}$/.test(code) ? code.slice(2) : '';
     if (!forumCode) {
       await window.miniapp.output.show({
         title: stockName + ' · 股吧看点',
@@ -267,7 +267,7 @@
             '如果页面访问失败、被拦截、内容为空或无法确认对应股票，明确报告失败原因，不要用其他来源或常识冒充股吧观点。',
             '输出必须简洁，中文总长度严格控制在800字以内，建议300-500字；不要表格，不要长篇背景介绍，不要逐帖罗列，不要重复结论。',
             '只按以下四个小标题输出：**整体情绪**（热度、样本范围和总体倾向）；**多空分歧**（各自最核心的一两条理由）；**关键关注**（最值得留意的催化、争议或风险）；**简要结论**（一句话概括舆情及其局限）。股吧言论不代表事实，也不构成投资建议。'
-          ].join('\\n'),
+          ].join('\n'),
           input: {
             stock: { name: stockName, code: code.toUpperCase() },
             forumUrl
@@ -280,7 +280,7 @@
         const rawContent = String(output).trim();
         const characters = Array.from(rawContent);
         const content = characters.length > 800
-          ? characters.slice(0, 780).join('').replace(/\\s+$/, '') + '\\n\\n（内容已按800字上限截断）'
+          ? characters.slice(0, 780).join('').replace(/\s+$/, '') + '\n\n（内容已按800字上限截断）'
           : rawContent;
         cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + GUBA_CACHE_TTL };
         await writeGubaCache(cache);
