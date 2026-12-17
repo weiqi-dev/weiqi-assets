@@ -3,8 +3,12 @@
   "name": "财经快讯",
   "description": "浏览同花顺财经新闻，标题默认收起摘要，支持连续加载与简洁 AI 汇总弹层。",
   "type": "miniapp",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "entry": "index.html",
   "category": "财经",
-  "files": ["index.html", "styles/app.css", "scripts/main.js"]
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/main.js"
+  ]
 }
