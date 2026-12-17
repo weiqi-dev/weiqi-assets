@@ -113,7 +113,7 @@
     {
       "id": "calendar",
       "type": "miniapp",
-      "name": "万年历与休假查询",
+      "name": "万年历",
       "summary": "查看公历、农历、节气和传统节日，查询中国法定节假日、连休日期及调休上班安排。",
       "path": "mini-apps/calendar/miniapp.json",
       "category": "生活"
