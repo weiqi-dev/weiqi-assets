@@ -101,7 +101,7 @@
       main.className = 'record-main';
       const name = document.createElement('div');
       name.className = 'record-name';
-      name.textContent = record.name;
+      name.textContent = '录音';
       const meta = document.createElement('div');
       meta.className = 'record-meta';
       meta.textContent = formatDate(record.createdAt) + ' · ' + formatDuration(record.durationMs) + ' · ' + formatSize(record.size);
@@ -116,7 +116,7 @@
       play.addEventListener('click', async () => {
         try {
           await window.miniapp.audio.play(record.id);
-          setStatus('播放器已打开，请在宿主播放器中点击播放');
+          setStatus('正在播放录音');
         } catch (error) {
           setStatus(error && error.message ? error.message : '打开播放器失败', true);
         }
