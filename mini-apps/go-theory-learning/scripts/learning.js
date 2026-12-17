@@ -46,8 +46,8 @@
         throw new Error('LLM 未通过 OutputService 返回 JSONL 文件，请重试');
       }
 
-      const source = (await jsonFile.blob.text()).replace(/^\\uFEFF/, '');
-      const lines = source.split(/\\r?\\n/).filter(line => line.trim());
+      const source = (await jsonFile.blob.text()).replace(/^\uFEFF/, '');
+      const lines = source.split(/\r?\n/).filter(line => line.trim());
       if (lines.length !== batchSize) {
         throw new Error(`JSONL 文件应包含 ${batchSize} 行，实际收到 ${lines.length} 行`);
       }
