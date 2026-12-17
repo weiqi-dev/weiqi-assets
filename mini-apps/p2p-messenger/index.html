@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fa">
+  <title>点对点通信</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand-mark">P2P</div>
+      <div><h1>点对点通信</h1><p>两台设备直接互发消息和文件</p></div>
+    </header>
+
+    <section id="connect-panel" class="panel">
+      <div class="section-title"><h2>建立连接</h2><span>端到端直连</span></div>
+      <button id="create" class="primary wide" type="button">创建房间</button>
+      <div class="separator"><span>或加入已有房间</span></div>
+      <label>房间号<input id="room-id" type="text" maxlength="64" autocomplete="off" placeholder="输入对方提供的房间号"></label>
+      <label>连接密码<input id="secret" type="password" maxlength="128" autocomplete="off" placeholder="输入对方提供的连接密码"></label>
+      <button id="join" class="secondary wide" type="button">加入房间</button>
+      <p class="hint">创建方将房间号和连接密码分别提供给对方。连接成功后，双方都可以主动发送消息和文件。</p>
+    </section>
+
+    <section id="session-panel" class="panel hidden">
+      <div class="session-head">
+        <div><h2>通信会话</h2><p id="connection-state" class="state">正在连接</p></div>
+        <button id="disconnect" class="quiet" type="button">断开</button>
+      </div>
+      <div id="credentials" class="credentials hidden">
+        <div><span>房间号</span><strong id="credential-room"></strong></div>
+        <div><span>连接密码</span><strong id="credential-secret"></strong></div>
+        <p>请将这两项信息分别发送给对方。连接成功后即可开始通信。</p>
+      </div>
+      <div id="messages" class="messages" aria-live="polite">
+        <p class="empty">连接成功后，可以在这里收发消息和文件。</p>
+      </div>
+      <form id="message-form" class="composer">
+        <input id="message" type="text" maxlength="10000" autocomplete="off" placeholder="输入消息…" aria-label="消息内容">
+        <button id="send" class="primary" type="submit" disabled>发送</button>
+      </form>
+      <div class="file-row">
+        <label class="file-picker">选择文件<input id="file" type="file" hidden></label>
+        <span id="file-name">单个文件最大 50 MB</span>
+      </div>
+      <div id="transfer" class="transfer hidden"></div>
+    </section>
+    <p id="status" class="status" role="status">请选择创建房间或加入房间。</p>
+  </main>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
