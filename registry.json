@@ -2,7 +2,7 @@
   "$schema": "./schema/registry.schema.json",
   "schemaVersion": 1,
   "name": "weiqi-assets",
-  "description": "weiqi-bot 的开放扩展资源库：插件工件、LLM 工具声明、提示词与小程序资源，供宿主按需发现、安装或同步。",
+  "description": "weiqi-bot 的开放扩展资源库：插件工件、LLM 工具声明与小程序资源，供宿主按需发现、安装或同步。",
   "baseUrl": "https://weiqi-dev.github.io/weiqi-assets/",
   "resources": [
     {
@@ -61,14 +61,6 @@
       "specVersion": 1,
       "path": "plugins/workflow-operator/crypto/plugin.json",
       "category": "算子"
-    },
-    {
-      "id": "prompt.core",
-      "type": "prompt",
-      "name": "核心提示词",
-      "summary": "宿主 Prompt Manager 的完整提示词文本；按 Prompt ID 同步覆盖，不执行远端代码。",
-      "path": "prompts/core/prompt.json",
-      "category": "开发"
     },
     {
       "id": "go-theory-learning",
