@@ -3,7 +3,7 @@
   "name": "股票行情",
   "description": "支持股票代码与自然语言识别查询，管理自选股、按需查看沪深 A 股融资余额与融券余额，并分析东方财富股吧讨论动向。",
   "type": "miniapp",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "entry": "index.html",
   "category": "财经",
   "files": [
