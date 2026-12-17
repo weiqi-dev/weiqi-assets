@@ -72,8 +72,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .sheet h2 { margin: 0; font-size: 17px; }
 .close-btn { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; padding: 0; background: transparent; color: var(--muted); font-size: 26px; }
 .sheet label { display: block; margin: 10px 0 5px; color: #66778d; font-size: 13px; }
-.sheet input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: #fbfcfe; color: var(--ink); font: inherit; }
-.sheet input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(65, 111, 181, .1); }
+.sheet input, .sheet textarea { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: #fbfcfe; color: var(--ink); font: inherit; }
+.sheet textarea { min-height: 88px; resize: vertical; line-height: 1.6; }
+.sheet input:focus, .sheet textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(65, 111, 181, .1); }
 .favorites-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
  .favorite-card { position: relative; display: block; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .favorite-main { display: block; width: 100%; min-width: 0; padding: 12px 48px 12px 14px; border: 0; border-radius: 0; background: transparent; color: inherit; text-align: left; }
