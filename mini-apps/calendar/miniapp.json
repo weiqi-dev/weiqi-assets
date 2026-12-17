@@ -1,9 +1,9 @@
 {
   "id": "calendar",
-  "name": "万年历与休假查询",
+  "name": "万年历",
   "description": "查看公历、农历、节气和传统节日，查询中国法定节假日与调休上班安排。",
   "type": "miniapp",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "entry": "index.html",
   "category": "生活",
   "files": [
