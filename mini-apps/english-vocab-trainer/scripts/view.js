@@ -6,7 +6,7 @@
 
   function clear() { panel.replaceChildren(); }
   function setStatsVisibility(hidden) {
-    document.getElementById('stats-toggle').hidden = hidden;
+    document.getElementById('stats-panel').hidden = hidden;
     document.getElementById('stats').hidden = hidden;
   }
   function add(node) { panel.append(node); }
