@@ -13,9 +13,25 @@
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
   }
+  function localizedDescription(record, fallback = '天气情况') {
+    if (!record || typeof record !== 'object') return fallback;
+    const candidates = [
+      record.lang_xx,
+      record.lang_zh_cn,
+      record.lang_zh,
+      record.weatherDesc
+    ];
+    for (const entries of candidates) {
+      const value = Array.isArray(entries) && entries[0] && entries[0].value;
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+    return fallback;
+  }
   async function getWeather(city) {
-    const url = 'https://wttr.in/' + encodeURIComponent(city) + '?format=j1&lang=zh';
-    const response = await window.miniapp.network.fetch(url);
+    const url = 'https://wttr.in/' + encodeURIComponent(city) + '?format=j1&lang=zh-cn';
+    const response = await window.miniapp.network.fetch(url, {
+      'Accept-Language': 'zh-CN,zh;q=0.9'
+    });
     if (!response.ok) throw new Error('天气接口请求失败：HTTP ' + response.status);
     const data = JSON.parse(response.text);
     const current = data.current_condition && data.current_condition[0];
@@ -25,7 +41,7 @@
       city,
       temp: current.temp_C,
       feels: current.FeelsLikeC,
-      description: current.lang_zh && current.lang_zh[0] ? current.lang_zh[0].value : (current.weatherDesc?.[0]?.value || '天气情况'),
+      description: localizedDescription(current),
       humidity: current.humidity,
       wind: current.windspeedKmph,
       windDirection: current.winddir16Point,
@@ -33,7 +49,7 @@
         date: day.date,
         max: day.maxtempC,
         min: day.mintempC,
-        description: day.hourly?.[4]?.lang_zh?.[0]?.value || day.hourly?.[4]?.weatherDesc?.[0]?.value || '—',
+        description: localizedDescription(day.hourly?.[4], '—'),
         rain: day.hourly?.[4]?.chanceofrain || '0'
       }))
     };
