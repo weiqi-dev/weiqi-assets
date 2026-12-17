@@ -32,9 +32,13 @@
       const link = document.createElement('a');
       link.className = 'repo';
       link.href = 'https://github.com/' + project.repo;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
       link.textContent = project.repo;
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        window.miniapp.navigation.open({ path: link.href }).catch(error => {
+          status(error instanceof Error ? error.message : String(error), true);
+        });
+      });
       top.append(rank, link);
       const description = document.createElement('p');
       description.className = 'description';
