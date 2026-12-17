@@ -45,7 +45,7 @@ h2 { margin: 0; font-size: 16px; }
 .record-meta { margin-top: 5px; color: var(--muted); font-size: 11px; }
 .record-actions { display: flex; flex: none; gap: 4px; }
 .record-actions button { min-height: 34px; padding: 7px 10px; border-radius: 9px; font-size: 12px; }
-.play, .rename { background: #eaf0f8; color: var(--primary); }
+.play, .rename, .download { background: #eaf0f8; color: var(--primary); }
 .record-editor { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .record-editor input { flex: 1; min-width: 100px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; }
 .record-editor button { min-height: 34px; padding: 7px 10px; border-radius: 8px; background: #eaf0f8; color: var(--primary); font-size: 12px; }
