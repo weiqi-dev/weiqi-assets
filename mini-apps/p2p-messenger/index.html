@@ -37,10 +37,10 @@
       <div id="messages" class="messages" aria-live="polite">
         <p class="empty">连接成功后，可以在这里收发消息和文件。</p>
       </div>
-      <form id="message-form" class="composer">
+      <div class="composer">
         <input id="message" type="text" maxlength="10000" autocomplete="off" placeholder="输入消息…" aria-label="消息内容">
-        <button id="send" class="primary" type="submit" disabled>发送</button>
-      </form>
+        <button id="send" class="primary" type="button" disabled>发送</button>
+      </div>
       <div class="file-row">
         <label class="file-picker">选择文件<input id="file" type="file" hidden></label>
         <span id="file-name">单个文件最大 50 MB</span>
