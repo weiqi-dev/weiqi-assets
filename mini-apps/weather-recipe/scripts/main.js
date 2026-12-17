@@ -106,8 +106,26 @@
     return '';
   }
 
+  function recipeParts(text) {
+    const lines = clean(text).split(/\n/).map(line => line.trim()).filter(Boolean);
+    let title = '今日食谱';
+    if (lines.length) {
+      const labeled = lines[0].match(/^(?:菜名|标题)\\s*[：:]\\s*(.+)$/);
+      if (labeled) {
+        title = labeled[1].trim();
+        lines.shift();
+      } else if (/^(?:菜名|标题)\\s*[：:]?$/.test(lines[0])) {
+        lines.shift();
+        title = lines.shift() || title;
+      } else {
+        title = lines.shift();
+      }
+    }
+    return { title, lines };
+  }
+
   function recipeDetail(item) {
-    const lines = clean(item.text).split(/\n/).map(line => line.trim()).filter(Boolean);
+    const lines = recipeParts(item.text).lines;
     const content = [];
     for (const line of lines) {
       if (/^(?:菜名|理由|推荐理由)\s*[：:]/.test(line)) continue;
@@ -278,9 +296,9 @@
     const root = $('recipe');
     if (!root) return;
     root.replaceChildren();
-    const lines = clean(text).split(/\n/).map(line => line.trim()).filter(Boolean);
-    let title = lines.shift() || '今日食谱';
-    title = title.replace(/^(?:菜名|标题)\s*[：:]\s*/, '').replace(/^#+\s*/, '');
+    const parts = recipeParts(text);
+    const lines = parts.lines;
+    const title = parts.title.replace(/^#+\\s*/, '');
     root.appendChild(node('h2', '', title));
 
     let currentSection = null;
@@ -351,7 +369,7 @@
     }
     state.favorites.forEach(item => {
       const card = node('article', 'favorite-card');
-      const title = node('h3', '', fieldValue(item.text, ['菜名', '标题']) || '未命名食谱');
+      const title = node('h3', '', recipeParts(item.text).title || '未命名食谱');
       const detail = node('p', 'favorite-detail', recipeDetail(item));
       const meta = node('time', 'favorite-time', timeLabel(item.savedAt));
       const remove = node('button', 'remove-favorite');
@@ -436,6 +454,9 @@
     $('favorite-btn').addEventListener('click', toggleFavorite);
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => hideOverlay(btn.getAttribute('data-close')));
+    });
+    document.querySelectorAll('.sheet').forEach(sheet => {
+      sheet.addEventListener('click', event => event.stopPropagation());
     });
     document.querySelectorAll('.overlay').forEach(overlay => {
       overlay.addEventListener('click', event => {
