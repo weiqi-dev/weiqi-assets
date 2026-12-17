@@ -54,18 +54,9 @@ h1 { font-size: 20px; margin: 0; }
 }
 .tab.active { background: var(--primary); color: #fff; box-shadow: 0 4px 10px rgba(59, 110, 245, 0.28); }
 
-.stats-toggle {
-  display: flex; align-items: center; justify-content: space-between;
-  width: 100%; border: 0; background: transparent; color: var(--muted);
-  padding: 4px 6px 6px; font-size: 12px; font-family: inherit;
-  cursor: pointer;
-}
-.stats-arrow { font-size: 14px; transition: transform 0.2s; }
-
 .stats {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
 }
-.stats.collapsed { display: none; }
 .stat {
   background: var(--panel); border-radius: 12px; padding: 12px 6px;
   text-align: center; box-shadow: var(--shadow);
@@ -166,7 +157,7 @@ button.ghost:hover { background: #e4ecfb; }
 .result-status { margin-top: 3px; font-size: 12.5px; text-align: left; }
 .result-status.ok { color: var(--ok); }
 .result-status.no { color: var(--no); }
-.stats-toggle[hidden], .stats[hidden] { display: none !important; }
+.stats-panel[hidden], .stats[hidden] { display: none !important; }
 
 .history-list { display: flex; flex-direction: column; gap: 10px; }
 .history-item {
@@ -235,7 +226,10 @@ h1 { margin: 0; color: #29374a; font-size: 23px; line-height: 1.3; }
   color: #6f7e90; font-size: 13px; font-weight: 600;
 }
 .tab.active { background: #416fb5; color: #fff; box-shadow: none; }
-.stats-toggle { color: #8792a0; padding: 5px 4px 7px; font-size: 12px; }
+.stats-panel { margin-bottom: 14px; }
+.stats-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 3px 8px; }
+.stats-title { margin: 0; color: #8792a0; font-size: 12px; font-weight: 600; }
+.stats-panel .stats { margin-bottom: 0; }
 .stats { gap: 9px; margin-bottom: 14px; }
 .stat {
   min-width: 0; padding: 12px 6px; border: 1px solid #e7ecf2;
@@ -277,8 +271,7 @@ button.ghost { background: #edf1f6; color: #62738a; }
 .app.quiz-active { padding-top: max(8px, env(safe-area-inset-top)); }
 .quiz-active .topbar,
 .quiz-active .tabs,
-.quiz-active .stats-toggle,
-.quiz-active .stats { display: none !important; }
+.quiz-active .stats-panel { display: none !important; }
 .quiz-active .panel { padding: 10px; }
 .quiz-toolbar { display: flex; align-items: center; gap: 10px; margin: 0 2px 10px; }
 .quiz-counter { flex: none; color: var(--muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
@@ -296,14 +289,12 @@ button.ghost { background: #edf1f6; color: #62738a; }
 
 
 /* AI 学习总结 */
-.study-tools { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 .ai-summary-button {
-  min-height: 36px; border: 1px solid #dce5f0; border-radius: 10px;
-  padding: 7px 13px; background: #f3f6fa; color: #416fb5;
-  font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer;
+  min-width: 42px; min-height: 30px; border: 1px solid #dce5f0; border-radius: 9px;
+  padding: 4px 12px; background: #f3f6fa; color: #416fb5;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .ai-summary-button:disabled { opacity: .6; cursor: wait; }
-.quiz-active .study-tools { display: none !important; }
 .ai-dialog-backdrop {
   position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center;
   justify-content: center; padding: 18px; background: rgba(25, 38, 56, .42);
