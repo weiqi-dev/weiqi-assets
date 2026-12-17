@@ -128,7 +128,6 @@
     const originalText = button.textContent;
     button.disabled = true;
     button.textContent = 'AI 分析中…';
-    const dialog = createDialog('正在读取学习记录并生成总结，请稍候…', true);
     try {
       const learning = await collectLearningData();
       const result = await window.miniapp.llm.execute({
@@ -150,11 +149,9 @@
         (result.data && JSON.stringify(result.data))
       );
       if (!output || !String(output).trim()) throw new Error('AI 没有返回有效的学习总结。');
-      dialog.body.classList.remove('is-loading');
-      dialog.body.textContent = String(output).trim();
+      createDialog(String(output).trim());
     } catch (error) {
-      dialog.body.classList.remove('is-loading');
-      dialog.body.textContent = '生成学习总结失败：' + (error instanceof Error ? error.message : String(error));
+      createDialog('生成学习总结失败：' + (error instanceof Error ? error.message : String(error)));
     } finally {
       button.disabled = false;
       button.textContent = originalText;
