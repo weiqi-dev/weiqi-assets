@@ -164,7 +164,7 @@
       "name": "录音",
       "summary": "开始录音需宿主确认麦克风权限；录音保存在本机历史中，可通过宿主播放器回放或删除。",
       "path": "mini-apps/voice-recorder/miniapp.json",
-      "category": "工具"
+      "category": "生活"
     }
   ]
 }
