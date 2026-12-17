@@ -156,6 +156,41 @@
         editor.append(input, save, cancel);
         main.append(editor);
       });
+      const rename = document.createElement('button');
+      rename.className = 'rename';
+      rename.type = 'button';
+      rename.textContent = '改名';
+      rename.addEventListener('click', () => {
+        if (main.querySelector('.record-editor')) return;
+        const editor = document.createElement('div');
+        editor.className = 'record-editor';
+        const input = document.createElement('input');
+        input.className = 'record-name-input';
+        input.type = 'text';
+        input.maxLength = 100;
+        input.value = record.name || '录音';
+        input.setAttribute('aria-label', '录音名称');
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = '保存';
+        save.addEventListener('click', async () => {
+          const nextName = input.value.trim();
+          if (!nextName) { setStatus('录音名称不能为空', true); return; }
+          try {
+            await window.miniapp.audio.rename(record.id, nextName);
+            await loadHistory();
+            setStatus('录音名称已更新');
+          } catch (error) {
+            setStatus(error && error.message ? error.message : '修改名称失败', true);
+          }
+        });
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = '取消';
+        cancel.addEventListener('click', () => editor.remove());
+        editor.append(input, save, cancel);
+        main.append(editor);
+      });
       const remove = document.createElement('button');
       remove.className = 'delete';
       remove.type = 'button';
