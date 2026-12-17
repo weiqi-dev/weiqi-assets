@@ -225,7 +225,7 @@
       '输出要求：全文严格控制在500字以内，尽可能简洁、点到为止，不写长篇说明。',
       '给出菜名、简短推荐理由、主要食材及大致用量、关键调味料用量、简要做法（3至4步）和一句小贴士。',
       '步骤要清楚说明关键操作与必要火候，不必写繁琐准备过程，不要展开常识解释。',
-      '推荐理由结合天气简单说明即可；不编造营养数据，不提供医疗或投资类建议。',
+      '推荐理由必须只用一句话，简短说明天气与这道菜的适配原因；不编造营养数据，不提供医疗或投资类建议。',
       '严格按提供的 JSON Schema 返回结构化数据；字段内容只写实际内容，不要在字段值中重复“菜名：”“做法：”等标签。',
       '全文内容尽量简洁，控制在500字以内。'
     ].join('\n');
@@ -271,6 +271,12 @@
       const section = node('section', 'recipe-section');
       section.appendChild(node('h3', '', title));
       const body = node('div', 'recipe-section-body');
+      if (title === '食材与用量' || title === '调味料') {
+        body.textContent = items.join('，');
+        section.appendChild(body);
+        root.appendChild(section);
+        return;
+      }
       items.forEach((value, index) => {
         const item = node(ordered ? 'div' : 'p', ordered ? 'recipe-step' : 'recipe-line');
         if (ordered) {
