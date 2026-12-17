@@ -20,12 +20,12 @@
           '',
           '输出格式采用 JSONL（JSON Lines），不是普通 JSON 数组，也不是带 items 字段的 JSON 对象。',
           '必须使用 OutputService 工具生成一个文件：先调用 output_create 创建 format 为 json 的文件，再调用 output_append 追加文件内容，最后调用 output_finalize 完成文件。',
-          '文件内容必须恰好有 batchSize 行有效 JSON；每一行都是一个完整、独立的知识点 JSON 对象，包含 title、content、keyPoints、quiz 字段。',
+          '文件内容必须包含至少 batchSize 个完整、独立的知识点 JSON 对象，每个对象包含 title、content、keyPoints、quiz 字段。对象之间可以换行或空格分隔；不要依赖固定行数。',
           '每行 JSON 对象结构：{"title":"...","content":"...","keyPoints":["..."],"quiz":{"type":"choice","question":"...","options":["...","...","..."],"answer":"...","explanation":"..."}}。',
           '严禁输出 {"items":[...]}、JSON 数组、Markdown 代码围栏、行号、注释或 JSON 以外的文本。',
-          '每行必须独立且完整，行与行之间只使用一个换行符。文件最后可以有一个换行符。',
+          '每个知识点必须是独立且完整的 JSON 对象；允许 JSON 对象内部换行或缩进，对象之间用空白分隔即可。',
           '先准备好全部 batchSize 条记录，再按原顺序写入文件。output_append 每次 content 不超过约 2000 个字符；可以把多行合并到一个分片，也可以在 JSON 对象内部切分分片，但所有分片必须严格按顺序原样追加，不得重复或遗漏字符。',
-          '必须恰好写入 batchSize 个 JSON 对象，不能少、不能多。所有内容追加完成后才调用 output_finalize。',
+          '至少写入 batchSize 个完整 JSON 对象。所有内容追加完成后才调用 output_finalize。',
           '不要把 JSONL 内容放在普通文本回复中；只有完成文件追加和 output_finalize 后才算成功。',
           '最终普通文本回复只需简短说明文件已生成，不要重复文件内容。'
         ].join(String.fromCharCode(10)),
@@ -47,30 +47,54 @@
       }
 
       const source = (await jsonFile.blob.text()).replace(/^\uFEFF/, '');
-      const lines = source.split(/\r?\n/).filter(line => line.trim());
-      if (lines.length !== batchSize) {
-        throw new Error(`JSONL 文件应包含 ${batchSize} 行，实际收到 ${lines.length} 行`);
-      }
-
-      const records = lines.map((line, index) => {
-        try {
-          const item = JSON.parse(line);
-          if (!item || typeof item !== 'object' || Array.isArray(item)) {
-            throw new Error('每行必须是一个 JSON 对象');
+      // Extract complete top-level JSON objects; formatting and line breaks are irrelevant.
+      const records = [];
+      let objectStart = -1;
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+      for (let i = 0; i < source.length; i++) {
+        const char = source[i];
+        if (objectStart < 0) {
+          if (char === '{') {
+            objectStart = i;
+            depth = 1;
+            inString = false;
+            escaped = false;
           }
-          return item;
-        } catch (error) {
-          const detail = error instanceof Error ? error.message : String(error);
-          throw new Error(`JSONL 第 ${index + 1} 行解析失败：${detail}`);
+          continue;
         }
-      });
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (char === '\\\\') escaped = true;
+          else if (char === '"') inString = false;
+          continue;
+        }
+        if (char === '"') inString = true;
+        else if (char === '{') depth++;
+        else if (char === '}') {
+          depth--;
+          if (depth === 0) {
+            try {
+              const item = JSON.parse(source.slice(objectStart, i + 1));
+              if (item && typeof item === 'object' && !Array.isArray(item)) records.push(item);
+            } catch {
+              // Ignore malformed fragments and continue looking for complete records.
+            }
+            objectStart = -1;
+          }
+        }
+      }
 
       const batchNo = G.state.nextBatch++;
-      G.activeBatchSize = batchSize;
-      const items = records.map((item, index) => G.normalizeItem(item, batchNo, index)).filter(Boolean);
-      if (items.length !== batchSize) {
-        throw new Error(`JSONL 中有知识点字段不完整，合格 ${items.length}/${batchSize} 条，请重新获取`);
+      const items = records
+        .map((item, index) => G.normalizeItem(item, batchNo, index))
+        .filter(Boolean)
+        .slice(0, batchSize);
+      if (items.length < batchSize) {
+        throw new Error(`只获取到 ${items.length} 条有效知识点 JSON 记录，需要 20 条，请重试`);
       }
+      G.activeBatchSize = items.length;
       G.state.queue.push(...items);
       await G.save();
       G.phase = 'lesson';
