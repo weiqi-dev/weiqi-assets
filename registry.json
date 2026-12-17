@@ -154,7 +154,7 @@
       "id": "weather-recipe",
       "type": "miniapp",
       "name": "不时不食",
-      "summary": "根据当天天气与温度，用 AI 推荐简单的一餐，支持自定义城市、饮食偏好与食谱收藏。",
+      "summary": "结合城市实时天气与温度生成详细家常食谱，包含食材用量、准备工作、分步烹饪做法和实用小贴士，支持自定义饮食偏好与收藏。",
       "path": "mini-apps/weather-recipe/miniapp.json",
       "category": "生活"
     }
