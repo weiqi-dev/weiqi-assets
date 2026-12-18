@@ -401,3 +401,25 @@ body > footer {
 .content-panel .confirmed-row:last-child {
   border-bottom: 1px solid #e7e2f1 !important;
 }
+
+
+/* Enforce a complete four-sided outline for every list entry, regardless of
+   whether it is first, middle, last, or nested in a date group. */
+.content-panel .group-card,
+.content-panel .personal-item,
+.content-panel .match-card,
+.content-panel .confirmed-card,
+.content-panel .confirmed-row {
+  border: 1px solid #e4dff0 !important;
+  border-radius: 12px !important;
+  background: #f9f7fd;
+}
+.content-panel .match-card,
+.content-panel .confirmed-card { padding: 13px; }
+.content-panel .confirmed-row { padding: 13px 14px; }
+.content-panel .confirmed-row + .confirmed-row {
+  border-top: 1px solid #e4dff0 !important;
+}
+.content-panel .match-card + .match-card,
+.content-panel .confirmed-card + .confirmed-card { margin-top: 9px; }
+.content-panel .confirmed-day { gap: 9px; }
