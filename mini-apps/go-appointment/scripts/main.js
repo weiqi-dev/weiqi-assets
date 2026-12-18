@@ -156,14 +156,14 @@
     const created = matches.filter(match => match.creatorId === me() && match.status !== 'matched');
     const applied = matches.filter(match => match.status !== 'matched' && match.creatorId !== me()
       && (match.applicants || []).some(item => item.memberId === me() && item.status === 'pending'));
-    $('content').innerHTML = tabs()
+    $('content').innerHTML = '<div class="content-panel">' + tabs()
       + '<div class="section"><div class="section-head"><h2>已约对局</h2><span>' + confirmed.length + ' 条</span></div>'
       + (confirmed.length ? confirmed.map(match => matchCard(match, 'confirmed')).join('') : '<p class="empty">双方确认的对局会显示在这里。</p>') + '</div>'
       + '<div class="section"><div class="section-head"><h2>预约对局</h2><span>' + (created.length + applied.length) + ' 条</span></div>'
       + '<button class="primary full" data-action="new-match">＋ 发布对局</button>'
       + created.map(match => matchCard(match, 'created')).join('') + applied.map(match => matchCard(match, 'applied')).join('')
       + (created.length + applied.length ? '' : '<p class="empty">你发布的邀约和提交的申请会显示在这里。</p>') + '</div>'
-      + (state.room.ownerId === me() ? '<div class="group-footer"><button class="text-button danger-text" data-action="disband">解散约棋群</button></div>' : '');
+      + (state.room.ownerId === me() ? '<div class="group-footer"><button class="text-button danger-text" data-action="disband">解散约棋群</button></div>' : '') + '</div>';
   }
   function renderBoard() {
     const allMatches = state.room.matches || [];
@@ -190,7 +190,7 @@
       list = matches.length ? matches.map(match => matchCard(match, 'board')).join('')
         : '<p class="empty">暂时没有可预约的对局。</p>';
     }
-    $('content').innerHTML = tabs() + link + list;
+    $('content').innerHTML = '<div class="content-panel">' + tabs() + link + list + '</div>';
   }
   function render() {
     if (!state.room) return showEntry();
