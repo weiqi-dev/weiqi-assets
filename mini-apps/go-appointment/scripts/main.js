@@ -428,6 +428,12 @@
       state.profile = await AppStore.loadProfile();
       state.entryTab = state.profile.name ? 'created' : 'nickname';
       showEntry();
+      // 启动时清理本机记住的所有群中的过期预约，避免只清理当前进入的群。
+      void (async () => {
+        for (const group of state.profile.groups) {
+          try { await AppStore.readRoom(group.roomId); } catch (_) { /* 群已解散或暂时离线，不影响入口 */ }
+        }
+      })();
     } catch (error) {
       $('content').innerHTML = '<p class="empty error-text">' + esc(errorText(error)) + '</p>';
     }
