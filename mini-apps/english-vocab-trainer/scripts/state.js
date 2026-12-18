@@ -109,9 +109,9 @@
       return ids;
     },
 
-    startSession: (pool, types, count) => {
+    startSession: (pool, types) => {
       S.session = {
-        questions: window.VocabQuiz.generateRound(pool, types, count),
+        questions: window.VocabQuiz.generateRound(pool, types, 10),
         idx: 0,
         selected: '',
         checked: false,
