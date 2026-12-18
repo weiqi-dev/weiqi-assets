@@ -75,6 +75,17 @@ h1 { font-size: 17px; font-weight: 650; }
 .invite-code span { width: 100%; color: var(--muted); font-size: 10px; }
 .invite-code strong { color: #314d72; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 25px; letter-spacing: 5px; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (min-width: 700px) { .app { padding-left: 20px; padding-right: 20px; } .messages { padding: 20px 22px; } }
+@media (min-width: 760px) {
+  body { display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .app {
+    width: min(100%, 720px);
+    max-width: 720px;
+    height: min(760px, calc(100dvh - 40px));
+    padding: 10px 12px;
+  }
+  .topbar { min-height: 46px; margin-bottom: 8px; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 11px; }
+  .messages { padding: 16px 18px; }
+}
 @media (max-width: 420px) { .entry-card { padding: 22px 18px 17px; } .messages { padding: 13px 9px; } .message.theirs .bubble { width: 78%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; } }
