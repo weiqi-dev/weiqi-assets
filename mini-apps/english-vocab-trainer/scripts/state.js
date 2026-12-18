@@ -1,10 +1,11 @@
 (() => {
   const INDEX_KEY = 'vocab-index';
   const STATE_KEY = 'vocab-state';
+  const SETUP_KEY = 'vocab-setup';
   const HISTORY_PAGE = 20;
 
   const S = {
-    INDEX_KEY, STATE_KEY, HISTORY_PAGE,
+    INDEX_KEY, STATE_KEY, SETUP_KEY, HISTORY_PAGE,
     // 持久化索引: { questionIds:[], practicedWordIds:[] }
     index: { questionIds: [], practicedWordIds: [] },
     // 软件状态(不持久化): { answers:{}, byWord:{} }
@@ -42,11 +43,26 @@
         S.index.questionIds = Array.isArray(raw.questionIds) ? raw.questionIds : [];
         S.index.practicedWordIds = Array.isArray(raw.practicedWordIds) ? raw.practicedWordIds : [];
       }
+      const setup = await window.miniapp.storage.get(SETUP_KEY);
+      if (setup && typeof setup === 'object') {
+        const validTypes = Array.isArray(setup.types)
+          ? setup.types.filter(type => window.VocabQuiz.TYPES.some(item => item.key === type))
+          : [];
+        S.pendingTypes = validTypes.length ? Array.from(new Set(validTypes)) : ['zh2en', 'en2zh'];
+        S.pendingCount = [5, 10, 15, 20].includes(Number(setup.count)) ? Number(setup.count) : 10;
+      }
       const st = await window.miniapp.storage.get(STATE_KEY);
       if (st && typeof st === 'object') {
         S.stats.answered = Number(st.answered) || 0;
         S.stats.correct = Number(st.correct) || 0;
       }
+    },
+
+    saveSetup: async () => {
+      await window.miniapp.storage.set(SETUP_KEY, {
+        types: (S.pendingTypes || ['zh2en', 'en2zh']).slice(),
+        count: S.pendingCount || 10
+      });
     },
 
     saveStats: async () => {
