@@ -10,18 +10,30 @@
 <body>
   <main class="app">
     <header><div class="mark">☀</div><div><h1>天气</h1><p class="subtitle">实时天气 · 三日预报 · 常用城市</p></div></header>
-    <section class="panel search">
-      <label for="city">查询城市</label>
-      <div class="search-row"><input id="city" placeholder="输入城市，如 北京、上海、Paris"><button id="query" class="primary">查询</button></div>
-      <p id="status" class="status" role="status">天气数据来自 wttr.in，可能存在延迟。</p>
+    <nav class="tabs" aria-label="天气页面">
+      <button class="tab active" type="button" data-tab="favorites">自选</button>
+      <button class="tab" type="button" data-tab="query">查询</button>
+    </nav>
+    <section id="favorites-view" class="tab-panel">
+      <section class="panel">
+        <div class="section-head"><h2>自选城市</h2><button id="refresh" class="quiet">刷新全部</button></div>
+        <div id="favorites" class="favorites"><p class="empty">还没有自选城市，去查询并添加吧。</p></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>天气详情</h2></div>
+        <div id="favorites-weather" class="empty">添加城市后显示天气。</div>
+      </section>
     </section>
-    <section class="panel">
-      <div class="section-head"><h2 id="current-title">天气情况</h2><button id="save-city" class="secondary" disabled>收藏城市</button></div>
-      <div id="weather" class="empty">输入城市名称，查询天气。</div>
-    </section>
-    <section class="panel">
-      <div class="section-head"><h2>常用城市</h2><button id="refresh" class="quiet">刷新全部</button></div>
-      <div id="favorites" class="favorites"><p class="empty">还没有收藏城市。</p></div>
+    <section id="query-view" class="tab-panel" hidden>
+      <section class="panel search">
+        <label for="city">查询城市</label>
+        <div class="search-row"><input id="city" placeholder="输入城市，如 北京、上海、Paris"><button id="query" class="primary">查询</button></div>
+        <p id="status" class="status" role="status">天气数据来自 wttr.in，可能存在延迟。</p>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>天气详情</h2><button id="save-city" class="secondary" disabled>加入自选</button></div>
+        <div id="query-weather" class="empty">输入城市名称，查询天气。</div>
+      </section>
     </section>
     <footer>天气数据来自 wttr.in，仅供参考。</footer>
   </main>
