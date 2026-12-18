@@ -156,7 +156,7 @@
     const created = matches.filter(match => match.creatorId === me() && match.status !== 'matched');
     const applied = matches.filter(match => match.status !== 'matched' && match.creatorId !== me()
       && (match.applicants || []).some(item => item.memberId === me() && item.status === 'pending'));
-    $('content').innerHTML = '<div class="content-panel">' + tabs()
+    $('content').innerHTML = tabs() + '<div class="content-panel">'
       + '<div class="section"><div class="section-head"><h2>已约对局</h2><span>' + confirmed.length + ' 条</span></div>'
       + (confirmed.length ? confirmed.map(match => matchCard(match, 'confirmed')).join('') : '<p class="empty">双方确认的对局会显示在这里。</p>') + '</div>'
       + '<div class="section"><div class="section-head"><h2>预约对局</h2><span>' + (created.length + applied.length) + ' 条</span></div>'
@@ -190,7 +190,7 @@
       list = matches.length ? matches.map(match => matchCard(match, 'board')).join('')
         : '<p class="empty">暂时没有可预约的对局。</p>';
     }
-    $('content').innerHTML = '<div class="content-panel">' + tabs() + link + list + '</div>';
+    $('content').innerHTML = tabs() + '<div class="content-panel">' + link + list + '</div>';
   }
   function render() {
     if (!state.room) return showEntry();
