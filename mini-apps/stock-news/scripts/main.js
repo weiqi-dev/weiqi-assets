@@ -26,6 +26,26 @@
     return String(item.id || item.newsId || item.url || item.jumpUrl || item.title || '');
   }
 
+  function formatNewsTime(value) {
+    if (value === undefined || value === null || value === '') return '';
+    let date;
+    if (typeof value === 'number' || /^\\d+(?:\\.\\d+)?$/.test(String(value).trim())) {
+      const timestamp = Number(value);
+      date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp);
+    } else {
+      date = new Date(value);
+    }
+    if (Number.isNaN(date.getTime())) return String(value);
+    return new Intl.DateTimeFormat('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).format(date);
+  }
+
   function render() {
     const root = $('news');
     root.replaceChildren();
@@ -49,7 +69,7 @@
       });
       card.append(title);
       const meta = node('div', 'meta');
-      if (item.ctime || item.time) meta.append(node('span', '', item.ctime || item.time));
+      if (item.ctime || item.time) meta.append(node('span', '', formatNewsTime(item.ctime || item.time)));
       if (item.source) meta.append(node('span', '', item.source));
       if (item.tag || item.type) meta.append(node('span', 'tag', item.tag || item.type));
       card.append(meta, digest);
