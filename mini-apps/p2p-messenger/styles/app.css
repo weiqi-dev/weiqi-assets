@@ -91,3 +91,16 @@ h1 { font-size: 17px; font-weight: 650; }
 }
 @media (max-width: 420px) { .entry-card { padding: 22px 18px 17px; } .messages { padding: 13px 9px; } .message.theirs .bubble { width: 78%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; } }
+
+
+/* Host-aligned palette: purple gradient canvas with clear white header text. */
+:root { background: #667eea; }
+html, body {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #5a3d7a 100%) !important;
+}
+body { background-attachment: fixed; }
+header, .topbar, .top { color: #fff; }
+header h1, .topbar h1, .top h1, .brand-copy h1 { color: #fff; }
+header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
+  color: rgba(255, 255, 255, .82) !important;
+}
