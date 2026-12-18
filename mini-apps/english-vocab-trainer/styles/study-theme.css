@@ -1,0 +1,206 @@
+/* Quiet study room: calm sage background and readable neutral surfaces. */
+:root {
+  --bg: #edf0e9;
+  --panel: #fbfcf8;
+  --ink: #2d3932;
+  --muted: #78847b;
+  --line: #e1e7de;
+  --primary: #557565;
+  --primary-dark: #405f50;
+  --ok: #4d8063;
+  --ok-bg: #edf5ee;
+  --no: #b96c63;
+  --no-bg: #faf0ed;
+  --shadow: 0 5px 22px rgba(45, 62, 49, .055);
+  background: #edf0e9;
+}
+html, body {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  background: #edf0e9 !important;
+  color: var(--ink);
+}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #edf0e9 !important;
+  background-attachment: initial;
+}
+.topbar, header, .top { color: var(--ink); }
+header h1, .topbar h1, .top h1, .brand-copy h1 { color: #2d3932; }
+header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
+  color: #78847b !important;
+}
+.app > .status, .app > .notice, .app > .hint, .app > .foot,
+.app > footer, .app > #status, .app > #coverage, .app > .player-hint, body > footer {
+  color: #78847b !important;
+}
+
+
+/* Match the stock-quote segmented-tab style. */
+.tabs {
+  display: flex;
+  gap: 7px;
+  padding: 4px;
+  border: 0;
+  border-radius: 13px;
+  background: #e9edf5;
+  box-shadow: none;
+}
+.tab {
+  min-height: 40px;
+  padding: 8px 5px;
+  border-radius: 10px;
+  background: transparent;
+  color: #68748a;
+  font-weight: 650;
+}
+.tab.active {
+  background: #fff;
+  color: #315da9;
+  box-shadow: 0 2px 8px rgba(32, 50, 80, .08);
+}
+
+
+/* Separate the history navigation control from the detail card below. */
+.history-detail-back { margin-bottom: 14px; }
+
+
+/* Immersive vocabulary practice: quiet hierarchy, generous breathing room. */
+.brand-mark {
+  background: #dce7dc;
+  color: #456653;
+  box-shadow: none;
+}
+h1 { color: #2d3932; letter-spacing: .01em; }
+.tabs {
+  background: #e5eae2;
+  border: 1px solid #dfe6dc;
+  box-shadow: none;
+}
+.tab { color: #68766d; }
+.tab.active {
+  background: #fbfcf8;
+  color: #456653;
+  box-shadow: 0 1px 5px rgba(45, 62, 49, .08);
+}
+.stats-title { color: #69766d; }
+.stat {
+  border-color: #e2e8df;
+  background: rgba(251, 252, 248, .92);
+}
+.stat strong { color: #557565; }
+.stat span { color: #7d887f; }
+.panel {
+  border-color: #e2e8df;
+  background: #fbfcf8;
+  box-shadow: 0 5px 22px rgba(45, 62, 49, .045);
+}
+.view-head h2 { color: #2d3932; }
+.setup-title { color: #45554a; }
+.type-card, .count-btn {
+  border-color: #e1e7de;
+  background: #fff;
+  color: #3b4940;
+}
+.type-card small { color: #7b877e; }
+.type-card.selected {
+  border-color: #789481;
+  background: #f0f5ef;
+  box-shadow: inset 0 0 0 1px #789481;
+}
+.count-btn.selected, button.primary {
+  border-color: #557565;
+  background: #557565;
+  color: #fff;
+}
+.count-btn.selected { box-shadow: none; }
+button.primary:hover { background: #405f50; }
+button.primary:disabled { background: #c4d0c5; }
+button.ghost, .ai-summary-button {
+  background: #edf2eb;
+  color: #526e5d;
+}
+.progress { background: #e5eae2; }
+.progress-bar { background: #668574; }
+.question-card {
+  border-color: #e6ebe3;
+  background: #f5f7f1;
+}
+.q-prompt { color: #2d3932; }
+.q-hint { color: #7a867d; }
+.option {
+  border-color: #e2e8df;
+  background: #fff;
+  color: #35433a;
+}
+.option:hover:not(:disabled) {
+  border-color: #8ca392;
+  background: #f5f8f3;
+}
+.option .opt-label {
+  background: #edf2eb;
+  color: #557565;
+}
+.option.selected { border-color: #789481; background: #f0f5ef; }
+.option.correct { border-color: #7da28a; background: #edf5ee; }
+.option.wrong { border-color: #d6a19a; background: #faf0ed; }
+.feedback.ok { background: #edf5ee; color: #426d53; }
+.feedback.no { background: #faf0ed; color: #985b54; }
+.score-card {
+  background: #607d6b;
+  box-shadow: none;
+}
+.history-item, .word-card {
+  border-color: #e2e8df;
+  background: #fff;
+}
+.badge.type, .word-level {
+  background: #edf2eb;
+  color: #607968;
+}
+.search-input { border-color: #e1e7de; background: #fff; color: #35433a; }
+.search-input:focus { border-color: #789481; }
+.ai-dialog-header, .ai-dialog { border-color: #e2e8df; }
+.ai-dialog-close { background: #edf2eb; color: #526e5d; }
+
+/* While answering, remove nested card effects and keep the question dominant. */
+.quiz-active .panel {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.quiz-active .question-card {
+  padding: clamp(16px, 3vw, 24px);
+  border-color: #e2e8df;
+  border-radius: 16px;
+  background: #fbfcf8;
+}
+.quiz-active .q-prompt {
+  font-size: clamp(20px, 3.2vw, 24px);
+  line-height: 1.55;
+  font-weight: 650;
+}
+.quiz-active .options { gap: 10px; }
+.quiz-active .option {
+  min-height: 48px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.quiz-active .option .opt-label {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+.quiz-active .quiz-counter { color: #718076; }
+.quiz-active .progress { background: #e1e8df; }
+.quiz-active .feedback { border: 1px solid rgba(95, 130, 105, .12); }
+.quiz-active .actions { margin-top: 14px; }
+@media (max-width: 420px) {
+  .app { padding-top: max(14px, env(safe-area-inset-top)); }
+  .quiz-active .panel { padding: 4px; }
+  .quiz-active .question-card { padding: 15px; }
+  .quiz-active .option { min-height: 46px; }
+}
