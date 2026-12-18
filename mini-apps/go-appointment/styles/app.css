@@ -392,3 +392,12 @@ body > footer {
   background: #f9f7fd;
 }
 .content-panel .confirmed-row + .confirmed-row { border-top: 1px solid #e7e2f1; }
+
+
+/* Restore the bottom edge on the final item too; an earlier last-child rule
+   was removing it and made the cards look open at the bottom. */
+.content-panel .match-card:last-child,
+.content-panel .confirmed-card:last-child,
+.content-panel .confirmed-row:last-child {
+  border-bottom: 1px solid #e7e2f1 !important;
+}
