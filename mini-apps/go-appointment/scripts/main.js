@@ -197,6 +197,14 @@
       await openGroup(roomId);
       toast('约棋群已创建');
     }, '创建并进入');
+    const random = document.createElement('button');
+    random.type = 'button'; random.className = 'text-button random-room'; random.textContent = '随机生成群号';
+    random.addEventListener('click', () => {
+      const input = $('modal-fields').querySelector('[name="roomId"]');
+      input.value = AppStore.randomRoom();
+      input.focus();
+    });
+    $('modal-fields').append(random);
   }
   async function joinGroup() {
     ensureNickname();
