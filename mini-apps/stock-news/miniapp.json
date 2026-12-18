@@ -3,7 +3,7 @@
   "name": "财经快讯",
   "description": "浏览同花顺财经新闻，标题默认收起摘要，支持连续加载与简洁 AI 汇总弹层。",
   "type": "miniapp",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "entry": "index.html",
   "category": "财经",
   "files": [
