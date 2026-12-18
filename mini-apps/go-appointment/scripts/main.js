@@ -155,7 +155,8 @@
       + '<div class="section"><div class="section-head"><h2>预约对局</h2><span>' + (created.length + applied.length) + ' 条</span></div>'
       + '<button class="primary full" data-action="new-match">＋ 发布对局</button>'
       + created.map(match => matchCard(match, 'created')).join('') + applied.map(match => matchCard(match, 'applied')).join('')
-      + (created.length + applied.length ? '' : '<p class="empty">你发布的邀约和提交的申请会显示在这里。</p>') + '</div>';
+      + (created.length + applied.length ? '' : '<p class="empty">你发布的邀约和提交的申请会显示在这里。</p>') + '</div>'
+      + (state.room.ownerId === me() ? '<div class="group-footer"><button class="text-button danger-text" data-action="disband">解散约棋群</button></div>' : '');
   }
   function renderBoard() {
     const matches = (state.room.matches || []).filter(match => match.status === 'open')
@@ -280,6 +281,19 @@
     });
     await refresh(); toast('对局已取消并删除');
   }
+  async function disband() {
+    if (state.room.ownerId !== me()) throw new Error('只有群主可以解散约棋群');
+    const current = await window.miniapp.p2p.getRoomState(state.roomId);
+    if (current.deleted || !current.data) throw new Error('约棋群已经不存在');
+    await window.miniapp.p2p.deleteRoomState(state.roomId, current.version);
+    await AppStore.forgetGroup(state.profile, state.roomId);
+    state.room = null;
+    state.roomId = '';
+    clearInterval(refreshTimer);
+    state.entryTab = 'created';
+    showEntry();
+    toast('约棋群已解散');
+  }
   async function refresh(silent = false) {
     const result = await AppStore.readRoom(state.roomId);
     state.room = result.group;
@@ -296,6 +310,7 @@
       case 'reject': return decide(button.dataset.id, button.dataset.member, false);
       case 'withdraw': return withdraw(button.dataset.id);
       case 'cancel-match': return cancelMatch(button.dataset.id);
+      case 'disband': return disband();
     }
   }
   function bindEvents() {
