@@ -14,6 +14,34 @@
   function isoDate(year, month, day) {
     return String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
   }
+  function formatHolidayDate(value, includeYear = true) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+    if (!match) return value || '';
+    const [, year, month, day] = match;
+    return (includeYear ? year + '年' : '') + Number(month) + '月' + Number(day) + '日';
+  }
+  function formatHolidayRange(start, end) {
+    if (!start) return '';
+    if (!end || start === end) return formatHolidayDate(start);
+    const startYear = String(start).slice(0, 4);
+    const endYear = String(end).slice(0, 4);
+    return formatHolidayDate(start) + ' 至 ' + formatHolidayDate(end, startYear !== endYear);
+  }
+  function formatGenerated(value, timezone) {
+    const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(String(value || ''));
+    if (!match) return value || '';
+    const [, year, month, day, hour, minute, second] = match;
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)));
+    try {
+      return new Intl.DateTimeFormat('zh-CN', {
+        timeZone: timezone || 'Asia/Shanghai',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(date);
+    } catch {
+      return year + '年' + Number(month) + '月' + Number(day) + '日 ' + hour + ':' + minute;
+    }
+  }
   function setStatus(message, error = false) {
     $('holiday-status').textContent = message;
     $('holiday-status').classList.toggle('error', error);
@@ -91,7 +119,7 @@
       root.append(row);
     });
     if (!info.covered) setStatus('节假日数据暂未覆盖 ' + year + ' 年；农历和节气仍可正常查询。', true);
-    else setStatus('节假日数据已加载 · ' + state.holidays.Name + ' · ' + (state.holidays.Generated || ''));
+    else setStatus('节假日数据已加载 · ' + state.holidays.Name + ' · ' + formatGenerated(state.holidays.Generated, state.holidays.Timezone));
   }
   function renderHolidayList() {
     const root = $('holidays');
@@ -109,10 +137,10 @@
       const card = el('article', 'holiday-item');
       const heading = el('div', 'holiday-heading');
       heading.append(el('strong', '', item.Name || '节假日'), el('span', 'holiday-duration', item.Duration ? item.Duration + '天' : '假期'));
-      const dates = el('p', 'holiday-dates', (item.StartDate || '') + ' 至 ' + (item.EndDate || ''));
+      const dates = el('p', 'holiday-dates', formatHolidayRange(item.StartDate, item.EndDate));
       card.append(heading, dates);
       if (Array.isArray(item.CompDays) && item.CompDays.length) {
-        card.append(el('p', 'comp-days', '调休上班：' + item.CompDays.join('、')));
+        card.append(el('p', 'comp-days', '调休上班：' + item.CompDays.map(date => formatHolidayDate(date)).join('、')));
       } else {
         card.append(el('p', 'comp-days muted', '无额外调休上班日'));
       }
@@ -140,7 +168,7 @@
       if (!data || !data.Years || typeof data.Years !== 'object') throw new Error('节假日数据格式不正确。');
       state.holidays = data;
       renderMonth();
-      setStatus('节假日数据已更新 · ' + (data.Generated || data.Name || '公开数据源'));
+      setStatus('节假日数据已更新 · ' + (data.Generated ? formatGenerated(data.Generated, data.Timezone) : data.Name || '公开数据源'));
     } catch (error) {
       state.holidays = null;
       renderMonth();
