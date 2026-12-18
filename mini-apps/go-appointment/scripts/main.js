@@ -79,6 +79,7 @@
       : '创建或加入约棋群';
     $('back').classList.add('hidden');
     $('refresh').classList.toggle('hidden', !state.room);
+    $('switch-group').classList.toggle('hidden', !state.room);
   }
 
   function matchInfo(match) {
@@ -132,7 +133,8 @@
       + '<button class="primary full" data-action="new-match">＋ 发布约棋邀约</button>'
       + (created.map(match => matchCard(match, 'created')).join('') || '')
       + (applied.map(match => matchCard(match, 'applied')).join('') || '')
-      + (created.length + applied.length ? '' : '<p class="empty">你发布的邀约和提交的申请会显示在这里。</p>') + '</div>';
+      + (created.length + applied.length ? '' : '<p class="empty">你发布的邀约和提交的申请会显示在这里。</p>') + '</div>'
+      + (state.room.ownerId === me() ? '<div class="group-footer"><button class="text-button danger-text" data-action="disband">解散约棋群</button></div>' : '');
   }
 
   function renderBoard() {
@@ -355,6 +357,7 @@
       catch (error) { toast(errorText(error), true); }
     });
     $('refresh').addEventListener('click', () => { void refresh().catch(error => toast(errorText(error), true)); });
+    $('switch-group').addEventListener('click', () => { state.room = null; chooseGroup(); });
     $('back').addEventListener('click', () => { state.room = null; chooseGroup(); });
     $('modal-close').addEventListener('click', closeModal);
     $('modal-cancel').addEventListener('click', closeModal);
