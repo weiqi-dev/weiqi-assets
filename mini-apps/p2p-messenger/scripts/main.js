@@ -26,12 +26,13 @@
   }
 
   async function loadLastRoom() {
+    const generated = randomRoom();
+    $('create-room').value = generated;
     try {
       const value = await window.miniapp.get(STORAGE_KEY);
       const room = normalizeRoom(value);
-      if (ROOM_PATTERN.test(room)) $('create-room').value = room;
+      if (ROOM_PATTERN.test(room) && $('create-room').value === generated) $('create-room').value = room;
     } catch { /* 缓存不可用时仍可手动输入 */ }
-    if (!$('create-room').value) $('create-room').value = randomRoom();
   }
 
   async function saveLastRoom(room) {
