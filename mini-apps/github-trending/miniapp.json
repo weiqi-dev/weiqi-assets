@@ -3,7 +3,7 @@
   "name": "GitHub 新星项目",
   "description": "浏览 GitHub Trending 日榜、周榜和月榜，按新增 Star 排序，并可用 AI 解读当前榜单热门项目。",
   "type": "miniapp",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "entry": "index.html",
   "category": "开发",
   "files": [
