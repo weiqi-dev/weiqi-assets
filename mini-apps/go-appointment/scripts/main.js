@@ -109,9 +109,9 @@
           const applied = (match.applicants || []).some(applicant => applicant.memberId === state.profile.id);
           if (match.creatorId === state.profile.id || applied) personal.push({ match, roomId: item.roomId, groupName: group.name });
         }
-      } catch {
-        // 已解散或不可访问的群组不阻塞首页，仍保留本地入口供用户查看错误。
-        groups.push(item);
+      } catch (error) {
+        // 已解散的群组从本机列表清理；临时网络错误则保留入口。
+        if (!/约棋群不存在或已解散/.test(errorText(error))) groups.push(item);
       }
     }
     state.profile.groups = groups;
