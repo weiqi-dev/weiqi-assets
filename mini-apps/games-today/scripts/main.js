@@ -4,7 +4,6 @@
     timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date());
   const CACHE_KEY = 'games-today-report-v1:' + date;
-  const CACHE_TTL = 30 * 60 * 1000;
   const pages = [
     'https://foxwq.com/qipu.html',
     ...Array.from({ length: 4 }, (_, i) => 'https://foxwq.com/qipu/index/p/' + (i + 2) + '.html')
@@ -97,7 +96,7 @@
     try {
       const cached = await window.miniapp.storage.get(CACHE_KEY);
       if (!cached || cached.date !== date || typeof cached.report !== 'string' ||
-          !cached.report.trim() || !Number.isFinite(cached.expiresAt) || cached.expiresAt <= Date.now()) {
+          !cached.report.trim()) {
         return null;
       }
       return cached;
@@ -110,7 +109,7 @@
     try {
       const generatedAt = Date.now();
       await window.miniapp.storage.set(CACHE_KEY, {
-        date, report, coverage, generatedAt, expiresAt: generatedAt + CACHE_TTL
+        date, report, coverage, generatedAt
       });
       return generatedAt;
     } catch {
@@ -169,16 +168,13 @@
       };
       const result = await window.miniapp.llm.execute({
         prompt: [
-          '你是一名围棋赛事编辑。请根据输入数据撰写简洁、准确的今日围棋赛果战报。',
-          '只把有明确已结束赛果的数据当作赛果；弈客记录必须同时有非空 GameResult 和 HandsCount 大于 0。不要将预告或进行中对局当成结果。',
-          '尽量识别赛事、轮次、双方棋手、胜方和胜负方式；标题无法可靠拆分的字段留空，不猜测。',
-          '同一来源重复记录应去重；跨来源只有在赛事、轮次、双方和日期等证据充分时才合并，证据不足则分别保留。',
-          '输出今日赛事概览、主要赛果和值得关注的焦点，使用简洁中文，优先列出有明确胜负信息的对局。',
-          '必须说明查询日期、实际覆盖的数据源及其失败情况。数据不完整时明确说明，不得声称覆盖全网，不得凭记忆补全或推断未提供的比赛结果。',
-          '不要输出原始 JSON，不要添加投资建议或无依据的评论。',
-          '输出必须是普通纯文本，严禁使用 Markdown：不要使用 # 标题、**加粗**、*斜体*、反引号代码、Markdown 列表符号、引用符号或表格。',
-          '请用自然的中文小标题（例如“一、赛事概览”）和普通换行组织内容；需要列举时使用“1、”“2、”这样的中文文本编号。结果将直接作为纯文本展示。'
-        ].join('\n'),
+          '你是一名围棋赛事编辑。根据输入的今日已结束对局，写一份短小、准确的赛况速览。',
+          '抓重点即可：今天有哪些值得关注的赛事、关键对局结果、重要胜负或冷门。优先挑最有信息量的内容，不要逐条复述所有记录。',
+          '篇幅控制在几段话内，通常 150—250 字左右；没有足够重点时可以更短。自然表达即可，不必套固定模板、章节或格式。',
+          '只描述数据明确支持的赛果，不猜测棋手、赛事、轮次或胜负原因；重复记录适当合并。',
+          '简要交代查询日期和数据来源覆盖情况；数据源失败或采集不完整时说明局限，不得声称覆盖全网。',
+          '不要输出 JSON、冗长背景、泛泛评论或无依据的评价。'
+        ].join('\\n'),
         input
       });
       const answer = getAnswer(result);
