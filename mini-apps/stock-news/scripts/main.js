@@ -28,14 +28,15 @@
 
   function formatNewsTime(value) {
     if (value === undefined || value === null || value === '') return '';
+    const raw = String(value).trim();
     let date;
-    if (typeof value === 'number' || /^\\d+(?:\\.\\d+)?$/.test(String(value).trim())) {
-      const timestamp = Number(value);
+    if (/^\d+(?:\.\d+)?$/.test(raw)) {
+      const timestamp = Number(raw);
       date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp);
     } else {
-      date = new Date(value);
+      date = new Date(raw);
     }
-    if (Number.isNaN(date.getTime())) return String(value);
+    if (Number.isNaN(date.getTime())) return raw;
     return new Intl.DateTimeFormat('zh-CN', {
       year: 'numeric',
       month: '2-digit',
@@ -45,7 +46,6 @@
       hour12: false
     }).format(date);
   }
-
   function render() {
     const root = $('news');
     root.replaceChildren();
