@@ -340,3 +340,17 @@ body > footer {
 @media (max-width: 390px) {
   .content-panel { padding: 13px; border-radius: 15px; }
 }
+
+
+/* Keep the page switcher above and outside the unified white content panel. */
+.content > .tabs {
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, .2);
+  border: 1px solid rgba(255, 255, 255, .24);
+}
+.content > .tabs button { color: rgba(255, 255, 255, .9); }
+.content > .tabs button.active {
+  background: #fff;
+  color: #5d50bd;
+  box-shadow: 0 2px 8px rgba(39, 29, 83, .14);
+}
