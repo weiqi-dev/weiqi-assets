@@ -67,9 +67,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .modal-head h2 { margin: 0; font-size: 16px; }
 .modal-head button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f0f2f5; color: #718095; font-size: 20px; }
 .field { display: grid; gap: 6px; margin: 12px 0; color: #58677b; font-size: 11px; }
-.field input, .field textarea { width: 100%; min-height: 42px; padding: 10px 11px; border: 1px solid #dfe5ec; border-radius: 9px; outline: none; background: #fbfcfe; color: var(--ink); font-size: 13px; }
+.field input, .field textarea, .field select { width: 100%; min-height: 42px; padding: 10px 11px; border: 1px solid #dfe5ec; border-radius: 9px; outline: none; background: #fbfcfe; color: var(--ink); font-size: 13px; }
 .field textarea { resize: vertical; }
-.field input:focus, .field textarea:focus { border-color: #9dbbe8; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: #9dbbe8; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; }
 .modal-actions button { min-width: 76px; }
 .error-text { color: var(--danger); font-size: 11px; }
