@@ -3,7 +3,7 @@
   "name": "今日弈赛",
   "description": "自动采集野狐与弈客今日已结束对局，并生成简洁 AI 赛事战报。",
   "type": "miniapp",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "entry": "index.html",
   "category": "围棋",
   "files": [
