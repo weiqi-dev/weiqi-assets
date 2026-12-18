@@ -19,7 +19,7 @@
   function normalizeCode(raw) {
     const value = String(raw || '').trim();
     if (/^(sh|sz)\d{6}$/i.test(value)) return value.toLowerCase();
-    if (/^hk(?:\d{5}|[a-z][a-z0-9]*)$/i.test(value)) return value.toLowerCase();
+    if (/^hk(?:\d{5}|[a-z][a-z0-9]*)$/i.test(value)) return 'hk' + value.slice(2).toUpperCase();
     if (/^us[a-z][a-z0-9.]*$/i.test(value)) return 'us' + value.slice(2).toUpperCase();
     if (/^\d{6}$/.test(value)) {
       if (value.startsWith('6')) return 'sh' + value;
@@ -69,8 +69,8 @@
     const pattern = /v_(s_)?([^=]+)="([^"]*)"/g;
     let match;
     while ((match = pattern.exec(text))) {
-      const rawCode = match[2].trim().toLowerCase();
-      const code = rawCode.replace(/^r_(hk)/, '$1');
+      const rawCode = match[2].trim();
+      const code = normalizeCode(rawCode.replace(/^r_(hk)/i, '$1'));
       const fields = match[3].split('~');
       const compact = Boolean(match[1]);
       const price = fields[3];
