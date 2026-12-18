@@ -71,7 +71,11 @@
       const meta = node('div', 'meta');
       if (item.ctime || item.time) meta.append(node('span', '', formatNewsTime(item.ctime || item.time)));
       if (item.source) meta.append(node('span', '', item.source));
-      if (item.tag || item.type) meta.append(node('span', 'tag', item.tag || item.type));
+      const rawTags = item.tag || item.type;
+      const tags = (Array.isArray(rawTags) ? rawTags : String(rawTags || '').split(/[,，]/))
+        .map(tag => String(tag).trim())
+        .filter(Boolean);
+      tags.forEach(tag => meta.append(node('span', 'tag', tag)));
       card.append(meta, digest);
       root.append(card);
     });
