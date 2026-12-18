@@ -341,8 +341,12 @@
       const room = event.target.closest('[data-open-room]');
       if (room) void openGroup(room.dataset.openRoom).catch(error => toast(errorText(error), true));
     });
-    $('modal-cancel').addEventListener('click', closeModal);
-    $('modal-close').addEventListener('click', closeModal);
+    const cancelDialog = () => {
+      if (!state.room) { state.entryTab = 'created'; showEntry(); }
+      else closeModal();
+    };
+    $('modal-cancel').addEventListener('click', cancelDialog);
+    $('modal-close').addEventListener('click', cancelDialog);
     $('modal-submit').addEventListener('click', () => { void submitModal(); });
     $('modal-fields').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); void submitModal(); } });
     $('modal').addEventListener('click', event => { if (event.target === $('modal') && state.room) closeModal(); });
