@@ -16,6 +16,7 @@ header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
 
 
 /* Keep helper text readable when it sits directly on the host gradient. */
+.app > .source-summary,
 .app > .status,
 .app > .notice,
 .app > .hint,
