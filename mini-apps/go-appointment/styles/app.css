@@ -188,3 +188,95 @@ body > footer {
   color: #315da9;
   box-shadow: 0 2px 8px rgba(32, 50, 80, .08);
 }
+
+
+/* Purple host theme: keep the gradient canvas, and harmonize every interactive
+   accent and soft surface instead of mixing the previous blue palette. */
+:root {
+  --bg: #f7f6fc;
+  --panel: #fff;
+  --ink: #29263d;
+  --muted: #817d96;
+  --line: #e9e6f2;
+  --primary: #6558c8;
+  --soft: #f0edff;
+  --danger: #c65361;
+}
+.mark, .group-symbol, .welcome-icon {
+  background: #efedff;
+  color: #6558c8;
+}
+.back, .icon-button {
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .28);
+}
+.welcome, .group-hero {
+  border-color: #e8e2ff;
+  background: linear-gradient(120deg, #f0edff 0%, #fff 82%);
+}
+.eyebrow { color: #6558c8; }
+.primary, .small.primary {
+  background: #6558c8;
+  color: #fff;
+}
+.primary:active, .small.primary:active { background: #5548b4; }
+.secondary, .small.secondary {
+  border-color: #e7e4f0;
+  background: #fff;
+  color: #625d78;
+}
+.tabs, .entry-tabs {
+  background: #eeecf6;
+}
+.tabs button, .entry-tabs button { color: #77728d; }
+.tabs button.active, .entry-tabs button.active {
+  color: #5d50bd;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(67, 55, 125, .12);
+}
+.group-card, .personal-item, .match-card, .confirmed-card, .confirmed-list {
+  border-color: #e9e6f2;
+  background: #fff;
+}
+.group-card:active, .personal-item:active { background: #faf9ff; }
+.group-copy small, .personal-item small, .match-owner,
+.match-place, .match-note, .match-bottom, .applicant,
+.confirmed-note, .confirmed-day h3, .confirmed-players span {
+  color: #817d96;
+}
+.arrow { color: #aaa5bd; }
+.empty { border-color: #e2deef; color: #817d96; }
+.copy-code, .copy-room {
+  border-color: #e5e0fb;
+  background: #f2f0ff;
+  color: #5d50bd;
+}
+.tag { background: #fff4e6; color: #a56d28; }
+.tag.done { background: #e9f7f0; color: #31845e; }
+.match-note, .match-bottom, .applicant, .confirmed-note {
+  border-color: #efedf4;
+}
+.small.danger { background: #fff0f1; color: #bd4d5b; }
+.text-button { color: #77728d; }
+.board-links .text-button, .random-name { color: #5d50bd; }
+.danger-text { color: #bd4d5b; }
+.nickname-value { border-color: #e9e5f5; background: #f7f5ff; color: #39334f; }
+.modal-card {
+  border-color: rgba(255, 255, 255, .8);
+  background: #fff;
+}
+.modal-head button { background: #f1eff7; color: #77728d; }
+.field { color: #625d78; }
+.field input, .field textarea, .field select {
+  border-color: #e5e1ee;
+  background: #fbfaff;
+  color: #29263d;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  border-color: #958be0;
+  box-shadow: 0 0 0 3px rgba(101, 88, 200, .12);
+}
+.toast { background: #39334f; }
+.toast.error { background: #963f4b; }
+.loading { color: rgba(255, 255, 255, .82); }
