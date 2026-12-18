@@ -170,7 +170,7 @@
       "id": "go-appointment",
       "type": "miniapp",
       "name": "约棋",
-      "summary": "创建或加入约棋群，发起对局邀约并管理自己的申请；共享约棋表按需查看。",
+      "summary": "入口弹层管理创建或加入的约棋群及本地昵称；群内发布和预约对局，自动刷新共享看板。",
       "path": "mini-apps/go-appointment/miniapp.json",
       "category": "围棋"
     },
