@@ -32,7 +32,7 @@
     if (!S.pendingTypes) S.pendingTypes = S.session ? S.session.types.slice() : ['zh2en', 'en2zh'];
     if (!S.pendingCount) S.pendingCount = S.session ? S.session.count : 10;
     clear();
-    add(header('开始练习', '选择题型与题量，系统将随机抽词出题。全部为选择题。'));
+    add(header('开始练习', '选择题型，每轮固定 10 题。系统将随机抽词出题。'));
 
     const typeBox = S.el('div', 'setup-block');
     typeBox.append(S.el('h3', 'setup-title', '① 选择题型（可多选）'));
@@ -54,24 +54,11 @@
     typeBox.append(typeList);
     add(typeBox);
 
-    const countBox = S.el('div', 'setup-block');
-    countBox.append(S.el('h3', 'setup-title', '② 选择题量'));
-    const counts = S.el('div', 'count-row');
-    [5, 10, 15, 20].forEach(n => {
-      const b = S.button(n + ' 题', 'count-btn' + (S.pendingCount === n ? ' selected' : ''), () => {
-        S.pendingCount = n;
-        S.saveSetup().catch(e => console.error('保存练习设置失败', e));
-        renderStudySetup();
-      });
-      counts.append(b);
-    });
-    countBox.append(counts);
-    add(countBox);
 
     const actions = S.el('div', 'actions');
     actions.append(S.button('开始做题', 'primary', () => {
       S.saveSetup().catch(e => console.error('保存练习设置失败', e));
-      S.startSession(WORDS, S.pendingTypes.length ? S.pendingTypes : ['zh2en'], S.pendingCount);
+      S.startSession(WORDS, S.pendingTypes.length ? S.pendingTypes : ['zh2en'], 10);
       renderStudy();
     }));
     add(actions);
@@ -102,10 +89,25 @@
     if (q.hint) card.append(S.el('div', 'q-hint', q.hint));
     const opts = S.el('div', 'options');
     q.options.forEach((opt, i) => {
-      const btn = S.button('', 'option', () => {
-        if (sess.checked) return;
+      const btn = S.button('', 'option', async () => {
+        if (sess.checked || S.busy) return;
         sess.selected = opt;
+        sess.checked = true;
+        const ok = opt === q.answer;
+        sess.results.push({ q, selected: opt, correct: ok });
+        S.stats.answered++;
+        if (ok) S.stats.correct++;
         renderStudy();
+        S.busy = true;
+        try {
+          await S.saveAttempt(q, opt, ok);
+          await S.saveStats();
+        } catch (e) {
+          console.error('存档失败', e);
+        } finally {
+          S.busy = false;
+          window.renderStats();
+        }
       });
       btn.append(S.el('span', 'opt-label', String.fromCharCode(65 + i)), S.el('span', 'opt-text', opt));
       if (sess.selected === opt) btn.classList.add('selected');
@@ -130,26 +132,6 @@
       actions.append(S.button(sess.idx + 1 >= sess.questions.length ? '查看结果' : '下一题', 'primary', () => {
         sess.idx++; sess.selected = ''; sess.checked = false; renderStudy();
       }));
-      add(actions);
-    } else {
-      const actions = S.el('div', 'actions');
-      actions.append(S.button('提交答案', 'primary', async () => {
-        if (!sess.selected || S.busy) return;
-        S.busy = true;
-        sess.checked = true;
-        const ok = sess.selected === q.answer;
-        sess.results.push({ q, selected: sess.selected, correct: ok });
-        S.stats.answered++;
-        if (ok) S.stats.correct++;
-        try {
-          await S.saveAttempt(q, sess.selected, ok);
-          await S.saveStats();
-        } catch (e) { console.error('存档失败', e); }
-        S.busy = false;
-        window.renderStats();
-        renderStudy();
-      }, !sess.selected));
-      actions.append(S.button('结束本轮', 'ghost', () => { S.session = null; renderStudySetup(); }));
       add(actions);
     }
   }
