@@ -15,7 +15,7 @@
   }
 
   async function loadProfile() {
-    let profile = await window.miniapp.get(PROFILE_KEY);
+    let profile = await window.miniapp.storage.get(PROFILE_KEY);
     if (!profile || typeof profile !== 'object' || typeof profile.id !== 'string') {
       profile = { id: makeId(), name: '', groups: [] };
       await saveProfile(profile);
@@ -25,7 +25,7 @@
   }
 
   async function saveProfile(profile) {
-    await window.miniapp.set(PROFILE_KEY, profile);
+    await window.miniapp.storage.set(PROFILE_KEY, profile);
   }
 
   function rememberGroup(profile, group) {
