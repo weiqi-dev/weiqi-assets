@@ -312,8 +312,14 @@
   }
 
   async function copyRoom(room) {
-    try { await navigator.clipboard.writeText(room); setStatus('房间号已复制。'); }
-    catch { setStatus('复制失败，请手动复制房间号。', true); }
+    const value = String(room || '').trim();
+    if (!value) { setStatus('没有可复制的房间号。', true); return; }
+    try {
+      await window.miniapp.clipboard.writeText(value);
+      setStatus('房间号已复制到剪贴板。');
+    } catch (error) {
+      setStatus(errorText(error) || '复制失败，请手动复制房间号。', true);
+    }
   }
 
   bindEvents();
