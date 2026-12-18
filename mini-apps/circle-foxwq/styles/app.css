@@ -55,7 +55,7 @@ body > footer {
 
 /* Match the bottom explanatory copy to go-theory-learning. */
 .search-panel > .status:not(.error) {
-  color: rgba(255, 255, 255, .68) !important;
+  color: #8793a2 !important;
   opacity: 1 !important;
 }
 .search-panel > .status.error {
