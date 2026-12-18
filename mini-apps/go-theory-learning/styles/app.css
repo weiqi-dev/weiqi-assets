@@ -180,3 +180,11 @@ header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
 body > footer {
   color: rgba(255, 255, 255, .9) !important;
 }
+
+
+/* The host mini-app surface already applies the device safe-area inset.
+   Match Assistant's 2px content offset without applying the inset twice
+   inside the sandboxed iframe. */
+.app {
+  padding-top: 2px !important;
+}
