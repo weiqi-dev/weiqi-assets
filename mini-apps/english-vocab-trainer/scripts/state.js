@@ -49,7 +49,6 @@
           ? setup.types.filter(type => window.VocabQuiz.TYPES.some(item => item.key === type))
           : [];
         S.pendingTypes = validTypes.length ? Array.from(new Set(validTypes)) : ['zh2en', 'en2zh'];
-        S.pendingCount = [5, 10, 15, 20].includes(Number(setup.count)) ? Number(setup.count) : 10;
       }
       const st = await window.miniapp.storage.get(STATE_KEY);
       if (st && typeof st === 'object') {
@@ -60,8 +59,7 @@
 
     saveSetup: async () => {
       await window.miniapp.storage.set(SETUP_KEY, {
-        types: (S.pendingTypes || ['zh2en', 'en2zh']).slice(),
-        count: S.pendingCount || 10
+        types: (S.pendingTypes || ['zh2en', 'en2zh']).slice()
       });
     },
 
@@ -119,7 +117,7 @@
         checked: false,
         results: [],
         types: types.slice(),
-        count: count
+        count: 10
       };
       S.detail = null;
     }
