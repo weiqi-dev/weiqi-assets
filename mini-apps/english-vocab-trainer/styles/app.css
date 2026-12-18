@@ -160,6 +160,7 @@ button.ghost:hover { background: #e4ecfb; }
 .stats-panel[hidden], .stats[hidden] { display: none !important; }
 
 .history-list { display: flex; flex-direction: column; gap: 10px; }
+.history-load-more { margin-top: 14px; }
 .history-item {
   border: 1px solid var(--line); background: #fff; border-radius: 12px;
   padding: 12px 14px; text-align: left; cursor: pointer; transition: 0.12s;
