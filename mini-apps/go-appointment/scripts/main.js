@@ -373,7 +373,7 @@
         input.remove();
         if (!copied) throw new Error('当前环境不支持复制');
       }
-      toast('群号已复制');
+      toast('群号已复制：' + state.roomId);
     } catch (error) { toast('复制失败，请手动复制群号：' + state.roomId, true); }
   }
   async function handle(action, button) {
