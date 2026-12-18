@@ -22,6 +22,9 @@
 
   function modal(title, fields, submit, submitText = '确定') {
     $('modal-title').textContent = title;
+    $('modal-cancel').classList.remove('hidden');
+    $('modal-submit').classList.remove('hidden');
+    $('modal-close').classList.remove('hidden');
     $('modal-fields').innerHTML = fields.map(field => {
       const value = esc(field.value || '');
       return '<label class="field"><span>' + esc(field.label) + '</span><input name="' + field.name
@@ -80,6 +83,7 @@
     $('back').classList.add('hidden');
     $('refresh').classList.toggle('hidden', !state.room);
     $('switch-group').classList.toggle('hidden', !state.room);
+    $('copy-room').classList.toggle('hidden', !state.room);
   }
 
   function matchInfo(match) {
@@ -175,6 +179,20 @@
       + (known.length ? '<section class="section"><h2>最近使用</h2>' + known.map(item =>
         '<button class="personal-item" data-action="open-group" data-room="' + esc(item.roomId) + '"><span><strong>'
         + esc(item.name || '约棋群') + '</strong><small>房间号 ' + esc(item.roomId) + '</small></span><span class="arrow">›</span></button>').join('') + '</section>' : '');
+    if (!known.length) showEntryModal();
+  }
+
+  function showEntryModal() {
+    $('modal-title').textContent = '欢迎使用约棋';
+    $('modal-fields').innerHTML = '<p class="entry-hint">先创建一个约棋群，或输入群号加入已有群组。</p>'
+      + '<div class="entry-actions"><button class="primary" data-entry="create">创建约棋群</button>'
+      + '<button class="secondary" data-entry="join">加入约棋群</button></div>';
+    $('modal-error').classList.add('hidden');
+    $('modal-cancel').classList.add('hidden');
+    $('modal-submit').classList.add('hidden');
+    $('modal-close').classList.add('hidden');
+    state.submit = null;
+    $('modal').classList.remove('hidden');
   }
 
   async function updateRoom(mutate) {
@@ -360,6 +378,17 @@
     $('switch-group').addEventListener('click', () => { state.room = null; chooseGroup(); });
     $('back').addEventListener('click', () => { state.room = null; chooseGroup(); });
     $('modal-close').addEventListener('click', closeModal);
+    $('copy-room').addEventListener('click', async () => {
+      try { await window.miniapp.clipboard.writeText(state.roomId); toast('群号已复制'); }
+      catch (error) { toast(errorText(error), true); }
+    });
+    $('modal-fields').addEventListener('click', event => {
+      const button = event.target.closest('[data-entry]');
+      if (!button) return;
+      closeModal();
+      if (button.dataset.entry === 'create') createGroup();
+      if (button.dataset.entry === 'join') joinGroup();
+    });
     $('modal-cancel').addEventListener('click', closeModal);
     $('modal').addEventListener('click', event => { if (event.target === $('modal')) closeModal(); });
     $('modal-submit').addEventListener('click', () => { void submitModal(); });
