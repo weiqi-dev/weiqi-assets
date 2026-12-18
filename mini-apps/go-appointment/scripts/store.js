@@ -8,6 +8,13 @@
     return crypto.randomUUID();
   }
 
+  function randomNickname() {
+    const prefixes = ['清风', '星河', '竹影', '云间', '松间', '山月', '听雨', '白鹭', '弈心', '闲云'];
+    const suffixes = ['棋友', '落子', '观棋', '棋客', '小弈', '行者', '知音', '棋士', '过客', '同好'];
+    const bytes = crypto.getRandomValues(new Uint8Array(2));
+    return prefixes[bytes[0] % prefixes.length] + suffixes[bytes[1] % suffixes.length];
+  }
+
   function randomRoom() {
     const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
     const bytes = crypto.getRandomValues(new Uint8Array(4));
@@ -83,7 +90,7 @@
   }
 
   window.AppStore = Object.freeze({
-    makeId, randomRoom, loadProfile, saveProfile, rememberGroup, forgetGroup,
+    makeId, randomRoom, randomNickname, loadProfile, saveProfile, rememberGroup, forgetGroup,
     validRoom, readRoom, updateRoom
   });
 })();
