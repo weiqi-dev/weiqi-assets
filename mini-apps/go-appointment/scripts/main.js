@@ -151,8 +151,8 @@
       '<div class="actions"><button class="primary" data-action="new-match">＋ 发起约棋</button><button class="secondary" data-action="open-board">查看共享约棋表</button></div>' +
       '<section class="section"><div class="section-head"><h2>我的约棋</h2><span>' + mine.length + ' 条</span></div>' +
       (mine.length ? mine.map(match => matchCard(match, state.roomId, 'personal')).join('') : '<p class="empty">你在这个群里的邀约和申请会显示在这里。</p>') +
-      '</section><div class="group-footer"><button class="text-button" data-action="leave-group">退出本群</button>' +
-      (owner ? '<button class="text-button danger-text" data-action="disband">解散约棋群</button>' : '') + '</div>';
+      '</section><div class="group-footer">' +
+      (owner ? '<span></span><button class="text-button danger-text" data-action="disband">解散约棋群</button>' : '<button class="text-button" data-action="leave-group">退出本群</button>') + '</div>';
   }
 
   function renderBoard() {
@@ -323,6 +323,7 @@
     if (state.room.ownerId !== state.profile.id) throw new Error('只有群主可以解散约棋群');
     await window.miniapp.p2p.deleteRoomState(state.roomId, result.version);
     await AppStore.forgetGroup(state.profile, state.roomId);
+    closeModal();
     state.roomId = '';
     await renderHome();
     toast('约棋群已解散');
