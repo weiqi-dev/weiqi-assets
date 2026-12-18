@@ -3,7 +3,7 @@
   const date = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date());
-  const CACHE_KEY = 'games-today-report-v1:' + date;
+  const CACHE_KEY = 'games-today-report-v1-' + date;
   const pages = [
     'https://foxwq.com/qipu.html',
     ...Array.from({ length: 4 }, (_, i) => 'https://foxwq.com/qipu/index/p/' + (i + 2) + '.html')
@@ -112,8 +112,9 @@
         date, report, coverage, generatedAt
       });
       return generatedAt;
-    } catch {
-      return Date.now();
+    } catch (error) {
+      console.warn('今日弈赛缓存保存失败：', error);
+      return null;
     }
   }
 
@@ -121,7 +122,7 @@
     $('analysis').className = 'analysis';
     $('analysis').textContent = report;
     const time = generatedAt ? new Date(generatedAt).toLocaleTimeString() : '';
-    setStatus(cached ? '已显示缓存战报' : '今日战报已生成', 'success',
+    setStatus(cached ? '已显示缓存战报' : generatedAt ? '今日战报已生成' : '今日战报已生成，但缓存保存失败', 'success',
       '查询日期（中国时间）：' + date + ' · ' + coverage +
       (time ? ' · ' + (cached ? '缓存于 ' : '更新于 ') + time : ''));
   }
