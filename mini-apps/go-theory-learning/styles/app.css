@@ -189,7 +189,8 @@ body > footer {
   padding-top: 2px !important;
 }
 
-/* The bottom explanatory copy must match the header subtitle exactly. */
-.app > p.subtitle {
-  color: rgba(255, 255, 255, .82) !important;
+/* Keep the bottom explanatory copy as subdued as the header subtitle. */
+.app > p.subtitle:last-child {
+  color: rgba(255, 255, 255, .68) !important;
+  opacity: 1 !important;
 }
