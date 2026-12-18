@@ -82,8 +82,6 @@
     $('page-title').textContent = '约棋';
     $('page-subtitle').textContent = '选择约棋群';
     $('refresh').classList.add('hidden');
-    $('switch-group').classList.add('hidden');
-    $('copy-room').classList.add('hidden');
     $('back').classList.add('hidden');
     $('modal-title').textContent = '进入约棋';
     $('modal-fields').innerHTML = groupLists();
