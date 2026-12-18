@@ -58,7 +58,7 @@
   async function updateRoom(roomId, mutate) {
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const current = await readRoom(roomId);
-      const next = structuredClone(current.group);
+      const next = JSON.parse(JSON.stringify(current.group));
       const result = mutate(next);
       if (result === false) return current.group;
       try {
