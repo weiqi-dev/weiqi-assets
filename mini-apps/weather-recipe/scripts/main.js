@@ -5,7 +5,6 @@
   const CONFIG_KEY = 'weather-recipe-config-v1';
   const CACHE_KEY = 'weather-recipe-cache-v5';
   const FAVORITES_KEY = 'weather-recipe-favorites-v2';
-  const CACHE_TTL = 30 * 60 * 1000;
 
   const RECIPE_POOLS = {
     proteins: ['鸡蛋', '豆腐', '虾仁', '鱼片', '鸡胸肉', '瘦猪肉', '牛肉', '粉丝', '玉米', '毛豆', '花生', '火腿', '皮蛋', '蛤蜊', '鱿鱼'],
@@ -168,8 +167,16 @@
 
   async function saveCache(recipe) {
     try {
-      await window.miniapp.storage.set(CACHE_KEY, { savedAt: Date.now(), recipe, dietPreference: state.config.diet });
-    } catch (error) {}
+      await window.miniapp.storage.set(CACHE_KEY, {
+        savedAt: Date.now(),
+        recipe,
+        dietPreference: state.config.diet
+      });
+      return true;
+    } catch (error) {
+      console.warn('不时不食缓存保存失败：', error);
+      return false;
+    }
   }
 
   async function loadCache() {
@@ -177,11 +184,10 @@
       const cached = await window.miniapp.storage.get(CACHE_KEY);
       if (!cached || !cached.recipe) return null;
       if (clean(cached.dietPreference) !== state.config.diet) return null;
-      const savedAt = Number(cached.savedAt);
-      const age = Date.now() - savedAt;
-      if (!savedAt || age > CACHE_TTL || age < 0) return null;
+      if (!Number.isFinite(Number(cached.savedAt)) || Number(cached.savedAt) <= 0) return null;
       return normalizeRecipe(cached.recipe);
     } catch (error) {
+      console.warn('不时不食缓存读取失败：', error);
       return null;
     }
   }
@@ -381,8 +387,8 @@
       state.current = recipe;
       state.currentId = recipeId(recipe);
       renderRecipe(recipe);
-      await saveCache(recipe);
-      setStatus('');
+      const saved = await saveCache(recipe);
+      setStatus(saved ? '' : '食谱已生成，但缓存保存失败；下次进入可能重新生成', !saved);
     } catch (error) {
       setStatus(error && error.message ? error.message : '生成失败，请稍后重试', true);
     } finally {
