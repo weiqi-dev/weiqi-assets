@@ -88,7 +88,7 @@
   async function loadQuotes(codes) {
     const unique = [...new Set(codes)];
     if (!unique.length) return new Map();
-    const text = await requestText(QUOTE_URL + unique.map(code => 's_' + (code.startsWith('hk') && !/^hk\d{5}$/.test(code) ? 'r_hk' + code.slice(2).toUpperCase() : code).join(','));
+    const text = await requestText(QUOTE_URL + unique.map(code => 's_' + (code.startsWith('hk') && !/^hk\d{5}$/.test(code) ? 'r_hk' + code.slice(2).toUpperCase() : code)).join(','));
     const quotes = parseQuotes(text);
     unique.forEach(code => {
       if (quotes.has(code)) state.quotes.set(code, quotes.get(code));
