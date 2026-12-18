@@ -3,7 +3,7 @@
   "name": "约棋",
   "description": "创建或加入约棋群，发起对局邀约并管理自己的申请；共享约棋表按需查看。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
   "category": "围棋",
   "files": [
