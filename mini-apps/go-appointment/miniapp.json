@@ -3,7 +3,7 @@
   "name": "约棋",
   "description": "在入口弹层管理创建或加入的约棋群及本地昵称，进入群后发布和预约对局。",
   "type": "miniapp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "entry": "index.html",
   "category": "围棋",
   "files": [
