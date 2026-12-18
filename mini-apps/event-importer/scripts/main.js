@@ -57,19 +57,10 @@
     };
   }
 
-  function renderSourceSummary() {
-    const names = sourceFiles.map((file) => file.name);
-    const parts = [];
-    if (sourceText) parts.push(sourceText.length > 180 ? sourceText.slice(0, 180) + '…' : sourceText);
-    if (names.length) parts.push('附件：' + names.join('、'));
-    $('source-summary').textContent = parts.length ? parts.join('；') : '尚未选择材料。';
-  }
-
   async function submitMaterials(selected) {
     sourceText = String(selected.text || '').trim();
     sourceFiles = Array.isArray(selected.files) ? selected.files : [];
     pdfMode = selected.pdfMode === 'images' ? 'images' : 'text';
-    renderSourceSummary();
     if (!sourceText && sourceFiles.length === 0) {
       $('status').textContent = '没有收到材料，请重新输入或附加文件。';
       return;
@@ -130,7 +121,6 @@
     sourceText = '';
     sourceFiles = [];
     pdfMode = 'text';
-    renderSourceSummary();
     $('status').textContent = '已清空，可以重新提交材料。';
     $('clear').hidden = true;
   });
