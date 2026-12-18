@@ -221,7 +221,7 @@
 
   function renderHistoryDetail() {
     const rec = S.detail;
-    add(S.button('← 返回存档列表', 'ghost', () => { S.detail = null; renderHistory(); }));
+    add(S.button('返回存档列表', 'ghost history-detail-back', () => { S.detail = null; renderHistory(); }));
     const card = S.el('div', 'question-card detail');
     card.append(S.el('div', 'detail-meta', rec.typeLabel + ' · ' + new Date(rec.createdAt).toLocaleString()));
     card.append(S.el('div', 'q-prompt', rec.prompt));
