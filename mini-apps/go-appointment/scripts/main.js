@@ -111,7 +111,8 @@
   }
   function header() {
     $('page-title').textContent = '约棋';
-    $('page-subtitle').textContent = '群号 ' + state.roomId + ' · ' + state.profile.name;
+    $('page-subtitle').innerHTML = '群号 ' + esc(state.roomId) + ' · ' + esc(state.profile.name)
+      + ' <button class="copy-room" type="button" data-action="copy-room">复制群号</button>';
     $('refresh').classList.remove('hidden');
     $('back').classList.add('hidden');
   }
@@ -169,14 +170,26 @@
     const matches = allMatches.filter(match => match.status === (state.boardView === 'confirmed' ? 'matched' : 'open'))
       .sort((a, b) => (String(a.date) + String(a.time)).localeCompare(String(b.date) + String(b.time)));
     const link = '<div class="board-links"><button class="text-button" data-action="view-' + (state.boardView === 'confirmed' ? 'open' : 'confirmed') + '">'
-      + (state.boardView === 'confirmed' ? '‹ 返回约棋看板' : '查看已约对局 →') + '</button></div>';
-    const list = state.boardView === 'confirmed'
-      ? (matches.length ? '<div class="confirmed-list">' + matches.map(match => '<article class="confirmed-row"><strong>'
-        + esc(match.date + ' ' + match.time) + '</strong><span>' + esc(match.creatorName || '棋友') + ' ↔ '
-        + esc(match.acceptedName || '棋友') + '</span></article>').join('') + '</div>'
-        : '<p class="empty">暂时没有已约对局。</p>')
-      : (matches.length ? matches.map(match => matchCard(match, 'board')).join('')
-        : '<p class="empty">暂时没有可预约的对局。</p>');
+      + (state.boardView === 'confirmed' ? '返回约棋看板' : '查看已约对局') + '</button></div>';
+    let list;
+    if (state.boardView === 'confirmed') {
+      const groups = [];
+      matches.forEach(match => {
+        const date = match.date || '日期未设置';
+        let group = groups.find(item => item.date === date);
+        if (!group) { group = { date, matches: [] }; groups.push(group); }
+        group.matches.push(match);
+      });
+      list = groups.length ? groups.map(group => '<section class="confirmed-day"><h3>' + esc(group.date) + '</h3>'
+        + group.matches.map(match => '<article class="confirmed-card"><strong class="confirmed-players">'
+        + esc(match.creatorName || '棋友') + '<span>对</span>' + esc(match.acceptedName || '棋友')
+        + '</strong><div class="confirmed-time">' + esc(match.time || '') + '</div>'
+        + (match.note ? '<p class="confirmed-note">' + esc(match.note) + '</p>' : '') + '</article>').join('')
+        + '</section>').join('') : '<p class="empty">暂时没有已约对局。</p>';
+    } else {
+      list = matches.length ? matches.map(match => matchCard(match, 'board')).join('')
+        : '<p class="empty">暂时没有可预约的对局。</p>';
+    }
     $('content').innerHTML = tabs() + link + list;
   }
   function render() {
@@ -261,7 +274,7 @@
     });
     modal('发布对局', [
       { name: 'date', label: '选择日期', type: 'date', value: localDate, required: true },
-      { name: 'time', label: '选择时间（半小时制）', type: 'select', value: defaultTime, options: timeOptions, required: true },
+      { name: 'time', label: '选择时间', type: 'select', value: defaultTime, options: timeOptions, required: true },
       { name: 'note', label: '备注（选填）', maxlength: 300, placeholder: '例如：线上/线下地点、棋力、用时、规则等' }
     ], async values => {
       const when = new Date(values.date + 'T' + values.time);
@@ -332,12 +345,31 @@
     render();
     if (!silent) toast('已刷新');
   }
+  async function copyRoomId() {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(state.roomId);
+      else {
+        const input = document.createElement('textarea');
+        input.value = state.roomId;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.append(input);
+        input.select();
+        const copied = document.execCommand('copy');
+        input.remove();
+        if (!copied) throw new Error('当前环境不支持复制');
+      }
+      toast('群号已复制');
+    } catch (error) { toast('复制失败，请手动复制群号：' + state.roomId, true); }
+  }
   async function handle(action, button) {
     switch (action) {
       case 'tab-mine': state.tab = 'mine'; return render();
       case 'tab-board': state.tab = 'board'; state.boardView = 'open'; return render();
       case 'view-confirmed': state.boardView = 'confirmed'; return render();
       case 'view-open': state.boardView = 'open'; return render();
+      case 'copy-room': return copyRoomId();
       case 'new-match': return newMatch();
       case 'apply': return apply(button.dataset.id);
       case 'accept': return decide(button.dataset.id, button.dataset.member, true);
