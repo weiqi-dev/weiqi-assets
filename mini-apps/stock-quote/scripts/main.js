@@ -19,7 +19,7 @@
   function normalizeCode(raw) {
     const value = String(raw || '').trim();
     if (/^(sh|sz)\d{6}$/i.test(value)) return value.toLowerCase();
-    if (/^hk\d{5}$/i.test(value)) return value.toLowerCase();
+    if (/^hk(?:\d{5}|[a-z][a-z0-9]*)$/i.test(value)) return value.toLowerCase();
     if (/^us[a-z][a-z0-9.]*$/i.test(value)) return 'us' + value.slice(2).toUpperCase();
     if (/^\d{6}$/.test(value)) {
       if (value.startsWith('6')) return 'sh' + value;
@@ -35,7 +35,7 @@
     if (!parts.length) return null;
     const isExplicitCode = value =>
       /^(sh|sz)\d{6}$/i.test(value)
-      || /^hk\d{5}$/i.test(value)
+      || /^hk(?:\d{5}|[a-z][a-z0-9]*)$/i.test(value)
       || /^us[a-z][a-z0-9.]*$/i.test(value)
       || /^\d{6}$/.test(value)
       || /^\d{5}$/.test(value)
@@ -69,7 +69,8 @@
     const pattern = /v_s_([^=]+)="([^"]*)"/g;
     let match;
     while ((match = pattern.exec(text))) {
-      const code = match[1].trim().toLowerCase();
+      const rawCode = match[1].trim().toLowerCase();
+      const code = rawCode.replace(/^r_(hk)/, '$1');
       const fields = match[2].split('~');
       if (fields.length < 6 || !fields[1] || !fields[3] || fields[3] === '0.00') continue;
       result.set(code, {
@@ -87,7 +88,7 @@
   async function loadQuotes(codes) {
     const unique = [...new Set(codes)];
     if (!unique.length) return new Map();
-    const text = await requestText(QUOTE_URL + unique.map(code => 's_' + code).join(','));
+    const text = await requestText(QUOTE_URL + unique.map(code => 's_' + (code.startsWith('hk') && !/^hk\d{5}$/.test(code) ? 'r_' : '') + code).join(','));
     const quotes = parseQuotes(text);
     unique.forEach(code => {
       if (quotes.has(code)) state.quotes.set(code, quotes.get(code));
@@ -101,7 +102,9 @@
         '你是股票代码识别器。根据用户的自然语言，识别其明确想查询的证券，并返回可用于腾讯财经行情接口的标准代码。',
         '只返回确定的证券，不要编造代码；无法确定时返回空 stocks 数组。',
         '代码格式：沪市 sh 加 6 位数字，深市 sz 加 6 位数字，港股 hk 加 5 位数字，美股 us 加大写 ticker。',
-        '例如：贵州茅台为 sh600519，腾讯控股为 hk00700；A股指数行情可识别为上证指数 sh000001、深证成指 sz399001、创业板指 sz399006；用户明确要求沪深300、上证50、中证500时，分别可识别 sh000300、sh000016、sh000905。',
+        '例如：贵州茅台为 sh600519，腾讯控股为 hk00700；A股指数：上证指数 sh000001、深证成指 sz399001、创业板指 sz399006、沪深300 sh000300、上证50 sh000016、中证500 sh000905。',
+        '港股指数：恒生指数 hkHSI、恒生科技指数 hkHSTECH。注意腾讯接口查询港股指数时会自动使用 r_ 前缀，返回代码仍按 hkHSI/hkHSTECH 处理。',
+        '美股指数：道琼斯 usDJI、纳斯达克综合指数 usIXIC、纳斯达克100 usNDX、标普500 usINX。用户只说“美股指数”时，返回以上主要指数；用户说“美股三大指数”时也返回以上三项。',
         '不要把公司名称、指数名称或说明文字放入 code。最多返回 20 个证券，按用户表达的相关性排序。'
       ].join('\n'),
       input: { query: input },
