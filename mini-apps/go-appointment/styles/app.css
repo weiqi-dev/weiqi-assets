@@ -354,3 +354,41 @@ body > footer {
   color: #5d50bd;
   box-shadow: 0 2px 8px rgba(39, 29, 83, .14);
 }
+
+
+/* Give list entries their own soft surface so they remain distinct on the white page panel. */
+.content-panel .group-list { gap: 9px; }
+.content-panel .group-card,
+.content-panel .personal-item {
+  border: 1px solid #e5e0f2;
+  border-radius: 12px;
+  background: #f8f6fd;
+  box-shadow: 0 1px 3px rgba(55, 43, 105, .04);
+}
+.content-panel .group-card:active,
+.content-panel .personal-item:active {
+  border-color: #d7cff2;
+  background: #f1edfb;
+}
+.content-panel .match-card,
+.content-panel .confirmed-card {
+  padding: 13px;
+  border: 1px solid #e7e2f1;
+  border-radius: 12px;
+  background: #f9f7fd;
+  box-shadow: 0 1px 3px rgba(55, 43, 105, .04);
+}
+.content-panel .match-card + .match-card,
+.content-panel .confirmed-card + .confirmed-card { margin-top: 9px; }
+.content-panel .confirmed-list {
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.content-panel .confirmed-row {
+  border: 1px solid #e7e2f1;
+  border-radius: 11px;
+  background: #f9f7fd;
+}
+.content-panel .confirmed-row + .confirmed-row { border-top: 1px solid #e7e2f1; }
