@@ -64,7 +64,7 @@
     $('send-icon').classList.toggle('hidden', !hasText);
     $('action').setAttribute('aria-label', hasText ? '发送消息' : '添加附件');
     $('action').title = hasText ? '发送消息' : '添加附件';
-    $('action').disabled = !state.connected || (!hasText && state.busy);
+    $('action').disabled = !state.connected || state.busy;
   }
 
   function setConnectionState(value, message) {
@@ -154,7 +154,11 @@
     if (!event || event.sessionId !== state.sessionId) return;
     if (event.type === 'state') {
       setConnectionState(event.state, event.message);
-      if (event.state === 'disconnected' || event.state === 'error') state.sessionId = '';
+      if (event.state === 'disconnected' || event.state === 'error') {
+        const failedSession = state.sessionId;
+        state.sessionId = '';
+        if (failedSession) void window.miniapp.p2p.disconnect(failedSession).catch(() => {});
+      }
       return;
     }
     if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
