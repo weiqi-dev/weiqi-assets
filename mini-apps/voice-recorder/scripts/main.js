@@ -129,7 +129,16 @@
       name.textContent = record.name || '录音';
       const meta = document.createElement('div');
       meta.className = 'record-meta';
-      meta.textContent = formatDate(record.createdAt) + ' · ' + formatDuration(record.durationMs) + ' · ' + formatSize(record.size);
+      const date = document.createElement('span');
+      date.className = 'record-date';
+      date.textContent = formatDate(record.createdAt);
+      const duration = document.createElement('span');
+      duration.className = 'record-duration';
+      duration.textContent = '时长 ' + formatDuration(record.durationMs);
+      const size = document.createElement('span');
+      size.className = 'record-size';
+      size.textContent = '大小 ' + formatSize(record.size);
+      meta.append(date, duration, size);
       main.append(name, meta);
 
       const actions = document.createElement('div');
