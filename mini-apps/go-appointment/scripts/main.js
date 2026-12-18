@@ -354,6 +354,21 @@
     }
   }
 
+  async function submitModal() {
+    if (!state.modalSubmit || state.busy) return;
+    const values = {};
+    $('modal-fields').querySelectorAll('[name]').forEach(field => { values[field.name] = field.value; });
+    if (!$('modal-fields').querySelectorAll(':invalid').length) {
+      setBusy(true);
+      try { await state.modalSubmit(values); }
+      catch (error) { modalError(errorText(error)); }
+      finally { if (!$('modal').classList.contains('hidden')) setBusy(false); }
+      return;
+    }
+    const invalid = $('modal-fields').querySelector(':invalid');
+    if (invalid) invalid.reportValidity();
+  }
+
   function errorText(error) { return error && error.message ? error.message : String(error); }
 
   function bindEvents() {
@@ -371,14 +386,12 @@
     $('modal-close').addEventListener('click', closeModal);
     $('modal-cancel').addEventListener('click', closeModal);
     $('modal').addEventListener('click', event => { if (event.target === $('modal')) closeModal(); });
-    $('modal-form').addEventListener('submit', async event => {
-      event.preventDefault();
-      if (!state.modalSubmit || state.busy) return;
-      const values = Object.fromEntries(new FormData($('modal-form')).entries());
-      setBusy(true);
-      try { await state.modalSubmit(values); }
-      catch (error) { modalError(errorText(error)); }
-      finally { if (!$('modal').classList.contains('hidden')) setBusy(false); }
+    $('modal-submit').addEventListener('click', () => { void submitModal(); });
+    $('modal-fields').addEventListener('keydown', event => {
+      if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA') {
+        event.preventDefault();
+        void submitModal();
+      }
     });
   }
 
