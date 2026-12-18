@@ -15,6 +15,7 @@
     "scripts/ai-advisor.js",
     "scripts/official-words.js",
     "scripts/words.js",
+    "styles/study-theme.css",
     "styles/app.css"
   ]
 }
