@@ -136,3 +136,16 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .confirmed-players span { color: #9aa6b5; font-size: 11px; font-weight: 500; }
 .confirmed-time { color: var(--primary); font-size: 12px; font-weight: 700; }
 .confirmed-note { margin: 0; padding-top: 8px; border-top: 1px solid #f0f2f5; color: #657387; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Host-aligned palette: purple gradient canvas with clear white header text. */
+:root { background: #667eea; }
+html, body {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #5a3d7a 100%) !important;
+}
+body { background-attachment: fixed; }
+header, .topbar, .top { color: #fff; }
+header h1, .topbar h1, .top h1, .brand-copy h1 { color: #fff; }
+header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
+  color: rgba(255, 255, 255, .82) !important;
+}
