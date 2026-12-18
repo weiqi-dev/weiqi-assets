@@ -29,9 +29,14 @@
     }
     profile.groups = Array.isArray(profile.groups) ? profile.groups : [];
     // 清除旧版本可能遗留在本地资料中的预约/历史记录；预约数据统一由远程群状态管理。
+    let cleaned = false;
     for (const key of ['matches', 'appointments', 'reservations', 'appointmentHistory', 'matchHistory']) {
-      if (Object.prototype.hasOwnProperty.call(profile, key)) delete profile[key];
+      if (Object.prototype.hasOwnProperty.call(profile, key)) {
+        delete profile[key];
+        cleaned = true;
+      }
     }
+    if (cleaned) await saveProfile(profile);
     return profile;
   }
 
