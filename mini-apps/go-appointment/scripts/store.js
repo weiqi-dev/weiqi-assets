@@ -1,0 +1,82 @@
+(() => {
+  'use strict';
+
+  const PROFILE_KEY = 'go-appointment.profile.v1';
+  const ROOM_PATTERN = /^[a-z0-9]{4}$/;
+
+  function makeId() {
+    return crypto.randomUUID();
+  }
+
+  function randomRoom() {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    const bytes = crypto.getRandomValues(new Uint8Array(4));
+    return Array.from(bytes, value => alphabet[value % alphabet.length]).join('');
+  }
+
+  async function loadProfile() {
+    let profile = await window.miniapp.get(PROFILE_KEY);
+    if (!profile || typeof profile !== 'object' || typeof profile.id !== 'string') {
+      profile = { id: makeId(), name: '', groups: [] };
+      await saveProfile(profile);
+    }
+    profile.groups = Array.isArray(profile.groups) ? profile.groups : [];
+    return profile;
+  }
+
+  async function saveProfile(profile) {
+    await window.miniapp.set(PROFILE_KEY, profile);
+  }
+
+  function rememberGroup(profile, group) {
+    const groups = profile.groups.filter(item => item.roomId !== group.roomId);
+    groups.unshift({ roomId: group.roomId, name: group.name, ownerId: group.ownerId });
+    profile.groups = groups.slice(0, 50);
+    return saveProfile(profile);
+  }
+
+  async function forgetGroup(profile, roomId) {
+    profile.groups = profile.groups.filter(item => item.roomId !== roomId);
+    await saveProfile(profile);
+  }
+
+  function validRoom(roomId) {
+    return ROOM_PATTERN.test(String(roomId || '').toLowerCase());
+  }
+
+  async function readRoom(roomId) {
+    if (!validRoom(roomId)) throw new Error('房间号必须是 4 位数字或小写英文字母');
+    const result = await window.miniapp.p2p.getRoomState(roomId);
+    if (result.deleted || !result.data) throw new Error('约棋群不存在或已解散');
+    const data = result.data;
+    if (data.schemaVersion !== 1 || !data.group || !Array.isArray(data.group.members) || !Array.isArray(data.group.matches)) {
+      throw new Error('约棋群数据格式无效');
+    }
+    return { version: result.version, group: data.group };
+  }
+
+  async function updateRoom(roomId, mutate) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const current = await readRoom(roomId);
+      const next = structuredClone(current.group);
+      const result = mutate(next);
+      if (result === false) return current.group;
+      try {
+        await window.miniapp.p2p.putRoomState(roomId, current.version, { schemaVersion: 1, group: next });
+        return next;
+      } catch (error) {
+        if (!/版本|更新/.test(errorText(error)) || attempt === 3) throw error;
+      }
+    }
+    throw new Error('房间更新失败，请稍后重试');
+  }
+
+  function errorText(error) {
+    return error && error.message ? error.message : String(error);
+  }
+
+  window.AppStore = Object.freeze({
+    makeId, randomRoom, loadProfile, saveProfile, rememberGroup, forgetGroup,
+    validRoom, readRoom, updateRoom
+  });
+})();
