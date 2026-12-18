@@ -28,6 +28,10 @@
       await saveProfile(profile);
     }
     profile.groups = Array.isArray(profile.groups) ? profile.groups : [];
+    // 清除旧版本可能遗留在本地资料中的预约/历史记录；预约数据统一由远程群状态管理。
+    for (const key of ['matches', 'appointments', 'reservations', 'appointmentHistory', 'matchHistory']) {
+      if (Object.prototype.hasOwnProperty.call(profile, key)) delete profile[key];
+    }
     return profile;
   }
 
@@ -53,20 +57,48 @@
 
   async function readRoom(roomId) {
     if (!validRoom(roomId)) throw new Error('房间号必须是 4 位数字或小写英文字母');
-    const result = await window.miniapp.p2p.getRoomState(roomId);
-    if (result.deleted || !result.data) throw new Error('约棋群不存在或已解散');
-    const data = result.data;
-    if (data.schemaVersion !== 1 || !data.group || !Array.isArray(data.group.members) || !Array.isArray(data.group.matches)) {
-      throw new Error('约棋群数据格式无效');
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const result = await window.miniapp.p2p.getRoomState(roomId);
+      if (result.deleted || !result.data) throw new Error('约棋群不存在或已解散');
+      const data = result.data;
+      if (data.schemaVersion !== 1 || !data.group || !Array.isArray(data.group.members) || !Array.isArray(data.group.matches)) {
+        throw new Error('约棋群数据格式无效');
+      }
+
+      const now = Date.now();
+      let changed = false;
+      const matches = data.group.matches.filter(match => {
+        const when = new Date(String(match.date || '') + 'T' + String(match.time || '')).getTime();
+        const active = Number.isFinite(when) && when > now;
+        if (!active) changed = true;
+        return active;
+      });
+      if (matches.length !== data.group.matches.length) data.group.matches = matches;
+
+      // 旧版曾把“有人申请”误标为已约；没有 acceptedMemberId 的记录恢复为待确认。
+      for (const match of data.group.matches) {
+        if (match.status === 'matched' && !match.acceptedMemberId) {
+          match.status = 'open';
+          changed = true;
+        }
+        const applicants = (Array.isArray(match.applicants) ? match.applicants : []).map(item => ({
+          ...item, status: item.status || 'pending'
+        }));
+        if (!Array.isArray(match.applicants) || applicants.some((item, index) => item.status !== match.applicants[index]?.status)) {
+          match.applicants = applicants;
+          changed = true;
+        }
+      }
+
+      if (!changed) return { version: result.version, group: data.group };
+      try {
+        await window.miniapp.p2p.putRoomState(roomId, result.version, data);
+        return { version: result.version + 1, group: data.group };
+      } catch (error) {
+        if (!/版本|更新/.test(errorText(error)) || attempt === 3) throw error;
+      }
     }
-    // 旧版曾把“有人申请”误标为已约；没有 acceptedMemberId 的记录应恢复为待确认。
-    for (const match of data.group.matches) {
-      if (match.status === 'matched' && !match.acceptedMemberId) match.status = 'open';
-      match.applicants = (Array.isArray(match.applicants) ? match.applicants : []).map(item => ({
-        ...item, status: item.status || 'pending'
-      }));
-    }
-    return { version: result.version, group: data.group };
+    throw new Error('清理过期预约记录失败，请稍后刷新');
   }
 
   async function updateRoom(roomId, mutate) {
