@@ -79,7 +79,13 @@
           'X-Requested-With': 'XMLHttpRequest'
         }
       );
-      if (!response.ok) throw new Error('新闻接口请求失败：HTTP ' + response.status);
+      if (!response.ok) {
+        const detail = String(response.text || '').replace(/\\s+/g, ' ').trim().slice(0, 360);
+        throw new Error(
+          '新闻接口请求失败：HTTP ' + response.status +
+          (detail ? '；服务器响应：' + detail : '；服务器未返回可读错误内容')
+        );
+      }
       const data = JSON.parse(response.text);
       if (!data || !data.data || !Array.isArray(data.data.list)) {
         throw new Error('新闻接口返回的数据格式不正确。');
