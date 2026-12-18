@@ -70,15 +70,11 @@
         track: 'website',
         pagesize: String(state.pageSize)
       });
-      const response = await window.miniapp.network.fetch(
-        'https://news.10jqka.com.cn/tapp/news/push/stock/?' + params,
-        {
-          Accept: '*/*',
-          'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-          Referer: 'https://news.10jqka.com.cn/realtimenews.html',
-          'X-Requested-With': 'XMLHttpRequest'
-        }
-      );
+      const targetUrl = 'https://news.10jqka.com.cn/tapp/news/push/stock/?' + params;
+      const proxyUrl = 'https://api.weiqi.lol/?url=' + encodeURIComponent(targetUrl);
+      const response = await window.miniapp.network.fetch(proxyUrl, {
+        Accept: 'application/json, text/plain, */*'
+      });
       if (!response.ok) {
         throw new Error('新闻接口请求失败：HTTP ' + response.status);
       }
