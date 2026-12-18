@@ -71,3 +71,24 @@ header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
 body > footer {
   color: rgba(255, 255, 255, .9) !important;
 }
+
+
+/* Match the stock-quote segmented-tab style. */
+.periods {
+  gap: 7px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #e9edf5;
+}
+.periods button {
+  min-height: 40px;
+  border-radius: 10px;
+  background: transparent;
+  color: #68748a;
+  font-weight: 650;
+}
+.periods button.active {
+  background: #fff;
+  color: #315da9;
+  box-shadow: 0 2px 8px rgba(32, 50, 80, .08);
+}
