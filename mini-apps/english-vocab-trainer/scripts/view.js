@@ -44,6 +44,7 @@
         if (i >= 0) { if (cur.length > 1) cur.splice(i, 1); }
         else cur.push(t.key);
         S.pendingTypes = cur;
+        S.saveSetup().catch(e => console.error('保存练习设置失败', e));
         renderStudySetup();
       });
       if (S.pendingTypes.indexOf(t.key) >= 0) btn.classList.add('selected');
@@ -59,6 +60,7 @@
     [5, 10, 15, 20].forEach(n => {
       const b = S.button(n + ' 题', 'count-btn' + (S.pendingCount === n ? ' selected' : ''), () => {
         S.pendingCount = n;
+        S.saveSetup().catch(e => console.error('保存练习设置失败', e));
         renderStudySetup();
       });
       counts.append(b);
@@ -68,6 +70,7 @@
 
     const actions = S.el('div', 'actions');
     actions.append(S.button('开始做题', 'primary', () => {
+      S.saveSetup().catch(e => console.error('保存练习设置失败', e));
       S.startSession(WORDS, S.pendingTypes.length ? S.pendingTypes : ['zh2en'], S.pendingCount);
       renderStudy();
     }));
