@@ -36,3 +36,16 @@ footer{padding:12px 3px 0;color:#9aa4b0;font-size:11px;line-height:1.6}
 .close-button{flex:none}
 .summary-content{overflow:auto;color:#40536d;font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:640px){.app{padding-left:22px;padding-right:22px}.panel{padding:20px}}
+
+
+/* Host-aligned palette: purple gradient canvas with clear white header text. */
+:root { background: #667eea; }
+html, body {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #5a3d7a 100%) !important;
+}
+body { background-attachment: fixed; }
+header, .topbar, .top { color: #fff; }
+header h1, .topbar h1, .top h1, .brand-copy h1 { color: #fff; }
+header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
+  color: rgba(255, 255, 255, .82) !important;
+}
