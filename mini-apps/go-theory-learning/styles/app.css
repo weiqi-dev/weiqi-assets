@@ -188,3 +188,8 @@ body > footer {
 .app {
   padding-top: 2px !important;
 }
+
+/* The bottom explanatory copy must match the header subtitle exactly. */
+.app > p.subtitle {
+  color: rgba(255, 255, 255, .82) !important;
+}
