@@ -1,9 +1,9 @@
 {
   "id": "go-appointment",
   "name": "约棋",
-  "description": "创建或加入约棋群，在我的页面管理申请与已约对局，在约棋看板浏览群内开放邀约。",
+  "description": "在入口弹层管理创建或加入的约棋群及本地昵称，进入群后发布和预约对局。",
   "type": "miniapp",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "entry": "index.html",
   "category": "围棋",
   "files": [
