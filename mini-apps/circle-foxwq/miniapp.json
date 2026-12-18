@@ -3,7 +3,7 @@
   "name": "弈友圈",
   "description": "采集野狐账号近期公开棋谱，分析常见对手、共同对手及棋友关系网络，仅展示 AI 分析结果。",
   "type": "miniapp",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "entry": "index.html",
   "category": "围棋",
   "files": [
