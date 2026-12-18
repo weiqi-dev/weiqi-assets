@@ -14,6 +14,17 @@
     $('status').classList.toggle('error', error);
   }
 
+  let toastTimer = null;
+
+  function showToast(message, error = false) {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.classList.toggle('error', error);
+    toast.classList.remove('hidden');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.add('hidden'), 2600);
+  }
+
   function normalizeRoom(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4);
   }
@@ -316,9 +327,9 @@
     if (!value) { setStatus('没有可复制的房间号。', true); return; }
     try {
       await window.miniapp.clipboard.writeText(value);
-      setStatus('房间号已复制到剪贴板。');
+      showToast('房间号已复制到剪贴板。');
     } catch (error) {
-      setStatus(errorText(error) || '复制失败，请手动复制房间号。', true);
+      showToast(errorText(error) || '复制失败，请手动复制房间号。', true);
     }
   }
 
