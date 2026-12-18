@@ -65,7 +65,7 @@ body > footer {
 }
 
 /* Match the bottom explanatory copy to go-theory-learning. */
-.app > footer {
+.app > footer:not(#status) {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
