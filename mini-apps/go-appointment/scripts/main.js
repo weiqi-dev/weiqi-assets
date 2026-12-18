@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const state = { profile: null, roomId: '', room: null, tab: 'mine', busy: false, submit: null, entryTab: 'created' };
+  const state = { profile: null, roomId: '', room: null, tab: 'mine', busy: false, submit: null, entryTab: 'created', boardView: 'open' };
   let toastTimer;
   let refreshTimer;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -165,10 +165,19 @@
       + (state.room.ownerId === me() ? '<div class="group-footer"><button class="text-button danger-text" data-action="disband">解散约棋群</button></div>' : '');
   }
   function renderBoard() {
-    const matches = (state.room.matches || []).filter(match => match.status === 'open')
+    const allMatches = state.room.matches || [];
+    const matches = allMatches.filter(match => match.status === (state.boardView === 'confirmed' ? 'matched' : 'open'))
       .sort((a, b) => (String(a.date) + String(a.time)).localeCompare(String(b.date) + String(b.time)));
-    $('content').innerHTML = tabs() + (matches.length ? matches.map(match => matchCard(match, 'board')).join('')
-      : '<p class="empty">暂时没有可预约的对局。</p>');
+    const link = '<div class="board-links"><button class="text-button" data-action="view-' + (state.boardView === 'confirmed' ? 'open' : 'confirmed') + '">'
+      + (state.boardView === 'confirmed' ? '‹ 返回约棋看板' : '查看已约对局 →') + '</button></div>';
+    const list = state.boardView === 'confirmed'
+      ? (matches.length ? '<div class="confirmed-list">' + matches.map(match => '<article class="confirmed-row"><strong>'
+        + esc(match.date + ' ' + match.time) + '</strong><span>' + esc(match.creatorName || '棋友') + ' ↔ '
+        + esc(match.acceptedName || '棋友') + '</span></article>').join('') + '</div>'
+        : '<p class="empty">暂时没有已约对局。</p>')
+      : (matches.length ? matches.map(match => matchCard(match, 'board')).join('')
+        : '<p class="empty">暂时没有可预约的对局。</p>');
+    $('content').innerHTML = tabs() + link + list;
   }
   function render() {
     if (!state.room) return showEntry();
@@ -326,7 +335,9 @@
   async function handle(action, button) {
     switch (action) {
       case 'tab-mine': state.tab = 'mine'; return render();
-      case 'tab-board': state.tab = 'board'; return render();
+      case 'tab-board': state.tab = 'board'; state.boardView = 'open'; return render();
+      case 'view-confirmed': state.boardView = 'confirmed'; return render();
+      case 'view-open': state.boardView = 'open'; return render();
       case 'new-match': return newMatch();
       case 'apply': return apply(button.dataset.id);
       case 'accept': return decide(button.dataset.id, button.dataset.member, true);
