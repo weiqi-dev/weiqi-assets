@@ -215,7 +215,7 @@
     });
     add(list);
     if (S.historyLoaded < S.index.questionIds.length) {
-      add(S.button('加载更多', 'ghost', async () => { await S.loadAttemptsPage(); renderHistory(); }));
+      add(S.button('加载更多', 'ghost history-load-more', async () => { await S.loadAttemptsPage(); renderHistory(); }));
     }
   }
 
