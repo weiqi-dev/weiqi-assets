@@ -379,3 +379,7 @@ body > footer {
   color: #315da9;
   box-shadow: 0 2px 8px rgba(32, 50, 80, .08);
 }
+
+
+/* Separate the history navigation control from the detail card below. */
+.history-detail-back { margin-bottom: 14px; }
