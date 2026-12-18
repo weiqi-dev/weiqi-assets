@@ -107,8 +107,6 @@
     $('page-title').textContent = '约棋';
     $('page-subtitle').textContent = '群号 ' + state.roomId + ' · ' + state.profile.name;
     $('refresh').classList.remove('hidden');
-    $('switch-group').classList.add('hidden');
-    $('copy-room').classList.add('hidden');
     $('back').classList.add('hidden');
   }
   function matchInfo(match) {
