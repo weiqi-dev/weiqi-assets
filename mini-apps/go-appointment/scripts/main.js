@@ -243,8 +243,8 @@
   }
   function newMatch() {
     const now = new Date();
-    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const rounded = new Date(Math.ceil(now.getTime() / 1800000) * 1800000);
+    const localDate = new Date(rounded.getTime() - rounded.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const defaultTime = String(rounded.getHours()).padStart(2, '0') + ':' + String(rounded.getMinutes()).padStart(2, '0');
     const timeOptions = Array.from({ length: 48 }, (_, index) => {
       const hour = String(Math.floor(index / 2)).padStart(2, '0');
