@@ -2,13 +2,11 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
+  const STORAGE_KEY = 'p2p-messenger.last-room';
+  const ROOM_PATTERN = /^[a-z0-9]{4}$/;
   const state = {
-    sessionId: '',
-    connected: false,
-    busy: false,
-    selectedFile: null,
-    unsubscribe: null,
-    files: new Map()
+    sessionId: '', roomId: '', connected: false, busy: false,
+    selectedFile: null, unsubscribe: null, messages: new Map()
   };
 
   function setStatus(message, error = false) {
@@ -16,74 +14,133 @@
     $('status').classList.toggle('error', error);
   }
 
-  function setBusy(value) {
-    state.busy = value;
-    $('create').disabled = value || !!state.sessionId;
-    $('join').disabled = value || !!state.sessionId;
+  function normalizeRoom(value) {
+    return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4);
   }
 
-  function showSession() {
-    $('connect-panel').classList.add('hidden');
-    $('session-panel').classList.remove('hidden');
+  function randomRoom() {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    const bytes = new Uint8Array(4);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, value => alphabet[value % alphabet.length]).join('');
+  }
+
+  async function loadLastRoom() {
+    try {
+      const value = await window.miniapp.get(STORAGE_KEY);
+      const room = normalizeRoom(value);
+      if (ROOM_PATTERN.test(room)) $('create-room').value = room;
+    } catch { /* 缓存不可用时仍可手动输入 */ }
+    if (!$('create-room').value) $('create-room').value = randomRoom();
+  }
+
+  async function saveLastRoom(room) {
+    try { await window.miniapp.set(STORAGE_KEY, room); } catch { /* 不影响连接流程 */ }
+  }
+
+  function showEntry(section) {
+    ['mode-picker', 'create-form', 'join-form', 'waiting'].forEach(id => $(id).classList.toggle('hidden', id !== section));
+    $('entry-overlay').classList.remove('hidden');
+    const titles = {
+      'mode-picker': ['开始通信', '选择一种方式建立点对点连接。'],
+      'create-form': ['创建房间', '设置一个 4 位房间号，对方使用相同号码加入。'],
+      'join-form': ['加入房间', '输入创建者提供的 4 位房间号。'],
+      waiting: ['正在连接', '连接成功后自动进入聊天。']
+    };
+    $('entry-title').textContent = titles[section][0];
+    $('entry-description').textContent = titles[section][1];
+  }
+
+  function setBusy(value) {
+    state.busy = value;
+    $('create').disabled = value;
+    $('join').disabled = value;
+    $('cancel-connect').disabled = value && !state.sessionId;
+  }
+
+  function updateAction() {
+    const hasText = !!$('message').value.trim();
+    $('plus-icon').classList.toggle('hidden', hasText);
+    $('send-icon').classList.toggle('hidden', !hasText);
+    $('action').setAttribute('aria-label', hasText ? '发送消息' : '添加附件');
+    $('action').title = hasText ? '发送消息' : '添加附件';
+    $('action').disabled = !state.connected || (!hasText && state.busy);
   }
 
   function setConnectionState(value, message) {
     state.connected = value === 'connected';
-    $('connection-state').textContent = message || ({
-      connecting: '正在连接信令服务…',
-      signaling: '信令已连接，正在等待对方…',
-      'peer-connecting': '正在建立点对点连接…',
-      authenticating: '正在验证连接密码…',
-      connected: '已建立点对点连接',
-      disconnected: '连接已断开',
-      error: '连接发生错误'
-    }[value] || value);
+    const labels = {
+      connecting: '正在连接信令服务…', signaling: '等待对方加入…',
+      'peer-connecting': '正在建立点对点连接…', authenticating: '正在验证连接…',
+      connected: '已建立点对点连接', disconnected: '连接已断开', error: '连接失败'
+    };
+    $('connection-state').textContent = message || labels[value] || value;
     $('connection-state').classList.toggle('connected', state.connected);
-    $('send').disabled = !state.connected;
-    $('file').disabled = !state.connected;
+    if (state.connected) {
+      $('entry-overlay').classList.add('hidden');
+      $('chat-panel').classList.remove('hidden');
+      $('disconnect').classList.remove('hidden');
+      $('active-room').textContent = state.roomId;
+      setStatus('连接成功，可以开始聊天。');
+    } else {
+      $('chat-panel').classList.add('hidden');
+      $('disconnect').classList.add('hidden');
+      if (value === 'error' || value === 'disconnected') {
+        showEntry('mode-picker');
+        setStatus(message || labels[value], true);
+      }
+    }
+    updateAction();
   }
 
-  function addMessage(text, mine, time) {
+  function addMessage(text, mine, time, file) {
     const empty = $('messages').querySelector('.empty');
     if (empty) empty.remove();
+    const id = 'msg-' + crypto.randomUUID();
     const item = document.createElement('article');
-    item.className = 'message' + (mine ? ' mine' : '');
+    item.className = 'message' + (mine ? ' mine' : ' theirs');
+    item.dataset.messageId = id;
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
     const body = document.createElement('div');
     body.className = 'body';
-    body.textContent = text;
+    if (file) {
+      body.textContent = (mine ? '文件 · ' : '收到文件 · ') + file.name + ' · ' + formatSize(file.size);
+      if (!mine && file.fileId) {
+        const download = document.createElement('button');
+        download.className = 'download-button';
+        download.type = 'button';
+        download.textContent = '下载文件';
+        download.addEventListener('click', async () => {
+          try { await window.miniapp.p2p.download(file.fileId); download.textContent = '已开始下载'; download.disabled = true; }
+          catch (error) { setStatus(errorText(error), true); }
+        });
+        body.append(document.createElement('br'), download);
+      }
+    } else body.textContent = text;
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = (mine ? '我 · ' : '对方 · ') + new Date(time || Date.now()).toLocaleTimeString();
-    item.append(body, meta);
+    meta.textContent = new Date(time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    bubble.append(body, meta);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'delete-message';
+    remove.textContent = '×';
+    remove.title = '删除这条消息';
+    remove.setAttribute('aria-label', '删除这条消息');
+    remove.addEventListener('click', () => {
+      item.remove();
+      state.messages.delete(id);
+      if (!$('messages').children.length) {
+        const placeholder = document.createElement('p');
+        placeholder.className = 'empty';
+        placeholder.textContent = '连接成功，发送一条消息开始聊天吧。';
+        $('messages').append(placeholder);
+      }
+    });
+    item.append(bubble, remove);
     $('messages').append(item);
-    $('messages').scrollTop = $('messages').scrollHeight;
-  }
-
-  function addFile(file, mine = false) {
-    const empty = $('messages').querySelector('.empty');
-    if (empty) empty.remove();
-    const item = document.createElement('article');
-    item.className = 'message file-message' + (mine ? ' mine' : '');
-    const body = document.createElement('div');
-    body.className = 'body';
-    body.textContent = (mine ? '发送文件：' : '收到文件：') + file.name + ' · ' + formatSize(file.size);
-    item.append(body);
-    if (!mine) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = '下载文件';
-      button.addEventListener('click', async () => {
-        try {
-          await window.miniapp.p2p.download(file.fileId);
-          button.disabled = true;
-          button.textContent = '已开始下载';
-        } catch (error) {
-          setStatus(errorText(error), true);
-        }
-      });
-      item.append(button);
-    }
-    $('messages').append(item);
+    state.messages.set(id, item);
     $('messages').scrollTop = $('messages').scrollHeight;
   }
 
@@ -91,27 +148,18 @@
     return bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (bytes / 1024 / 1024).toFixed(1) + ' MB';
   }
 
-  function errorText(error) {
-    return error && error.message ? error.message : String(error);
-  }
+  function errorText(error) { return error && error.message ? error.message : String(error); }
 
   function handleEvent(event) {
     if (!event || event.sessionId !== state.sessionId) return;
     if (event.type === 'state') {
       setConnectionState(event.state, event.message);
-      if (event.state === 'connected') setStatus('连接成功，可以开始收发消息和文件。');
-      else if (event.state === 'disconnected') setStatus(event.message || '连接已断开', true);
-      else if (event.state === 'error') setStatus(event.message || '连接失败', true);
+      if (event.state === 'disconnected' || event.state === 'error') state.sessionId = '';
       return;
     }
-    if (event.type === 'message') {
-      addMessage(event.text, false, event.receivedAt);
-      return;
-    }
+    if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
     if (event.type === 'file') {
-      const file = { fileId: event.fileId, name: event.name, size: event.size };
-      state.files.set(event.fileId, file);
-      addFile(file);
+      addMessage('', false, Date.now(), { fileId: event.fileId, name: event.name, size: event.size });
       setStatus('收到文件，请及时下载；页面关闭后未下载的文件会清除。');
       return;
     }
@@ -120,7 +168,7 @@
       $('transfer').classList.remove('hidden');
       $('transfer').replaceChildren();
       const label = document.createElement('span');
-      label.textContent = (event.direction === 'send' ? '发送' : '接收') + '文件：' + percent + '%';
+      label.textContent = (event.direction === 'send' ? '发送' : '接收') + '文件 ' + percent + '%';
       const progress = document.createElement('progress');
       progress.max = event.total || 1;
       progress.value = event.transferred;
@@ -137,114 +185,127 @@
   }
 
   async function createRoom() {
+    const roomId = normalizeRoom($('create-room').value);
+    $('create-room').value = roomId;
+    if (!ROOM_PATTERN.test(roomId)) { setStatus('房间号必须是 4 位数字或英文字母。', true); return; }
     setBusy(true);
     try {
-      const result = await window.miniapp.p2p.create();
+      const result = await window.miniapp.p2p.create(roomId);
       state.sessionId = result.sessionId;
-      showSession();
-      $('credentials').classList.remove('hidden');
-      $('credential-room').textContent = result.roomId;
-      $('credential-secret').textContent = result.secret;
-      setConnectionState('signaling', '房间已创建，等待对方加入…');
-      setStatus('请将房间号和连接密码分别提供给对方。');
-      setBusy(false);
+      state.roomId = result.roomId;
+      await saveLastRoom(roomId);
+      showEntry('waiting');
+      $('waiting-title').textContent = '房间已创建，等待对方加入';
+      $('waiting-detail').textContent = '把下面的房间号告诉对方。连接成功后自动进入聊天。';
+      $('invite-code').classList.remove('hidden');
+      $('invite-room').textContent = roomId;
+      setStatus('正在等待对方加入…');
     } catch (error) {
       setStatus(errorText(error), true);
-      setBusy(false);
-    }
+      showEntry('create-form');
+    } finally { setBusy(false); }
   }
 
   async function joinRoom() {
-    const roomId = $('room-id').value.trim();
-    const secret = $('secret').value.trim();
-    if (!roomId || !secret) { setStatus('请输入房间号和连接密码。', true); return; }
+    const roomId = normalizeRoom($('join-room').value);
+    $('join-room').value = roomId;
+    if (!ROOM_PATTERN.test(roomId)) { setStatus('请输入 4 位数字或英文字母组成的房间号。', true); return; }
     setBusy(true);
     try {
-      const result = await window.miniapp.p2p.join(roomId, secret);
+      const result = await window.miniapp.p2p.join(roomId, roomId);
       state.sessionId = result.sessionId;
-      showSession();
-      setConnectionState('signaling', '已加入房间，正在等待点对点连接…');
-      setStatus('正在连接，请稍候。');
-      setBusy(false);
+      state.roomId = roomId;
+      await saveLastRoom(roomId);
+      showEntry('waiting');
+      $('waiting-title').textContent = '正在加入房间';
+      $('waiting-detail').textContent = '正在与创建者建立点对点连接，请稍候。';
+      $('invite-code').classList.add('hidden');
+      setStatus('正在连接房间…');
     } catch (error) {
       setStatus(errorText(error), true);
-      setBusy(false);
-    }
+      showEntry('join-form');
+    } finally { setBusy(false); }
   }
 
   async function sendMessage() {
     const text = $('message').value.trim();
-    if (!text || !state.connected) return;
+    if (!text || !state.connected || state.busy) return;
+    state.busy = true;
+    updateAction();
     try {
       await window.miniapp.p2p.sendMessage(state.sessionId, text);
       addMessage(text, true);
       $('message').value = '';
       setStatus('消息已发送。');
-    } catch (error) {
-      setStatus(errorText(error), true);
-    }
+    } catch (error) { setStatus(errorText(error), true); }
+    finally { state.busy = false; updateAction(); }
   }
 
   async function sendSelectedFile() {
-    const file = state.selectedFile;
-    if (!file || !state.connected) return;
-    $('file-name').textContent = '正在发送 ' + file.name;
+    const file = $('file').files && $('file').files[0];
+    if (!file || !state.connected || state.busy) return;
+    if (file.size > 50 * 1024 * 1024) { setStatus('文件不能超过 50 MB。', true); $('file').value = ''; return; }
+    state.busy = true;
+    updateAction();
+    setStatus('正在发送文件：' + file.name);
     try {
       await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
-      addFile({ name: file.name, size: file.size }, true);
-      setStatus('文件已发送。');
-    } catch (error) {
-      setStatus(errorText(error), true);
-    } finally {
-      state.selectedFile = null;
-      $('file').value = '';
-      $('file-name').textContent = '单个文件最大 50 MB';
-    }
+      addMessage('', true, Date.now(), { name: file.name, size: file.size });
+      setStatus('文件发送完成。');
+    } catch (error) { setStatus(errorText(error), true); }
+    finally { $('file').value = ''; state.busy = false; updateAction(); }
   }
 
   async function disconnect() {
     const sessionId = state.sessionId;
     state.sessionId = '';
     state.connected = false;
-    if (sessionId) {
-      try { await window.miniapp.p2p.disconnect(sessionId); } catch (error) { setStatus(errorText(error), true); }
-    }
-    $('session-panel').classList.add('hidden');
-    $('connect-panel').classList.remove('hidden');
-    $('credentials').classList.add('hidden');
+    if (sessionId) { try { await window.miniapp.p2p.disconnect(sessionId); } catch (error) { setStatus(errorText(error), true); } }
     $('messages').replaceChildren();
-    $('messages').innerHTML = '<p class="empty">连接成功后，可以在这里收发消息和文件。</p>';
     $('transfer').classList.add('hidden');
-    $('send').disabled = true;
-    $('file').disabled = true;
-    setBusy(false);
-    setStatus('会话已断开。');
+    $('message').value = '';
+    $('invite-code').classList.add('hidden');
+    showEntry('mode-picker');
+    $('chat-panel').classList.add('hidden');
+    $('disconnect').classList.add('hidden');
+    updateAction();
+    setStatus('已断开连接。');
   }
 
   function bindEvents() {
+    $('choose-create').addEventListener('click', () => showEntry('create-form'));
+    $('choose-join').addEventListener('click', () => {
+      $('join-room').value = $('create-room').value;
+      showEntry('join-form');
+    });
+    document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => showEntry('mode-picker')));
+    $('create-room').addEventListener('input', () => { $('create-room').value = normalizeRoom($('create-room').value); });
+    $('join-room').addEventListener('input', () => { $('join-room').value = normalizeRoom($('join-room').value); });
     $('create').addEventListener('click', createRoom);
     $('join').addEventListener('click', joinRoom);
-    $('send').addEventListener('click', sendMessage);
+    $('cancel-connect').addEventListener('click', disconnect);
+    $('disconnect').addEventListener('click', disconnect);
+    $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
+    $('copy-invite').addEventListener('click', () => copyRoom($('invite-room').textContent));
+    $('message').addEventListener('input', updateAction);
     $('message').addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
       void sendMessage();
     });
-    $('disconnect').addEventListener('click', disconnect);
-    $('file').addEventListener('change', () => {
-      const file = $('file').files && $('file').files[0];
-      if (!file) return;
-      if (file.size > 50 * 1024 * 1024) {
-        setStatus('文件不能超过 50 MB。', true);
-        $('file').value = '';
-        return;
-      }
-      state.selectedFile = file;
-      $('file-name').textContent = file.name + ' · ' + formatSize(file.size);
-      void sendSelectedFile();
+    $('action').addEventListener('click', () => {
+      if ($('message').value.trim()) void sendMessage();
+      else if (state.connected && !state.busy) $('file').click();
     });
+    $('file').addEventListener('change', () => { void sendSelectedFile(); });
     subscribeEvents();
   }
 
+  async function copyRoom(room) {
+    try { await navigator.clipboard.writeText(room); setStatus('房间号已复制。'); }
+    catch { setStatus('复制失败，请手动复制房间号。', true); }
+  }
+
   bindEvents();
+  void loadLastRoom();
 })();
