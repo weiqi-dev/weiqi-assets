@@ -347,8 +347,21 @@
   }
   async function copyRoomId() {
     try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(state.roomId);
-      else {
+      if (navigator.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(state.roomId); }
+        catch (_) {
+          const input = document.createElement('textarea');
+          input.value = state.roomId;
+          input.setAttribute('readonly', '');
+          input.style.position = 'fixed';
+          input.style.opacity = '0';
+          document.body.append(input);
+          input.select();
+          const copied = document.execCommand('copy');
+          input.remove();
+          if (!copied) throw new Error('当前环境不支持复制');
+        }
+      } else {
         const input = document.createElement('textarea');
         input.value = state.roomId;
         input.setAttribute('readonly', '');
