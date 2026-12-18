@@ -14,16 +14,18 @@
     }
   }
 
-  async function fetchPages(uid, count) {
+  async function fetchPages(uid, count, onProgress = () => {}) {
     let cursor = '0';
     const games = [];
     for (let page = 0; page < count; page++) {
+      onProgress({ page: page + 1, totalPages: count, gameCount: games.length, loading: true });
       const url = endpoint + encodeURIComponent(uid)
         + '&type=1&lastcode=' + encodeURIComponent(cursor)
         + '&searchkey=&uin=' + encodeURIComponent(uid);
       const data = await fetchJson(url);
       if (Number(data.result) !== 0) throw new Error(data.msg || '棋谱列表接口返回失败');
       if (Array.isArray(data.chesslist)) games.push(...data.chesslist);
+      onProgress({ page: page + 1, totalPages: count, gameCount: games.length, loading: false });
       cursor = String(data.lastcode || '');
       if (!cursor) break;
     }
@@ -108,16 +110,23 @@
       }
 
       const uid = String(user.uid);
-      $('status').textContent = '正在采集本人近期棋谱…';
-      const ownGames = await fetchPages(uid, PAGE_COUNT);
+      const ownGames = await fetchPages(uid, PAGE_COUNT, progress => {
+        const action = progress.loading ? '正在下载' : '已获取';
+        $('status').textContent = '正在采集本人棋谱：' + action + '第 '
+          + progress.page + '/' + progress.totalPages + ' 页，累计 ' + progress.gameCount + ' 局。';
+      });
       const opponents = collectFrequentOpponents(ownGames, uid);
       const allGames = [...ownGames];
       let failures = 0;
 
       for (let index = 0; index < opponents.length; index++) {
-        $('status').textContent = '正在采集常见对手棋谱… ' + (index + 1) + '/' + opponents.length;
         try {
-          allGames.push(...await fetchPages(opponents[index][0], PAGE_COUNT));
+          allGames.push(...await fetchPages(opponents[index][0], PAGE_COUNT, progress => {
+            const action = progress.loading ? '正在下载' : '已获取';
+            $('status').textContent = '正在采集对手棋谱：第 ' + (index + 1) + '/' + opponents.length
+              + ' 位，第 ' + progress.page + '/' + progress.totalPages + ' 页，'
+              + action + '，本位累计 ' + progress.gameCount + ' 局；总计 ' + allGames.length + ' 局。';
+          }));
         } catch {
           failures++;
         }
