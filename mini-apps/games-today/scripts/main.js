@@ -4,6 +4,7 @@
     timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date());
   const CACHE_KEY = 'games-today-report-v1-' + date;
+  const CACHE_TTL = 30 * 60 * 1000;
   const pages = [
     'https://foxwq.com/qipu.html',
     ...Array.from({ length: 4 }, (_, i) => 'https://foxwq.com/qipu/index/p/' + (i + 2) + '.html')
@@ -95,8 +96,9 @@
   async function readCache() {
     try {
       const cached = await window.miniapp.storage.get(CACHE_KEY);
+      const age = cached ? Date.now() - Number(cached.generatedAt) : NaN;
       if (!cached || cached.date !== date || typeof cached.report !== 'string' ||
-          !cached.report.trim()) {
+          !cached.report.trim() || !Number.isFinite(age) || age < 0 || age >= CACHE_TTL) {
         return null;
       }
       return cached;
