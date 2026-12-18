@@ -166,3 +166,17 @@ header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
 
 /* Text placed directly on the host-aligned gradient must use a light foreground. */
 .app > .notice { color: rgba(255, 255, 255, .9); }
+
+
+/* Keep helper text readable when it sits directly on the host gradient. */
+.app > .status,
+.app > .notice,
+.app > .hint,
+.app > .foot,
+.app > footer,
+.app > #status,
+.app > #coverage,
+.app > .player-hint,
+body > footer {
+  color: rgba(255, 255, 255, .9) !important;
+}
