@@ -52,6 +52,13 @@
     if (data.schemaVersion !== 1 || !data.group || !Array.isArray(data.group.members) || !Array.isArray(data.group.matches)) {
       throw new Error('约棋群数据格式无效');
     }
+    // 旧版曾把“有人申请”误标为已约；没有 acceptedMemberId 的记录应恢复为待确认。
+    for (const match of data.group.matches) {
+      if (match.status === 'matched' && !match.acceptedMemberId) match.status = 'open';
+      match.applicants = (Array.isArray(match.applicants) ? match.applicants : []).map(item => ({
+        ...item, status: item.status || 'pending'
+      }));
+    }
     return { version: result.version, group: data.group };
   }
 
