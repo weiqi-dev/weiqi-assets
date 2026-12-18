@@ -294,7 +294,7 @@ body > footer {
 }
 .board-intro p,
 .group-footer .text-button {
-  color: rgba(255, 255, 255, .86);
+  color: #bd4d5b !important;
 }
 
 
