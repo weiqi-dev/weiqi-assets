@@ -110,19 +110,31 @@
       .filter(type => TYPES.some(item => item.key === type));
     if (!requestedTypes.length || count <= 0) return [];
 
-    // 先按用户选中的题型筛选可出题单词，绝不擅自切换到其他题型。
-    const eligible = pool.filter(word => requestedTypes.some(type => {
-      if ((type === 'context' || type === 'cloze') && !word.example) return false;
-      return true;
-    }));
-    return shuffle(eligible).slice(0, count).map(word => {
-      const usableTypes = requestedTypes.filter(type => {
-        if ((type === 'context' || type === 'cloze') && !word.example) return false;
-        return true;
-      });
-      const type = usableTypes[Math.floor(Math.random() * usableTypes.length)];
-      return buildQuestion(type, word, pool);
-    });
+    // 每种题型单独建立候选词池；语境题和完形题必须有例句。
+    const candidates = shuffle(requestedTypes).map(type => ({
+      type,
+      words: shuffle(pool.filter(word =>
+        (type !== 'context' && type !== 'cloze') || !!word.example
+      ))
+    })).filter(item => item.words.length > 0);
+
+    // 轮流从各题型取词，尽量均衡分配；不重复单词，也不擅自替换题型。
+    const usedWordIds = new Set();
+    const assignments = [];
+    while (assignments.length < count) {
+      let added = false;
+      for (const item of candidates) {
+        const word = item.words.find(candidate => !usedWordIds.has(candidate.id));
+        if (!word) continue;
+        usedWordIds.add(word.id);
+        assignments.push({ type: item.type, word });
+        added = true;
+        if (assignments.length >= count) break;
+      }
+      if (!added) break;
+    }
+
+    return shuffle(assignments).map(({ type, word }) => buildQuestion(type, word, pool));
   }
 
   window.VocabQuiz = { TYPES, generateRound, buildQuestion, shuffle };
