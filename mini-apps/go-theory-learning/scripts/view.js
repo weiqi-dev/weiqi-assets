@@ -9,6 +9,7 @@
       return false;
     }
 
+    G.panel.dataset.phase = 'history';
     G.panel.append(G.el('div', 'eyebrow', '历史学习记录 · 只读'));
     G.panel.append(G.el('h2', '', learned.title));
     G.panel.append(G.el('div', 'body-copy', learned.content || '没有保存该知识点的讲解内容。'));
@@ -54,6 +55,7 @@
     G.updateStats();
     G.renderHistory();
     G.panel.replaceChildren();
+    G.panel.dataset.phase = G.phase;
 
     const lastAttempt = G.state.attempts[G.state.attempts.length - 1];
     const item = G.phase === 'result'
@@ -91,6 +93,20 @@
     }
 
     G.panel.classList.remove('empty');
+    if (G.phase === 'lesson') {
+      const currentIndex = Math.max(1, G.activeBatchSize - G.state.queue.length + 1);
+      const progressMeta = G.el('div', 'lesson-progress-meta');
+      progressMeta.append(
+        G.el('span', '', '本批学习进度'),
+        G.el('strong', '', '第 ' + currentIndex + ' / ' + G.activeBatchSize + ' 个知识点')
+      );
+      const progress = G.el('div', 'progress');
+      const bar = document.createElement('i');
+      bar.style.width = ((currentIndex - 1) / Math.max(1, G.activeBatchSize) * 100) + '%';
+      progress.append(bar);
+      G.panel.append(progressMeta, progress);
+    }
+
     G.panel.append(G.el('div', 'eyebrow', G.phase === 'quiz' || G.phase === 'result' ? '知识点练习' : '本次学习 · 知识点'));
     G.panel.append(G.el('h2', '', item.title));
 
@@ -98,19 +114,14 @@
       G.panel.append(G.el('div', 'body-copy', item.content));
       if (item.keyPoints.length) {
         const box = G.el('div', 'key-list');
-        box.append(G.el('h3', '', '本节要点'));
+        box.append(G.el('h3', '', '记住这几句'));
         const list = document.createElement('ul');
         item.keyPoints.forEach(point => list.append(G.el('li', '', point)));
         box.append(list);
         G.panel.append(box);
       }
-      const progress = G.el('div', 'progress');
-      const bar = document.createElement('i');
-      bar.style.width = (G.state.queue.length ? ((G.activeBatchSize - G.state.queue.length) / G.activeBatchSize * 100) : 100) + '%';
-      progress.append(bar);
-      G.panel.append(progress);
-      G.panel.append(G.el('p', 'notice', '阅读完成后进入练习。完成练习后自动记录本节学习进度。'));
-      G.panel.append(G.button('学完了，开始练习', 'primary', () => {
+      G.panel.append(G.el('p', 'notice', '读完这一节，再用一道小题检验理解。'));
+      G.panel.append(G.button('读完了，开始练习', 'primary', () => {
         G.phase = 'quiz';
         G.render();
       }));
@@ -130,7 +141,7 @@
       });
       G.panel.append(options);
       G.panel.append(G.button('提交答案', 'primary', () => G.finishQuestion(item, G.selected), !G.selected));
-      G.panel.append(G.button('返回知识点', 'quiet', () => {
+      G.panel.append(G.button('返回阅读', 'quiet', () => {
         G.phase = 'lesson';
         G.render();
       }));
