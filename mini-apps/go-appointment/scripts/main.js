@@ -170,7 +170,7 @@
     const matches = allMatches.filter(match => match.status === (state.boardView === 'confirmed' ? 'matched' : 'open'))
       .sort((a, b) => (String(a.date) + String(a.time)).localeCompare(String(b.date) + String(b.time)));
     const link = '<div class="board-links"><button class="text-button" data-action="view-' + (state.boardView === 'confirmed' ? 'open' : 'confirmed') + '">'
-      + (state.boardView === 'confirmed' ? '返回约棋看板' : '查看已约对局') + '</button></div>';
+      + (state.boardView === 'confirmed' ? '返回约棋列表' : '查看已约对局') + '</button></div>';
     let list;
     if (state.boardView === 'confirmed') {
       const groups = [];
@@ -397,6 +397,12 @@
       const button = event.target.closest('[data-action]');
       if (!button || state.busy) return;
       try { await handle(button.dataset.action, button); } catch (error) { toast(errorText(error), true); }
+    });
+    // 群号复制按钮位于 header 的 page-subtitle，不属于 content 的事件委托范围。
+    $('page-subtitle').addEventListener('click', async event => {
+      const button = event.target.closest('[data-action="copy-room"]');
+      if (!button || state.busy) return;
+      try { await copyRoomId(); } catch (error) { toast(errorText(error), true); }
     });
     $('refresh').addEventListener('click', () => { void refresh().catch(error => toast(errorText(error), true)); });
     $('modal-fields').addEventListener('click', event => {
