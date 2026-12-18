@@ -336,7 +336,6 @@ body > footer {
 }
 .content-panel .board-links { margin-top: -5px; }
 .content-panel .board-links .text-button { color: #6558c8; }
-.content-panel .group-footer { border-top: 1px solid #eeecf3; }
 @media (max-width: 390px) {
   .content-panel { padding: 13px; border-radius: 15px; }
 }
