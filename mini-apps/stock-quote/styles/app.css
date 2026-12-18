@@ -99,7 +99,8 @@ body > footer {
   color: rgba(255, 255, 255, .9) !important;
 }
 
-/* Match the bottom explanatory line to the subdued subtitle tone. */
+/* Match the bottom explanatory copy to go-theory-learning exactly. */
 .app > footer {
-  color: rgba(255, 255, 255, .82) !important;
+  color: rgba(255, 255, 255, .68) !important;
+  opacity: 1 !important;
 }
