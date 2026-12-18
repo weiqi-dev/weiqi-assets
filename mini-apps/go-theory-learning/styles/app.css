@@ -162,3 +162,7 @@ header h1, .topbar h1, .top h1, .brand-copy h1 { color: #fff; }
 header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
   color: rgba(255, 255, 255, .82) !important;
 }
+
+
+/* Text placed directly on the host-aligned gradient must use a light foreground. */
+.app > .notice { color: rgba(255, 255, 255, .9); }
