@@ -163,3 +163,28 @@ header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
 body > footer {
   color: rgba(255, 255, 255, .9) !important;
 }
+
+
+/* Match the stock-quote segmented-tab style. */
+.tabs,
+.entry-tabs {
+  gap: 7px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #e9edf5;
+}
+.tabs button,
+.entry-tabs button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #68748a;
+  font-weight: 650;
+}
+.tabs button.active,
+.entry-tabs button.active {
+  background: #fff;
+  color: #315da9;
+  box-shadow: 0 2px 8px rgba(32, 50, 80, .08);
+}
