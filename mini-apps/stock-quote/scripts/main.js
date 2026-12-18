@@ -66,19 +66,23 @@
 
   function parseQuotes(text) {
     const result = new Map();
-    const pattern = /v_s_([^=]+)="([^"]*)"/g;
+    const pattern = /v_(s_)?([^=]+)="([^"]*)"/g;
     let match;
     while ((match = pattern.exec(text))) {
-      const rawCode = match[1].trim().toLowerCase();
+      const rawCode = match[2].trim().toLowerCase();
       const code = rawCode.replace(/^r_(hk)/, '$1');
-      const fields = match[2].split('~');
-      if (fields.length < 6 || !fields[1] || !fields[3] || fields[3] === '0.00') continue;
+      const fields = match[3].split('~');
+      const compact = Boolean(match[1]);
+      const price = fields[3];
+      const change = compact ? fields[4] : fields[31];
+      const percent = compact ? fields[5] : fields[32];
+      if (fields.length < 6 || !fields[1] || !price || !Number.isFinite(Number(price)) || Number(price) <= 0) continue;
       result.set(code, {
         code,
         name: fields[1],
-        price: fields[3],
-        change: fields[4] || '--',
-        percent: fields[5] || '--',
+        price,
+        change: change || '--',
+        percent: percent || '--',
         volume: fields[6] || '--'
       });
     }
@@ -96,42 +100,57 @@
     return quotes;
   }
 
-  async function resolveNaturalLanguage(input) {
-    const query = String(input || '').trim();
-    if (/美股指数|美股三大指数/.test(query)) return ['usDJI', 'usNDX', 'usSPX'];
-    if (/道琼斯|道指/.test(query) && !/纳斯达克|纳指|标普/.test(query)) return ['usDJI'];
-    if (/纳斯达克|纳指/.test(query) && !/道琼斯|道指|标普/.test(query)) return ['usNDX'];
-    if (/标普(?:500)?|S&P\\s*500/i.test(query) && !/道琼斯|道指|纳斯达克|纳指/.test(query)) return ['usSPX'];
+  function parseTencentSearch(text) {
+    const match = String(text || '').match(/v_hint="([^"]*)"/);
+    if (!match || !match[1] || match[1].startsWith('N')) return [];
+    const results = [];
+    match[1].split('^').forEach(record => {
+      const [market, rawCode] = record.split('~');
+      if (!market || !rawCode) return;
+      let code = '';
+      if (market === 'sh' || market === 'sz' || market === 'hk') {
+        code = market + rawCode;
+      } else if (market === 'us') {
+        code = 'us' + rawCode.split('.')[0].toUpperCase();
+      }
+      if (!code) return;
+      try {
+        code = normalizeCode(code);
+        if (!results.includes(code)) results.push(code);
+      } catch {
+        // 忽略搜索接口返回的非证券记录。
+      }
+    });
+    return results;
+  }
 
+  async function searchTencentSecurities(query) {
+    const url = 'https://smartbox.gtimg.cn/s3/?v=2&t=all&c=1&q=' + encodeURIComponent(query);
+    const text = await requestText(url);
+    return parseTencentSearch(text);
+  }
+
+  async function resolveNaturalLanguage(input) {
     const result = await window.miniapp.llm.execute({
       prompt: [
-        '你是股票代码识别器。根据用户的自然语言，识别其明确想查询的证券，并返回可用于腾讯财经行情接口的标准代码。',
-        '只返回确定的证券，不要编造代码；无法确定时返回空 stocks 数组。',
-        '代码格式：沪市 sh 加 6 位数字，深市 sz 加 6 位数字，港股个股 hk 加 5 位数字，港股指数 hk 加指数缩写，美股 us 加大写 ticker。',
-        '例如：贵州茅台为 sh600519，腾讯控股为 hk00700；A股指数：上证指数 sh000001、深证成指 sz399001、创业板指 sz399006、沪深300 sh000300、上证50 sh000016、中证500 sh000905。',
-        '港股指数：恒生指数 hkHSI、恒生科技指数 hkHSTECH。注意腾讯接口查询港股指数时会自动使用 r_ 前缀，返回代码仍按 hkHSI/hkHSTECH 处理。',
-        '美股指数：道琼斯 usDJI、纳斯达克100 usNDX、标普500 usSPX。注意腾讯行情接口使用 usNDX、usSPX，不要使用 usIXIC 或 usINX。用户只说“美股指数”或“美股三大指数”时，返回道琼斯、纳斯达克100、标普500这三项。',
-        '不要把公司名称、指数名称或说明文字放入 code。最多返回 20 个证券，按用户表达的相关性排序。'
+        '你是证券搜索意图提取器。理解用户想查询的证券，将其转换成适合证券搜索接口使用的名称关键词。',
+        '不要生成、猜测或转换任何股票代码，不要输出行情供应商代码。',
+        '如果用户提到一个证券，输出一个简洁、明确的证券名称搜索词；如果用户表达一个证券类别或一组指数，拆成多个具体证券名称搜索词。',
+        '如果名称存在歧义，优先保留用户原本的称呼，不要擅自替用户选择不同证券。',
+        '最多返回 8 个搜索词，按用户意图相关性排序；无法识别证券时返回空数组。'
       ].join('\n'),
       input: { query: input },
       output: {
         format: 'json',
         schema: {
           type: 'object',
-          required: ['stocks'],
+          required: ['queries'],
           additionalProperties: false,
           properties: {
-            stocks: {
+            queries: {
               type: 'array',
-              maxItems: MAX_QUERY_STOCKS,
-              items: {
-                type: 'object',
-                required: ['code'],
-                additionalProperties: false,
-                properties: {
-                  code: { type: 'string' }
-                }
-              }
+              maxItems: 8,
+              items: { type: 'string' }
             }
           }
         }
@@ -142,18 +161,26 @@
       try { data = JSON.parse(result.text); }
       catch { throw new Error('AI 返回结果不是有效 JSON，请重试。'); }
     }
-    if (!data || !Array.isArray(data.stocks)) throw new Error('AI 未能识别出股票代码，请尝试输入更具体的名称。');
+    if (!data || !Array.isArray(data.queries)) throw new Error('AI 未能提取证券名称，请尝试输入更具体的名称。');
+    const queries = [...new Set(data.queries.map(value => String(value || '').trim()).filter(Boolean))].slice(0, 8);
+    if (!queries.length) throw new Error('没有识别到证券名称，请补充公司或指数名称。');
+
     const codes = [];
-    data.stocks.slice(0, MAX_QUERY_STOCKS).forEach(item => {
-      try {
-        const code = normalizeCode(item && item.code);
+    for (const query of queries) {
+      const found = await searchTencentSecurities(query);
+      found.forEach(code => {
         if (!codes.includes(code)) codes.push(code);
-      } catch {
-        // 忽略模型返回的无效代码，不将其用于网络请求。
-      }
-    });
-    if (!codes.length) throw new Error('没有识别到有效股票代码，请补充公司或指数名称。');
-    return codes;
+      });
+      if (codes.length >= MAX_QUERY_STOCKS) break;
+    }
+    if (!codes.length) {
+      const fallback = await searchTencentSecurities(String(input || '').trim());
+      fallback.forEach(code => {
+        if (!codes.includes(code)) codes.push(code);
+      });
+    }
+    if (!codes.length) throw new Error('证券搜索没有找到匹配结果，请尝试输入证券的完整名称或代码。');
+    return codes.slice(0, MAX_QUERY_STOCKS);
   }
 
   function el(tag, className, text) {
