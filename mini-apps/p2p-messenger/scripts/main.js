@@ -31,7 +31,12 @@
     try {
       const value = await window.miniapp.get(STORAGE_KEY);
       const room = normalizeRoom(value);
-      if (ROOM_PATTERN.test(room) && $('create-room').value === generated) $('create-room').value = room;
+      if (ROOM_PATTERN.test(room)) {
+        if ($('create-room').value === generated) $('create-room').value = room;
+      } else {
+        // 首次使用时固定生成的默认房间号，后续启动不再随机更换。
+        await saveLastRoom(generated);
+      }
     } catch { /* 缓存不可用时仍可手动输入 */ }
   }
 
@@ -220,7 +225,7 @@
       const result = await window.miniapp.p2p.join(roomId, roomId);
       state.sessionId = result.sessionId;
       state.roomId = roomId;
-      await saveLastRoom(roomId);
+      // 加入别人的房间不应覆盖本机作为创建者长期使用的固定房间号。
       showEntry('waiting');
       $('waiting-title').textContent = '正在加入房间';
       $('waiting-detail').textContent = '正在与创建者建立点对点连接，请稍候。';
