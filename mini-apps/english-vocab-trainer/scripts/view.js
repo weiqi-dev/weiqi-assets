@@ -30,7 +30,6 @@
     document.getElementById('app').classList.remove('quiz-active');
     setStatsVisibility(false);
     if (!S.pendingTypes) S.pendingTypes = S.session ? S.session.types.slice() : ['zh2en', 'en2zh'];
-    if (!S.pendingCount) S.pendingCount = S.session ? S.session.count : 10;
     clear();
     add(header('开始练习', '选择题型，每轮固定 10 题。系统将随机抽词出题。'));
 
@@ -58,7 +57,7 @@
     const actions = S.el('div', 'actions');
     actions.append(S.button('开始做题', 'primary', () => {
       S.saveSetup().catch(e => console.error('保存练习设置失败', e));
-      S.startSession(WORDS, S.pendingTypes.length ? S.pendingTypes : ['zh2en'], 10);
+      S.startSession(WORDS, S.pendingTypes.length ? S.pendingTypes : ['zh2en']);
       renderStudy();
     }));
     add(actions);
@@ -90,15 +89,15 @@
     const opts = S.el('div', 'options');
     q.options.forEach((opt, i) => {
       const btn = S.button('', 'option', async () => {
-        if (sess.checked || S.busy) return;
+        if (sess.checked) return;
         sess.selected = opt;
         sess.checked = true;
         const ok = opt === q.answer;
         sess.results.push({ q, selected: opt, correct: ok });
         S.stats.answered++;
         if (ok) S.stats.correct++;
-        renderStudy();
         S.busy = true;
+        renderStudy();
         try {
           await S.saveAttempt(q, opt, ok);
           await S.saveStats();
@@ -107,6 +106,7 @@
         } finally {
           S.busy = false;
           window.renderStats();
+          renderStudy();
         }
       });
       btn.append(S.el('span', 'opt-label', String.fromCharCode(65 + i)), S.el('span', 'opt-text', opt));
@@ -131,7 +131,7 @@
       const actions = S.el('div', 'actions');
       actions.append(S.button(sess.idx + 1 >= sess.questions.length ? '查看结果' : '下一题', 'primary', () => {
         sess.idx++; sess.selected = ''; sess.checked = false; renderStudy();
-      }));
+      }, S.busy));
       add(actions);
     }
   }
