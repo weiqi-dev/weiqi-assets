@@ -34,7 +34,7 @@
     add(header('开始练习', '选择题型，每轮固定 10 题。系统将随机抽词出题。'));
 
     const typeBox = S.el('div', 'setup-block');
-    typeBox.append(S.el('h3', 'setup-title', '① 选择题型（可多选）'));
+    typeBox.append(S.el('h3', 'setup-title', '选择题型（可多选）'));
     const typeList = S.el('div', 'type-grid');
     Q.TYPES.forEach(t => {
       const btn = S.button('', 'type-card', () => {
