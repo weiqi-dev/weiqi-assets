@@ -92,3 +92,9 @@ body > footer {
   color: #315da9;
   box-shadow: 0 2px 8px rgba(32, 50, 80, .08);
 }
+
+/* Match the bottom explanatory copy to go-theory-learning. */
+.app > footer {
+  color: rgba(255, 255, 255, .68) !important;
+  opacity: 1 !important;
+}
