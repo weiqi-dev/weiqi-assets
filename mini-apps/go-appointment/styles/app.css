@@ -280,3 +280,19 @@ body > footer {
 .toast { background: #39334f; }
 .toast.error { background: #963f4b; }
 .loading { color: rgba(255, 255, 255, .82); }
+
+
+/* Explicitly override ID/class selectors that outrank the generic header rules.
+   Text on the gradient canvas is white; text inside white cards stays dark. */
+#page-title { color: #fff !important; }
+#page-subtitle { color: rgba(255, 255, 255, .82) !important; }
+.topbar .brand h1 { color: #fff !important; }
+.topbar .brand p { color: rgba(255, 255, 255, .82) !important; }
+.content > .section > .section-head h2,
+.content > .section > .section-head > span {
+  color: rgba(255, 255, 255, .94) !important;
+}
+.board-intro p,
+.group-footer .text-button {
+  color: rgba(255, 255, 255, .86);
+}
