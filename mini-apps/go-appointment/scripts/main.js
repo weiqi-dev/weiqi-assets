@@ -132,7 +132,7 @@
     state.room = result.group;
     state.view = 'group';
     state.board = false;
-    await AppStore.rememberGroup(state.profile, state.room);
+    await AppStore.rememberGroup(state.profile, { ...state.room, roomId });
     renderGroup();
   }
 
@@ -309,6 +309,15 @@
   }
 
   async function disbandGroup() {
+    showModal('解散约棋群', [
+      { name: 'confirm', label: '确认解散？输入“解散”继续', maxlength: 4, required: true, placeholder: '解散' }
+    ], async values => {
+      if (values.confirm.trim() !== '解散') throw new Error('请输入“解散”确认操作');
+      await performDisband();
+    }, '解散群');
+  }
+
+  async function performDisband() {
     const result = await window.miniapp.p2p.getRoomState(state.roomId);
     if (result.deleted || !result.data) throw new Error('约棋群已经不存在');
     if (state.room.ownerId !== state.profile.id) throw new Error('只有群主可以解散约棋群');
