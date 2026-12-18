@@ -358,15 +358,16 @@
     if (!state.modalSubmit || state.busy) return;
     const values = {};
     $('modal-fields').querySelectorAll('[name]').forEach(field => { values[field.name] = field.value; });
-    if (!$('modal-fields').querySelectorAll(':invalid').length) {
-      setBusy(true);
-      try { await state.modalSubmit(values); }
-      catch (error) { modalError(errorText(error)); }
-      finally { if (!$('modal').classList.contains('hidden')) setBusy(false); }
+    const invalid = $('modal-fields').querySelector(':invalid');
+    if (invalid) {
+      invalid.focus();
+      modalError('请填写完整的必填信息');
       return;
     }
-    const invalid = $('modal-fields').querySelector(':invalid');
-    if (invalid) invalid.reportValidity();
+    setBusy(true);
+    try { await state.modalSubmit(values); }
+    catch (error) { modalError(errorText(error)); }
+    finally { if (!$('modal').classList.contains('hidden')) setBusy(false); }
   }
 
   function errorText(error) { return error && error.message ? error.message : String(error); }
