@@ -21,9 +21,15 @@
     $('modal-cancel').classList.remove('hidden');
     $('modal-submit').classList.remove('hidden');
     $('modal-close').classList.remove('hidden');
-    $('modal-fields').innerHTML = fields.map(field => '<label class="field"><span>' + esc(field.label) + '</span><input name="' + field.name
-      + '" type="' + (field.type || 'text') + '" value="' + esc(field.value || '') + '" maxlength="' + (field.maxlength || 100)
-      + '" ' + (field.required ? 'required' : '') + ' placeholder="' + esc(field.placeholder || '') + '"></label>').join('');
+    $('modal-fields').innerHTML = fields.map(field => {
+      const required = field.required ? ' required' : '';
+      const control = field.type === 'select'
+        ? '<select name="' + field.name + '"' + required + '>' + field.options.map(option => '<option value="' + esc(option.value) + '" '
+          + (option.value === field.value ? 'selected' : '') + '>' + esc(option.label) + '</option>').join('') + '</select>'
+        : '<input name="' + field.name + '" type="' + (field.type || 'text') + '" value="' + esc(field.value || '') + '" maxlength="'
+          + (field.maxlength || 100) + '"' + required + ' placeholder="' + esc(field.placeholder || '') + '">';
+      return '<label class="field"><span>' + esc(field.label) + '</span>' + control + '</label>';
+    }).join('');
     $('modal-error').classList.add('hidden');
     $('modal-submit').textContent = submitText;
     state.submit = submit;
@@ -237,13 +243,22 @@
   }
   function newMatch() {
     const now = new Date();
-    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    modal('发布对局', [{ name: 'when', label: '对局时间', type: 'datetime-local', value: local, required: true },
-      { name: 'note', label: '备注（选填）', maxlength: 300, placeholder: '例如：线上/线下地点、棋力、用时、规则等' }], async values => {
-      const when = new Date(values.when);
+    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const rounded = new Date(Math.ceil(now.getTime() / 1800000) * 1800000);
+    const defaultTime = String(rounded.getHours()).padStart(2, '0') + ':' + String(rounded.getMinutes()).padStart(2, '0');
+    const timeOptions = Array.from({ length: 48 }, (_, index) => {
+      const hour = String(Math.floor(index / 2)).padStart(2, '0');
+      return { value: hour + (index % 2 ? ':30' : ':00'), label: hour + (index % 2 ? ':30' : ':00') };
+    });
+    modal('发布对局', [
+      { name: 'date', label: '选择日期', type: 'date', value: localDate, required: true },
+      { name: 'time', label: '选择时间（半小时制）', type: 'select', value: defaultTime, options: timeOptions, required: true },
+      { name: 'note', label: '备注（选填）', maxlength: 300, placeholder: '例如：线上/线下地点、棋力、用时、规则等' }
+    ], async values => {
+      const when = new Date(values.date + 'T' + values.time);
       if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now()) throw new Error('请选择未来的对局时间');
       const match = { id: AppStore.makeId(), creatorId: me(), creatorName: state.profile.name,
-        date: values.when.slice(0, 10), time: values.when.slice(11, 16), note: values.note.trim(),
+        date: values.date, time: values.time, note: values.note.trim(),
         status: 'open', applicants: [], createdAt: new Date().toISOString() };
       await updateRoom(group => { group.matches.unshift(match); });
       closeModal(); await refresh(); toast('对局邀约已发布');
