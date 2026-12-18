@@ -76,3 +76,12 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+
+/* Two-page navigation: self-selected cities first, search on demand. */
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:5px;border:1px solid rgba(255,255,255,.2);border-radius:13px;background:rgba(255,255,255,.12)}
+.tab{min-height:39px;background:transparent;color:rgba(255,255,255,.76);font-size:14px;font-weight:650}
+.tab.active{background:#fff;color:#3975ad;box-shadow:0 2px 8px rgba(30,50,80,.12)}
+.tab-panel[hidden]{display:none}
+.tab-panel>.panel{margin-top:13px}
+.favorite.selected{border-color:#b8d5ef;background:#f3f8fd}
