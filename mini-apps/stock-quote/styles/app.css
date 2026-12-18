@@ -71,3 +71,16 @@ footer{padding:18px 4px 0;color:#969daa;font-size:11px;line-height:1.6}
 .guba-dialog-close{background:#f3f5f9;color:#657086}
 .guba-dialog-content{min-height:0;overflow:auto;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:#344057;font-size:14px;line-height:1.85;overscroll-behavior:contain}
 @media(max-width:480px){.guba-dialog-backdrop{align-items:flex-end;padding:0}.guba-dialog{width:100%;max-height:88dvh;border-radius:19px 19px 0 0;padding-bottom:env(safe-area-inset-bottom)}.guba-dialog-header{padding:16px 15px 12px}.guba-dialog-content{padding:16px 15px 22px}}
+
+
+/* Host-aligned palette: purple gradient canvas with clear white header text. */
+:root { background: #667eea; }
+html, body {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #5a3d7a 100%) !important;
+}
+body { background-attachment: fixed; }
+header, .topbar, .top { color: #fff; }
+header h1, .topbar h1, .top h1, .brand-copy h1 { color: #fff; }
+header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
+  color: rgba(255, 255, 255, .82) !important;
+}
