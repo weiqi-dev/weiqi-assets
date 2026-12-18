@@ -117,3 +117,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 #modal:has(.entry-tabs) .modal-head { margin-bottom: 12px; }
 #modal:has(.entry-tabs) .modal-actions { display: none; }
 @media (max-width: 390px) { .entry-tabs button { font-size: 10px; } }
+
+.board-links { display: flex; justify-content: flex-end; margin-top: -8px; }
+.board-links .text-button { color: var(--primary); font-weight: 650; }
+.confirmed-list { display: grid; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.confirmed-row { display: grid; gap: 5px; padding: 13px 14px; }
+.confirmed-row + .confirmed-row { border-top: 1px solid var(--line); }
+.confirmed-row strong { font-size: 13px; }
+.confirmed-row span { color: var(--muted); font-size: 11px; }
