@@ -114,3 +114,7 @@ body{background:#211b2b;color:#f2edf8}
 .record-editor input{background:#211b2b;border-color:#51435e;color:#f2edf8}
 .record-editor .editor-cancel{background:#40334f;color:#b2a7bf}
 .empty{color:#b2a7bf}
+
+/* Ensure the selected palette replaces legacy host-gradient overrides. */
+html,body{background:#211b2b!important;color:#f2edf8}
+header,header h1,.brand-copy h1{color:#f2edf8!important}.brand-copy p{color:#b2a7bf!important}
