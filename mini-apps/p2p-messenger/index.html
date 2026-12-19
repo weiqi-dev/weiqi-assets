@@ -9,17 +9,24 @@
 </head>
 <body>
   <main class="app">
-    <header class="topbar">
-      <div class="brand-mark" aria-hidden="true">P2P</div>
-      <div class="brand-copy"><h1>点对点通信</h1><p id="connection-state">尚未连接</p></div>
-      <button id="disconnect" class="icon-button close-session hidden" type="button" aria-label="断开连接" title="断开连接">×</button>
-    </header>
-
     <section id="chat-panel" class="chat-panel hidden">
-      <div class="room-bar"><span>房间号</span><strong id="active-room"></strong><button id="copy-room" type="button" class="text-button">复制</button></div>
+      <header class="topbar">
+        <div class="brand-copy">
+          <h1>点对点通信</h1>
+          <p id="connection-state">尚未连接</p>
+        </div>
+        <div class="room-meta">
+          <span id="active-room" class="room-code"></span>
+          <button id="copy-room" type="button" class="text-button">复制房间号</button>
+        </div>
+        <button id="disconnect" class="icon-button close-session hidden" type="button" aria-label="断开连接" title="断开连接">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7 7 4 4 7l3 3"/><path d="m14 17 3 3 3-3-3-3"/><path d="M8 16 16 8"/><path d="M14 7h3V4"/><path d="M7 17v3h3"/></svg>
+        </button>
+      </header>
       <div id="messages" class="messages" aria-live="polite">
         <p class="empty">连接成功，发送一条消息开始聊天吧。</p>
       </div>
+      <div id="transfer" class="transfer hidden"></div>
       <div class="composer">
         <input id="message" type="text" maxlength="10000" autocomplete="off" placeholder="发送消息…" aria-label="消息内容">
         <button id="action" class="action-button" type="button" disabled aria-label="添加附件" title="添加附件">
@@ -28,8 +35,6 @@
         </button>
         <input id="file" type="file" hidden>
       </div>
-      <div id="transfer" class="transfer hidden"></div>
-      <p class="chat-hint">点对点加密连接 · 单个文件最大 50 MB</p>
     </section>
     <p id="status" class="status" role="status">请选择创建房间或加入房间。</p>
   </main>
