@@ -560,3 +560,103 @@ html, body {
 }
 .refresh-room:active { background: #dff3e7; }
 .refresh-room:disabled { opacity: .45; }
+
+
+/* Message footer: timestamp and actions share a row beneath the bubble. */
+.message-line {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+}
+.message.theirs .message-line { width: 100%; }
+.message.theirs .bubble {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+.message.mine .message-line {
+  width: fit-content;
+  max-width: 100%;
+}
+.message.mine .bubble { max-width: min(78vw, 560px); }
+.message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 26px;
+  padding: 1px 2px 0;
+}
+.message.mine .message-footer { flex-direction: row-reverse; }
+.message-footer .meta {
+  margin: 0;
+  align-self: auto;
+  flex: none;
+}
+.message-footer .message-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  opacity: 0;
+  pointer-events: none;
+}
+.message:hover .message-actions,
+.message:focus-within .message-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.message-action { width: 25px; height: 25px; }
+
+/* Touch devices reveal actions only after a deliberate long press. */
+@media (hover: none), (pointer: coarse) {
+  .message-actions { opacity: 0 !important; pointer-events: none !important; }
+  .message.show-actions .message-actions,
+  .message.show-actions:focus-within .message-actions {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+}
+
+/* Match the more compact centered chat workspace on the desktop web host. */
+@media (min-width: 760px) {
+  .app {
+    position: relative;
+    width: min(100%, 720px);
+    max-width: 720px;
+    height: min(720px, calc(100dvh - 40px));
+    padding: 0;
+  }
+  .message.theirs .bubble { max-width: 100%; }
+}
+
+/* Android: let the resized visual viewport define the chat height.
+   Keep the top safe area inside the app; never translate chat content into the notch. */
+html, body { height: 100%; overflow: hidden; }
+.app {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: var(--app-height, 100dvh);
+  min-height: 0;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  transform: none !important;
+}
+@media (max-width: 520px) {
+  .app { padding: max(10px, env(safe-area-inset-top)) 0 0; }
+  .chat-panel { min-height: 0; }
+  .composer { padding-bottom: max(9px, env(safe-area-inset-bottom)); }
+}
+html.keyboard-open .composer {
+  padding-bottom: 9px !important;
+}
+@media (min-width: 760px) {
+  .app {
+    position: relative;
+    inset: auto;
+    height: min(720px, calc(100dvh - 40px));
+    padding: 0;
+  }
+}
