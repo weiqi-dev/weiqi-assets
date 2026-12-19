@@ -124,3 +124,21 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+/* Private channel: midnight blue with luminous aqua accents. */
+:root{color-scheme:dark;--bg:#101d2a;--panel:#17293a;--ink:#edf4fa;--muted:#9aabba;--line:#304456;--primary:#42b8a5;--primary-soft:#203d46;--mine:#214b50;--theirs:#1d3042;--danger:#df7772}
+body{background:#101d2a;color:#edf4fa}
+.brand-mark{background:#203d46;color:#66d5c1}
+.brand-copy p{color:#9aabba}.brand-copy p.connected{color:#66d5a5}
+.chat-panel{background:#17293a;border-color:#304456}
+.room-bar{border-color:#304456;color:#9aabba}.room-bar strong{color:#dbe9f0}
+.messages{background:#101d2a}.message.theirs .bubble{background:#1d3042;border-color:#304456}
+.message.mine .bubble{background:#214b50}.body{color:#edf4fa}.meta{color:#92a6b5}
+.composer{background:#17293a;border-color:#304456}
+.composer input[type=text]{background:#102332;border-color:#304456;color:#edf4fa}
+.composer input[type=text]:focus{border-color:#42b8a5;background:#172f40}
+.action-button{background:#42b8a5;color:#10252b}.icon-button{background:#26394a;color:#d2e0e8}
+.room-bar .text-button,.download-button{color:#66d5c1}
+.download-button,.transfer{background:#203d46;color:#b5e8df}
+.chat-hint,.status{color:#9aabba}.entry-card{background:#17293a;border-color:#304456;color:#edf4fa}
+.eyebrow{color:#66d5c1}
