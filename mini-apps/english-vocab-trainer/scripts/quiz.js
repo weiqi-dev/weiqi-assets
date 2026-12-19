@@ -2,9 +2,8 @@
   const TYPES = [
     { key: 'zh2en', label: '中译英', desc: '看中文释义，选出正确的英文单词' },
     { key: 'en2zh', label: '英译中', desc: '看英文单词，选出正确的中文释义' },
-    { key: 'context', label: '语境理解', desc: '根据句子语境，选出合适的单词' },
     { key: 'spell', label: '拼写挖空', desc: '单词挖去若干字母，选出正确的字母填入' },
-    { key: 'cloze', label: '完型填空', desc: '例句挖空，结合语境选出正确单词' }
+    { key: 'cloze', label: '完形填空', desc: '例句挖空，结合语境选出正确单词' }
   ];
 
   function shuffle(arr) {
@@ -62,12 +61,6 @@
       const built = makeOptions(target.meaning, pickDistractors(pool, target.id, 3, x => x.meaning));
       options = built.options; answer = built.answer;
       answerDetail = target.meaning + ' · ' + target.example;
-    } else if (type === 'context') {
-      prompt = blankExample(target.example, target.word, '______');
-      hint = '结合语境，选出空缺处的单词（' + target.translation + '）';
-      const built = makeOptions(target.word, pickDistractors(pool, target.id, 3, x => x.word));
-      options = built.options; answer = built.answer;
-      answerDetail = target.word + ' · ' + target.meaning;
     } else if (type === 'spell') {
       // 拼写挖空：选项为单个字母，选出填入空格处的字母
       const chars = target.word.split('');
@@ -110,11 +103,11 @@
       .filter(type => TYPES.some(item => item.key === type));
     if (!requestedTypes.length || count <= 0) return [];
 
-    // 每种题型单独建立候选词池；语境题和完形题必须有例句。
+    // 每种题型单独建立候选词池；完形填空必须有例句。
     const candidates = shuffle(requestedTypes).map(type => ({
       type,
       words: shuffle(pool.filter(word =>
-        (type !== 'context' && type !== 'cloze') || !!word.example
+        type !== 'cloze' || !!word.example
       ))
     })).filter(item => item.words.length > 0);
 
