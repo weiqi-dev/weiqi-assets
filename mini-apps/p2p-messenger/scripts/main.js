@@ -119,11 +119,14 @@
   }
 
   function setConnectionState(value, message) {
+    const wasConnected = state.connected;
     state.connected = value === 'connected';
     if (state.connected && state.roomId) void restoreRoomHistory(state.roomId);
+    const recovering = value === 'reconnecting';
     const labels = {
       connecting: '正在连接信令服务…', signaling: '等待对方加入…',
       'peer-connecting': '正在建立点对点连接…', authenticating: '正在验证连接…',
+      reconnecting: '连接暂时中断，正在恢复…',
       connected: '已建立点对点连接', disconnected: '连接已断开', error: '连接失败'
     };
     $('connection-state').textContent = message || labels[value] || value;
@@ -134,6 +137,18 @@
       $('disconnect').classList.remove('hidden');
       $('active-room').textContent = state.roomId;
       setStatus('连接成功，可以开始聊天。');
+    } else if (recovering) {
+      // 已进入聊天后短暂断线，保留消息列表和房间操作，不退回入口页。
+      if (wasConnected || !$('chat-panel').classList.contains('hidden')) {
+        $('entry-overlay').classList.add('hidden');
+        $('chat-panel').classList.remove('hidden');
+        $('disconnect').classList.remove('hidden');
+        $('active-room').textContent = state.roomId;
+        setStatus(message || labels[value]);
+      } else {
+        // 首次建连期间断线，继续留在原来的等待界面。
+        setStatus(message || labels[value]);
+      }
     } else {
       $('chat-panel').classList.add('hidden');
       $('disconnect').classList.add('hidden');
