@@ -55,3 +55,13 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+/* Match journal: quiet stone paper, pine green and restrained brass. */
+:root{color-scheme:light;color:#28372e;background:#f2f0e7}
+html,body{background:#f2f0e7!important;color:#28372e}
+header h1{color:#28372e}header p{color:#858b79!important}
+.status-panel,.report-panel{background:#fffdf6;border-color:#e4e0d2;box-shadow:0 5px 20px #3a46350b}
+button{background:#e8e9df;color:#59644f}.status-dot.loading{background:#bd9145;box-shadow:0 0 0 4px #bd91451c}
+.status-dot.success{background:#648a65}.status-dot.error{background:#bd625a}
+#status{color:#59644f}#coverage,footer{color:#858b79!important}
+h2{color:#496b4e}.analysis{color:#3e4c40}.analysis.muted{color:#929789}
