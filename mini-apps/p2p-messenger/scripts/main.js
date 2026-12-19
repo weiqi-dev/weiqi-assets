@@ -589,6 +589,11 @@
   async function sendSelectedFile() {
     const file = $('file').files && $('file').files[0];
     if (!file || !state.connected || state.busy) return;
+    if (state.activeTransfer?.direction === 'send' && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status)) {
+      showToast('当前已有文件正在发送，请完成或取消后再发送。', true);
+      $('file').value = '';
+      return;
+    }
     if (file.size > 50 * 1024 * 1024) {
       const message = '文件不能超过 50 MB。';
       setStatus(message, true);
