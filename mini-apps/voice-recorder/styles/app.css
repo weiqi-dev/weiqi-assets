@@ -118,3 +118,6 @@ body{background:#211b2b;color:#f2edf8}
 /* Ensure the selected palette replaces legacy host-gradient overrides. */
 html,body{background:#211b2b!important;color:#f2edf8}
 header,header h1,.brand-copy h1{color:#f2edf8!important}.brand-copy p{color:#b2a7bf!important}
+
+/* Keep secondary copy within the selected palette. */
+.app>.player-hint{color:#b2a7bf!important}
