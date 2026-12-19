@@ -61,3 +61,15 @@ body > footer {
 .search-panel > .status.error {
   color: #b24c4c !important;
 }
+
+/* Go social graph: deep pine ink with stone-jade highlights. */
+:root{color-scheme:dark;color:#edf4e9;background:#102b25}
+html,body{background:#102b25!important;color:#edf4e9}
+header h1{color:#f2f5e9}header p{color:#a6b8aa!important}
+.mark{background:#294735;color:#c5dc91}
+.search-panel,.result{background:#183a31;border-color:#315448;box-shadow:0 8px 24px #071a1480}
+label,h2{color:#e6efe2}
+input{background:#102f28;border-color:#426454;color:#f1f5ed}
+input::placeholder{color:#849d8d}
+.primary{background:#a8c77d;color:#173025}
+.status{color:#a6b8aa!important}.analysis{color:#d8e6d9}.analysis.error,.status.error{color:#e49a86}
