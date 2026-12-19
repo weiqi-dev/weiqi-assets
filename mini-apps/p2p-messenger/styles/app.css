@@ -146,3 +146,163 @@ body{background:#101d2a;color:#edf4fa}
 /* Ensure the selected palette replaces legacy host-gradient overrides. */
 html,body{background:#101d2a!important;color:#edf4fa}
 .topbar,.topbar h1,.brand-copy h1{color:#edf4fa!important}.brand-copy p{color:#9aabba!important}
+
+
+/* WeChat-inspired light messenger palette: neutral chat canvas,
+   white incoming bubbles, WeChat green outgoing bubbles and actions. */
+:root {
+  color-scheme: light;
+  --bg: #ededed;
+  --panel: #f7f7f7;
+  --ink: #191919;
+  --muted: #737b83;
+  --line: #e4e6e8;
+  --primary: #07c160;
+  --primary-soft: #e4f7ec;
+  --mine: #95ec69;
+  --theirs: #ffffff;
+  --danger: #d94b43;
+}
+html, body {
+  background: #ededed !important;
+  color: #191919 !important;
+}
+body { background-image: none !important; }
+.app { color: #191919; }
+.topbar {
+  color: #191919;
+  background: #f7f7f7;
+}
+.brand-mark {
+  background: #07c160;
+  color: #fff;
+  border-radius: 11px;
+}
+.brand-copy h1 { color: #191919 !important; }
+.brand-copy p { color: #737b83 !important; }
+.brand-copy p.connected { color: #079b4e !important; }
+.icon-button {
+  background: #e8e9eb;
+  color: #333b42;
+}
+.chat-panel {
+  background: #f7f7f7;
+  border-color: #e1e3e5;
+  border-radius: 10px;
+}
+.room-bar {
+  background: #f7f7f7;
+  border-color: #e5e6e8;
+  color: #737b83;
+}
+.room-bar strong { color: #30363b; }
+.text-button { color: #079b4e; }
+.messages { background: #ededed; }
+.empty { color: #858b91; }
+.message.theirs .bubble {
+  background: #fff;
+  border: 0;
+  border-radius: 3px 12px 12px 12px;
+}
+.message.mine .bubble {
+  background: #95ec69;
+  border: 0;
+  border-radius: 12px 3px 12px 12px;
+}
+.body { color: #191919; }
+.meta { color: #7d858b; }
+.delete-message { color: #8c9399; }
+.delete-message:hover { background: #e1e3e5; color: #4d555b; }
+.download-button {
+  background: #e4f7ec;
+  color: #078b48;
+}
+.composer {
+  background: #f7f7f7;
+  border-color: #e5e6e8;
+}
+.composer input[type="text"] {
+  background: #fff;
+  border-color: #e1e4e7;
+  color: #191919;
+}
+.composer input[type="text"]::placeholder { color: #9aa0a6; }
+.composer input[type="text"]:focus {
+  border-color: #9bdab7;
+  background: #fff;
+}
+.action-button { background: #07c160; color: #fff; }
+.action-button:disabled { background: #a9d9bd; color: #fff; opacity: 1; }
+.chat-hint { color: #92989e; }
+.transfer { background: #e6f5eb; color: #397653; }
+.transfer progress { accent-color: #07c160; }
+.status { color: #737b83; }
+.status.error { color: #c43d36; }
+.toast {
+  border-color: #34443b;
+  background: #27332d;
+  color: #fff;
+}
+.toast.error { background: #a8322b; border-color: #a8322b; }
+.overlay { background: rgba(0, 0, 0, .42); }
+.entry-card {
+  border: 1px solid #e8e9eb;
+  border-radius: 14px;
+  background: #f9f9f9;
+  color: #191919;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .18);
+}
+.eyebrow { color: #079b4e; }
+.entry-heading h2 { color: #191919; }
+.entry-heading p { color: #737b83; }
+.mode-option {
+  border-color: #e4e6e8;
+  background: #fff;
+  color: #191919;
+}
+.mode-option:active {
+  border-color: #9bdab7;
+  background: #f0faf4;
+}
+.mode-icon {
+  background: #e4f7ec;
+  color: #079b4e;
+}
+.mode-option strong { color: #191919; }
+.mode-option small { color: #737b83; }
+.chevron { color: #a0a5aa; }
+.entry-form label { color: #4d555b; }
+.room-input {
+  border-color: #dfe3e6;
+  background: #fff;
+  color: #191919;
+}
+.room-input:focus {
+  border-color: #07c160;
+  box-shadow: 0 0 0 3px rgba(7, 193, 96, .13);
+}
+.field-hint { color: #737b83; }
+.primary-button {
+  background: #07c160;
+  color: #fff;
+}
+.primary-button:active { background: #06a653; }
+.back-button { color: #737b83; }
+.spinner {
+  border-color: #dcefe4;
+  border-top-color: #07c160;
+}
+.waiting > strong { color: #191919; }
+.waiting > p { color: #737b83; }
+.invite-code { background: #eaf6ee; }
+.invite-code span { color: #737b83; }
+.invite-code strong { color: #176b3e; }
+button:focus-visible, input:focus-visible {
+  outline: 3px solid rgba(7, 193, 96, .28);
+  outline-offset: 2px;
+}
+button:disabled { cursor: not-allowed; }
+@media (max-width: 420px) {
+  .app { background: #ededed; }
+  .chat-panel { border-radius: 8px; }
+}
