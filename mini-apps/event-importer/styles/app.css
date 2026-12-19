@@ -27,3 +27,15 @@ body > footer {
   color: rgba(255, 255, 255, .9) !important;
 }
 
+/* Tournament desk: crisp blue-grey paper with decisive teal controls. */
+:root{color-scheme:light;color:#203747;background:#eef4f7}
+html,body{background:#eef4f7!important;color:#203747}
+header h1{color:#203747}header p{color:#718895!important}
+.panel{background:#fff;border-color:#d8e5eb;box-shadow:0 6px 22px #244b5a0b}
+.primary{background:#087f8c;color:#fff}
+button:not(.primary){background:#e6eef1;color:#45616d}
+input,textarea{background:#f8fbfc;border-color:#cfdee5;color:#203747}
+input:focus,textarea:focus{outline-color:#087f8c}
+.stats>div{background:#eaf2f4}.stats b{color:#087f8c}
+th{background:#eaf2f4;color:#45616d}td{border-color:#dce7eb}
+.status,.muted,.foot{color:#718895}
