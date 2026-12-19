@@ -35,7 +35,7 @@
     $('transfer').replaceChildren();
     const label = document.createElement('span');
     const percent = transfer.total ? Math.floor(transfer.transferred / transfer.total * 100) : 0;
-    const stateLabel = transfer.status === 'paused' ? '已暂停' : transfer.status === 'preparing' ? '准备中' : transfer.status === 'completed' ? '已完成' : '传输中';
+    const stateLabel = transfer.status === 'paused' ? '已暂停' : transfer.status === 'preparing' ? '准备中' : transfer.status === 'completed' ? '已完成' : transfer.status === 'failed' ? '失败' : transfer.status === 'cancelled' ? '已取消' : '传输中';
     label.className = 'transfer-label';
     label.textContent = (transfer.direction === 'send' ? '发送' : '接收') + '文件 ' + percent + '% · ' + stateLabel;
     const progress = document.createElement('progress');
