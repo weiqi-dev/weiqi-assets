@@ -170,6 +170,25 @@
     updateAction();
   }
 
+  function addSystemNotice(message, error = false) {
+    const empty = $('messages').querySelector('.empty');
+    if (empty) empty.remove();
+    const item = document.createElement('article');
+    item.className = 'message system-notice' + (error ? ' error' : '');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    const body = document.createElement('div');
+    body.className = 'body';
+    body.textContent = message;
+    bubble.append(body);
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    item.append(bubble, meta);
+    $('messages').append(item);
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
   function addMessage(text, mine, time, file, persist = true, recordId = '') {
     const empty = $('messages').querySelector('.empty');
     if (empty) empty.remove();
@@ -385,7 +404,11 @@
     if (event.type === 'file-transfer') {
       if (event.status === 'completed' || event.status === 'cancelled') {
         clearTransferProgress();
-        if (event.status === 'cancelled') setStatus(event.message || '文件传输已中断，请重新发送。', true);
+        if (event.status === 'cancelled') {
+          const message = event.message || '文件传输已中断，请重新发送。';
+          setStatus(message, true);
+          addSystemNotice('文件传输失败：' + message, true);
+        }
       }
       return;
     }
@@ -406,7 +429,10 @@
       }
       return;
     }
-    if (event.type === 'error') setStatus(event.message, true);
+    if (event.type === 'error') {
+      setStatus(event.message, true);
+      showToast(event.message || '发生错误，请查看聊天记录。', true);
+    }
   }
 
   function subscribeEvents() {
@@ -488,7 +514,12 @@
       await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
       addMessage('', true, Date.now(), { name: file.name, size: file.size });
       setStatus('文件发送完成。');
-    } catch (error) { setStatus(errorText(error), true); }
+    } catch (error) {
+      const message = errorText(error);
+      setStatus(message, true);
+      showToast(message, true);
+      addSystemNotice('文件发送失败：' + message, true);
+    }
     finally {
       $('file').value = '';
       if (state.busyOperation === operation) { state.busy = false; updateAction(); }
