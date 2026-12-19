@@ -45,21 +45,24 @@
     if (transfer.direction === 'send' && !['completed', 'failed', 'cancelled'].includes(transfer.status)) {
       const actions = document.createElement('div');
       actions.className = 'transfer-actions';
-      const pause = document.createElement('button');
-      pause.type = 'button';
-      pause.className = 'transfer-action';
-      const paused = transfer.status === 'paused';
-      pause.title = paused ? '继续发送' : '暂停发送';
-      pause.setAttribute('aria-label', pause.title);
-      pause.innerHTML = paused
-        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'
-        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>';
-      pause.addEventListener('click', async () => {
-        try {
-          if (paused) await window.miniapp.p2p.resumeFile(state.sessionId, transfer.id);
-          else await window.miniapp.p2p.pauseFile(state.sessionId, transfer.id);
-        } catch (error) { showToast(errorText(error), true); }
-      });
+      if (transfer.status !== 'preparing') {
+        const pause = document.createElement('button');
+        pause.type = 'button';
+        pause.className = 'transfer-action';
+        const paused = transfer.status === 'paused';
+        pause.title = paused ? '继续发送' : '暂停发送';
+        pause.setAttribute('aria-label', pause.title);
+        pause.innerHTML = paused
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>';
+        pause.addEventListener('click', async () => {
+          try {
+            if (paused) await window.miniapp.p2p.resumeFile(state.sessionId, transfer.id);
+            else await window.miniapp.p2p.pauseFile(state.sessionId, transfer.id);
+          } catch (error) { showToast(errorText(error), true); }
+        });
+        actions.append(pause);
+      }
       const cancel = document.createElement('button');
       cancel.type = 'button';
       cancel.className = 'transfer-action cancel-transfer';
@@ -71,7 +74,7 @@
         try { await window.miniapp.p2p.cancelFile(state.sessionId, transfer.id); }
         catch (error) { cancel.disabled = false; showToast(errorText(error), true); }
       });
-      actions.append(pause, cancel);
+      actions.append(cancel);
       $('transfer').append(actions);
     }
   }
@@ -500,6 +503,7 @@
       }
       state.activeTransfer.transferred = event.transferred;
       state.activeTransfer.total = event.total;
+      if (state.activeTransfer.status !== 'paused') state.activeTransfer.status = 'sending';
       renderTransfer();
       return;
     }
