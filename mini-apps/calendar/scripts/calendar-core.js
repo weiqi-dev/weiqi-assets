@@ -72,6 +72,49 @@ function lunarMonthDays(y, month, isLeap) {
   return null;
 }
 
+/**
+ * 常见西方节日：固定日期 + 按星期计算的节日。
+ * 仅用于日历提示，不代表当地法定假日；日期按公历计算。
+ */
+function nthWeekdayOfMonth(year, month, weekday, nth) {
+  var first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  return 1 + ((weekday - first + 7) % 7) + (nth - 1) * 7;
+}
+
+function easterSunday(year) {
+  // Gregorian computus (Meeus/Jones/Butcher).
+  var a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  var d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  var g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  var m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var month = Math.floor((h + l - 7 * m + 114) / 31);
+  var day = ((h + l - 7 * m + 114) % 31) + 1;
+  return String(year) + '-' + pad2(month) + '-' + pad2(day);
+}
+
+function westernFestivalOn(iso) {
+  var year = Number(iso.slice(0, 4));
+  var month = Number(iso.slice(5, 7));
+  var day = Number(iso.slice(8, 10));
+  var fixed = {
+    '01-01': '新年',
+    '02-14': '情人节',
+    '03-17': '圣帕特里克节',
+    '04-01': '愚人节',
+    '10-31': '万圣节',
+    '12-24': '平安夜',
+    '12-25': '圣诞节'
+  };
+  var key = iso.slice(5);
+  if (fixed[key]) return fixed[key];
+  if (month === 3 && iso === easterSunday(year)) return '复活节';
+  if (month === 5 && day === nthWeekdayOfMonth(year, 5, 0, 2)) return '母亲节';
+  if (month === 6 && day === nthWeekdayOfMonth(year, 6, 0, 3)) return '父亲节';
+  if (month === 11 && day === nthWeekdayOfMonth(year, 11, 4, 4)) return '感恩节';
+  return null;
+}
+
 /** 当天传统节日；无则 null。除夕 = 腊月最后一天（该腊月无三十时以廿九为除夕） */
 function festivalOn(l) {
   if (l.isLeap) return null;
@@ -206,7 +249,8 @@ function toLunar(spec) {
       lunar: { year: l.year, month: l.month, day: l.day, isLeap: l.isLeap },
       lunarText: l.text,
       solarTerm: termOn(iso),
-      festival: festivalOn(l)
+      festival: festivalOn(l),
+      westernFestival: westernFestivalOn(iso)
     });
   }
   return { from: fromStr, to: toStr, count: days.length, days: days };
@@ -253,6 +297,7 @@ function monthCalendar(spec) {
     if (d.lunar.isLeap) item.day = '闰' + item.day;
     if (d.solarTerm !== null) item.term = d.solarTerm;
     if (d.festival !== null) item.festival = d.festival;
+    if (d.westernFestival !== null) item.westernFestival = d.westernFestival;
     days.push(item);
 
     // 农历月切换处记一段；同一农历月连续只记首日与末日。
@@ -349,11 +394,11 @@ function holidayMarks(holidays, y, m) {
  * 补班日与其余日子都是普通数字 —— v12 靠「其余日子加粗」区分，但宿主 cell() 会把
  * '*' 转成 '&#42;'，加粗在旁路里不可表达，故不写「班」字、不新造标记，
  * 调休上班日改由表格外说明（buildLegend）逐日列出，信息不丢。
- * 内容优先级沿用 v12 明文口径：传统节日 > 节气 > 农历日名，只取一个。
+ * 内容优先级：农历传统节日 > 西方节日 > 节气 > 农历日名，只取一个。
  */
 function cellText(dayNum, cd, marks) {
   var num = marks.off[cd.solar] ? CIRCLED_DAY[dayNum - 1] : String(dayNum);
-  var content = cd.festival || cd.term || cd.day;
+  var content = cd.festival || cd.westernFestival || cd.term || cd.day;
   return num + ' ' + content;
 }
 
@@ -393,14 +438,16 @@ function buildLegend(cal, marks, holidays) {
   }
   lines.push('本月农历月段：' + spans.join('；'));
 
-  var terms = [], fests = [];
+  var terms = [], fests = [], westernFests = [];
   for (var j = 0; j < cal.days.length; j++) {
     var cd = cal.days[j];
     if (cd.term) terms.push(cd.term + '（' + cd.solar.slice(5) + '）');
     if (cd.festival) fests.push(cd.festival + '（' + cd.solar.slice(5) + '）');
+    if (cd.westernFestival) westernFests.push(cd.westernFestival + '（' + cd.solar.slice(5) + '）');
   }
   lines.push('本月节气：' + (terms.length ? terms.join('、') : '无'));
   lines.push('本月传统节日：' + (fests.length ? fests.join('、') : '无'));
+  lines.push('本月西方节日：' + (westernFests.length ? westernFests.join('、') : '无'));
 
   function short(list) {
     var out = [];
