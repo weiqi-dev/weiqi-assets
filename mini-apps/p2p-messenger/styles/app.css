@@ -142,3 +142,7 @@ body{background:#101d2a;color:#edf4fa}
 .download-button,.transfer{background:#203d46;color:#b5e8df}
 .chat-hint,.status{color:#9aabba}.entry-card{background:#17293a;border-color:#304456;color:#edf4fa}
 .eyebrow{color:#66d5c1}
+
+/* Ensure the selected palette replaces legacy host-gradient overrides. */
+html,body{background:#101d2a!important;color:#edf4fa}
+.topbar,.topbar h1,.brand-copy h1{color:#edf4fa!important}.brand-copy p{color:#9aabba!important}
