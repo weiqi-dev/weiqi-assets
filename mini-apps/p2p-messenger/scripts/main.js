@@ -11,7 +11,7 @@
     sessionId: '', roomId: '', connected: false, busy: false,
     selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
     historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
-    busyOperation: 0, transferHideTimer: null
+    busyOperation: 0, transferHideTimer: null, lastSystemNotice: '', lastSystemNoticeAt: 0
   };
 
   function setStatus(message, error = false) {
@@ -171,6 +171,10 @@
   }
 
   function addSystemNotice(message, error = false) {
+    const dedupeKey = String(message).replace(/^(?:文件传输失败|文件接收失败|文件传输异常)：/, '');
+    if (dedupeKey === state.lastSystemNotice && Date.now() - state.lastSystemNoticeAt < 2000) return;
+    state.lastSystemNotice = dedupeKey;
+    state.lastSystemNoticeAt = Date.now();
     const empty = $('messages').querySelector('.empty');
     if (empty) empty.remove();
     const item = document.createElement('article');
@@ -432,6 +436,7 @@
     if (event.type === 'error') {
       setStatus(event.message, true);
       showToast(event.message || '发生错误，请查看聊天记录。', true);
+      addSystemNotice(event.message || '发生未知错误。', true);
     }
   }
 
@@ -525,6 +530,7 @@
       const message = errorText(error);
       setStatus(message, true);
       showToast(message, true);
+      addSystemNotice('文件发送失败：' + message, true);
     }
     finally {
       $('file').value = '';
