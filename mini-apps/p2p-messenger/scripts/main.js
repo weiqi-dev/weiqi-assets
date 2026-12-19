@@ -6,7 +6,7 @@
   const ROOM_PATTERN = /^[a-z0-9]{4}$/;
   const state = {
     sessionId: '', roomId: '', connected: false, busy: false,
-    selectedFile: null, unsubscribe: null, messages: new Map()
+    selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false
   };
 
   function setStatus(message, error = false) {
@@ -37,22 +37,43 @@
   }
 
   async function loadLastRoom() {
-    const generated = randomRoom();
-    $('create-room').value = generated;
+    // 先读取持久化值，再决定是否首次生成，避免每次启动先闪现新号码。
     try {
-      const value = await window.miniapp.get(STORAGE_KEY);
-      const room = normalizeRoom(value);
+      const room = normalizeRoom(await window.miniapp.get(STORAGE_KEY));
       if (ROOM_PATTERN.test(room)) {
-        if ($('create-room').value === generated) $('create-room').value = room;
+        $('create-room').value = room;
       } else {
-        // 首次使用时固定生成的默认房间号，后续启动不再随机更换。
-        await saveLastRoom(generated);
+        const initialRoom = randomRoom();
+        $('create-room').value = initialRoom;
+        await saveLastRoom(initialRoom);
       }
-    } catch { /* 缓存不可用时仍可手动输入 */ }
+    } catch (error) {
+      // 存储读取失败时不把随机值伪装成已固定的号码。
+      $('create-room').value = '';
+      setStatus('读取固定房间号失败，请重新打开小程序后重试。', true);
+      showToast('无法读取已保存的房间号。', true);
+    } finally {
+      state.roomReady = true;
+      $('create').disabled = false;
+    }
   }
 
   async function saveLastRoom(room) {
-    try { await window.miniapp.set(STORAGE_KEY, room); } catch { /* 不影响连接流程 */ }
+    try {
+      await window.miniapp.set(STORAGE_KEY, room);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function refreshRoom() {
+    if (!state.roomReady || state.busy) return;
+    const room = randomRoom();
+    $('create-room').value = room;
+    const saved = await saveLastRoom(room);
+    if (saved) showToast('已更换房间号，并保存为默认号码。');
+    else showToast('新房间号已生成，但保存失败；请稍后重试。', true);
   }
 
   function showEntry(section) {
@@ -238,7 +259,8 @@
       const result = await window.miniapp.p2p.create(roomId);
       state.sessionId = result.sessionId;
       state.roomId = result.roomId;
-      await saveLastRoom(roomId);
+      const saved = await saveLastRoom(roomId);
+      if (!saved) showToast('房间已创建，但固定房间号保存失败。', true);
       showEntry('waiting');
       $('waiting-title').textContent = '房间已创建，等待对方加入';
       $('waiting-detail').textContent = '把下面的房间号告诉对方。连接成功后自动进入聊天。';
@@ -338,6 +360,7 @@
     });
     document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => showEntry('mode-picker')));
     $('create-room').addEventListener('input', () => { $('create-room').value = normalizeRoom($('create-room').value); });
+    $('refresh-room').addEventListener('click', () => { void refreshRoom(); });
     $('join-room').addEventListener('input', () => { $('join-room').value = normalizeRoom($('join-room').value); });
     $('create').addEventListener('click', createRoom);
     $('join').addEventListener('click', joinRoom);
