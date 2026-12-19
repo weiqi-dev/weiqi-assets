@@ -4,10 +4,13 @@
   const $ = id => document.getElementById(id);
   const STORAGE_KEY = 'p2p-messenger.last-room';
   const LAST_JOINED_ROOM_KEY = 'p2p-messenger.last-joined-room';
+  const ROOM_HISTORY_KEY_PREFIX = 'p2p-messenger.history.';
+  const MAX_CACHED_MESSAGES = 500;
   const ROOM_PATTERN = /^[a-z0-9]{4}$/;
   const state = {
     sessionId: '', roomId: '', connected: false, busy: false,
-    selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false
+    selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
+    historyRoom: '', historyRecords: [], historyWrite: Promise.resolve()
   };
 
   function setStatus(message, error = false) {
@@ -117,6 +120,7 @@
 
   function setConnectionState(value, message) {
     state.connected = value === 'connected';
+    if (state.connected && state.roomId) void restoreRoomHistory(state.roomId);
     const labels = {
       connecting: '正在连接信令服务…', signaling: '等待对方加入…',
       'peer-connecting': '正在建立点对点连接…', authenticating: '正在验证连接…',
@@ -141,10 +145,11 @@
     updateAction();
   }
 
-  function addMessage(text, mine, time, file) {
+  function addMessage(text, mine, time, file, persist = true, recordId = '') {
     const empty = $('messages').querySelector('.empty');
     if (empty) empty.remove();
-    const id = 'msg-' + crypto.randomUUID();
+    const id = recordId || ('msg-' + crypto.randomUUID());
+    const messageTime = time || Date.now();
     const item = document.createElement('article');
     item.className = 'message' + (mine ? ' mine' : ' theirs');
     item.dataset.messageId = id;
@@ -197,6 +202,8 @@
     remove.addEventListener('click', () => {
       item.remove();
       state.messages.delete(id);
+      state.historyRecords = state.historyRecords.filter(record => record.id !== id);
+      void saveRoomHistory();
       if (!$('messages').children.length) {
         const placeholder = document.createElement('p');
         placeholder.className = 'empty';
@@ -209,7 +216,7 @@
 
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = new Date(time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    meta.textContent = new Date(messageTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const footer = document.createElement('div');
     footer.className = 'message-footer';
     footer.append(meta, actions);
@@ -266,7 +273,66 @@
     });
     $('messages').append(item);
     state.messages.set(id, item);
+    if (persist && ROOM_PATTERN.test(state.roomId)) {
+      state.historyRecords.push({
+        id, text: file ? '' : String(text || ''), mine: !!mine, time: messageTime,
+        file: file ? { name: String(file.name || '文件'), size: Math.max(0, Number(file.size) || 0) } : null
+      });
+      if (state.historyRecords.length > MAX_CACHED_MESSAGES) {
+        state.historyRecords = state.historyRecords.slice(-MAX_CACHED_MESSAGES);
+        const first = $('messages').querySelector('.message');
+        if (first && state.historyRecords.length === MAX_CACHED_MESSAGES) {
+          const visibleIds = new Set(state.historyRecords.map(record => 'msg-' + record.id));
+          for (const [messageId, element] of state.messages) {
+            if (!visibleIds.has(messageId)) { element.remove(); state.messages.delete(messageId); }
+          }
+        }
+      }
+      void saveRoomHistory();
+    }
     $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
+  function roomHistoryKey(roomId) { return ROOM_HISTORY_KEY_PREFIX + roomId; }
+
+  async function saveRoomHistory() {
+    const roomId = state.historyRoom || state.roomId;
+    if (!ROOM_PATTERN.test(roomId)) return;
+    const records = state.historyRecords.slice(-MAX_CACHED_MESSAGES);
+    state.historyWrite = state.historyWrite.catch(() => {}).then(() =>
+      window.miniapp.storage.set(roomHistoryKey(roomId), records)
+    );
+    try { await state.historyWrite; } catch { showToast('聊天记录缓存失败。', true); }
+  }
+
+  async function restoreRoomHistory(roomId) {
+    if (!ROOM_PATTERN.test(roomId) || state.historyRoom === roomId) return;
+    state.historyRoom = roomId;
+    state.historyRecords = [];
+    state.messages.clear();
+    $('messages').replaceChildren();
+    try {
+      const stored = await window.miniapp.storage.get(roomHistoryKey(roomId));
+      const records = Array.isArray(stored) ? stored.filter(record => record
+        && typeof record === 'object'
+        && typeof record.id === 'string'
+        && Number.isFinite(Number(record.time))
+        && (typeof record.text === 'string' || (record.file && typeof record.file.name === 'string'))
+      ).slice(-MAX_CACHED_MESSAGES) : [];
+      state.historyRecords = records;
+      for (const record of records) {
+        const file = record.file ? { name: record.file.name, size: Math.max(0, Number(record.file.size) || 0) } : null;
+        addMessage(record.text || '', !!record.mine, Number(record.time), file, false, record.id);
+      }
+      if (!records.length) {
+        const placeholder = document.createElement('p');
+        placeholder.className = 'empty';
+        placeholder.textContent = '连接成功，发送一条消息开始聊天吧。';
+        $('messages').append(placeholder);
+      }
+    } catch {
+      showToast('读取本房间聊天记录失败。', true);
+    }
   }
 
   function formatSize(bytes) {
@@ -393,6 +459,9 @@
     state.connected = false;
     if (sessionId) { try { await window.miniapp.p2p.disconnect(sessionId); } catch (error) { setStatus(errorText(error), true); } }
     $('messages').replaceChildren();
+    state.historyRoom = '';
+    state.historyRecords = [];
+    state.messages.clear();
     $('transfer').classList.add('hidden');
     $('message').value = '';
     $('invite-code').classList.add('hidden');
