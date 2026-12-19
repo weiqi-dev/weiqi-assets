@@ -198,12 +198,46 @@
       }
     });
     actions.append(copy, remove);
-    line.append(bubble, actions);
+    line.append(bubble);
 
     const meta = document.createElement('div');
     meta.className = 'meta';
     meta.textContent = new Date(time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    item.append(line, meta);
+    const footer = document.createElement('div');
+    footer.className = 'message-footer';
+    footer.append(meta, actions);
+    item.append(line, footer);
+
+    let longPressTimer = null;
+    let longPressTriggered = false;
+    const clearLongPress = () => {
+      if (longPressTimer) window.clearTimeout(longPressTimer);
+      longPressTimer = null;
+    };
+    item.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse') return;
+      longPressTriggered = false;
+      clearLongPress();
+      longPressTimer = window.setTimeout(() => {
+        longPressTriggered = true;
+        item.classList.add('show-actions');
+      }, 450);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+      item.addEventListener(type, clearLongPress);
+    });
+    item.addEventListener('contextmenu', event => {
+      event.preventDefault();
+      item.classList.add('show-actions');
+      longPressTriggered = true;
+    });
+    item.addEventListener('click', event => {
+      if (longPressTriggered) {
+        event.preventDefault();
+        event.stopPropagation();
+        longPressTriggered = false;
+      }
+    });
     $('messages').append(item);
     state.messages.set(id, item);
     $('messages').scrollTop = $('messages').scrollHeight;
@@ -344,13 +378,17 @@
 
   function installVisualViewportHandling() {
     const viewport = window.visualViewport;
-    if (!viewport) return;
     const updateViewport = () => {
-      document.documentElement.style.setProperty('--app-height', Math.round(viewport.height) + 'px');
-      document.documentElement.style.setProperty('--app-offset-top', Math.max(0, Math.round(viewport.offsetTop)) + 'px');
+      const height = viewport ? viewport.height : window.innerHeight;
+      // Do not translate the whole chat by visualViewport.offsetTop; it can push content into the notch.
+      document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px');
+      document.documentElement.style.setProperty('--keyboard-open',
+        viewport && window.innerHeight - viewport.height > 120 ? '1' : '0');
     };
-    viewport.addEventListener('resize', updateViewport);
-    viewport.addEventListener('scroll', updateViewport);
+    if (viewport) {
+      viewport.addEventListener('resize', updateViewport);
+      viewport.addEventListener('scroll', updateViewport);
+    }
     window.addEventListener('resize', updateViewport);
     updateViewport();
   }
