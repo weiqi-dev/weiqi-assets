@@ -149,7 +149,8 @@
     const empty = $('messages').querySelector('.empty');
     if (empty) empty.remove();
     const id = recordId || ('msg-' + crypto.randomUUID());
-    const messageTime = time || Date.now();
+    const parsedTime = time ? new Date(time).getTime() : Date.now();
+    const messageTime = Number.isFinite(parsedTime) ? parsedTime : Date.now();
     const item = document.createElement('article');
     item.className = 'message' + (mine ? ' mine' : ' theirs');
     item.dataset.messageId = id;
@@ -280,13 +281,6 @@
       });
       if (state.historyRecords.length > MAX_CACHED_MESSAGES) {
         state.historyRecords = state.historyRecords.slice(-MAX_CACHED_MESSAGES);
-        const first = $('messages').querySelector('.message');
-        if (first && state.historyRecords.length === MAX_CACHED_MESSAGES) {
-          const visibleIds = new Set(state.historyRecords.map(record => 'msg-' + record.id));
-          for (const [messageId, element] of state.messages) {
-            if (!visibleIds.has(messageId)) { element.remove(); state.messages.delete(messageId); }
-          }
-        }
       }
       void saveRoomHistory();
     }
