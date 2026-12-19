@@ -81,7 +81,7 @@
       if (holiday.kind === 'work') button.classList.add('is-workday');
       if (state.selected === date) button.classList.add('selected');
       button.append(el('span', 'solar-day', String(dayNumber)));
-      button.append(el('span', 'lunar-day', day.festival || day.term || day.day));
+      button.append(el('span', 'lunar-day', day.festival || day.westernFestival || day.term || day.day));
       if (holiday.kind === 'holiday') button.append(el('span', 'cell-mark', '休'));
       else if (holiday.kind === 'work') button.append(el('span', 'cell-mark', '班'));
       button.addEventListener('click', () => selectDate(date));
@@ -111,6 +111,7 @@
       ['农历', lunar.lunarText],
       ['节气', lunar.solarTerm || '—'],
       ['传统节日', lunar.festival || '—'],
+      ['西方节日', lunar.westernFestival || '—'],
       ['休假安排', info.kind === 'holiday' ? info.name + ' · 放假' : info.kind === 'work' ? info.name + ' · 调休上班' : info.covered ? '无特殊安排' : '该年份暂无节假日数据']
     ];
     lines.forEach(([label, value]) => {
