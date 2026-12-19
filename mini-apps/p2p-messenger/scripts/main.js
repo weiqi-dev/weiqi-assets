@@ -10,12 +10,20 @@
   const state = {
     sessionId: '', roomId: '', connected: false, busy: false,
     selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
-    historyRoom: '', historyRecords: [], historyWrite: Promise.resolve()
+    historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
+    busyOperation: 0, transferHideTimer: null
   };
 
   function setStatus(message, error = false) {
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
+  }
+
+  function clearTransferProgress() {
+    if (state.transferHideTimer) window.clearTimeout(state.transferHideTimer);
+    state.transferHideTimer = null;
+    $('transfer').classList.add('hidden');
+    $('transfer').replaceChildren();
   }
 
   let toastTimer = null;
@@ -355,6 +363,11 @@
   function handleEvent(event) {
     if (!event || event.sessionId !== state.sessionId) return;
     if (event.type === 'state') {
+      if (event.state === 'disconnected' || event.state === 'error') {
+        state.busyOperation++;
+        state.busy = false;
+        clearTransferProgress();
+      }
       setConnectionState(event.state, event.message);
       if (event.state === 'disconnected' || event.state === 'error') {
         const failedSession = state.sessionId;
@@ -369,7 +382,16 @@
       setStatus('收到文件，请及时下载；页面关闭后未下载的文件会清除。');
       return;
     }
+    if (event.type === 'file-transfer') {
+      if (event.status === 'completed' || event.status === 'cancelled') {
+        clearTransferProgress();
+        if (event.status === 'cancelled') setStatus(event.message || '文件传输已中断，请重新发送。', true);
+      }
+      return;
+    }
     if (event.type === 'file-progress') {
+      if (state.transferHideTimer) window.clearTimeout(state.transferHideTimer);
+      state.transferHideTimer = null;
       const percent = event.total ? Math.floor(event.transferred / event.total * 100) : 0;
       $('transfer').classList.remove('hidden');
       $('transfer').replaceChildren();
@@ -379,7 +401,9 @@
       progress.max = event.total || 1;
       progress.value = event.transferred;
       $('transfer').append(label, progress);
-      if (percent >= 100) window.setTimeout(() => $('transfer').classList.add('hidden'), 2500);
+      if (percent >= 100) {
+        state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
+      }
       return;
     }
     if (event.type === 'error') setStatus(event.message, true);
@@ -438,6 +462,7 @@
   async function sendMessage() {
     const text = $('message').value.trim();
     if (!text || !state.connected || state.busy) return;
+    const operation = ++state.busyOperation;
     state.busy = true;
     updateAction();
     try {
@@ -446,13 +471,16 @@
       $('message').value = '';
       setStatus('消息已发送。');
     } catch (error) { setStatus(errorText(error), true); }
-    finally { state.busy = false; updateAction(); }
+    finally {
+      if (state.busyOperation === operation) { state.busy = false; updateAction(); }
+    }
   }
 
   async function sendSelectedFile() {
     const file = $('file').files && $('file').files[0];
     if (!file || !state.connected || state.busy) return;
     if (file.size > 50 * 1024 * 1024) { setStatus('文件不能超过 50 MB。', true); $('file').value = ''; return; }
+    const operation = ++state.busyOperation;
     state.busy = true;
     updateAction();
     setStatus('正在发送文件：' + file.name);
@@ -461,19 +489,24 @@
       addMessage('', true, Date.now(), { name: file.name, size: file.size });
       setStatus('文件发送完成。');
     } catch (error) { setStatus(errorText(error), true); }
-    finally { $('file').value = ''; state.busy = false; updateAction(); }
+    finally {
+      $('file').value = '';
+      if (state.busyOperation === operation) { state.busy = false; updateAction(); }
+    }
   }
 
   async function disconnect() {
     const sessionId = state.sessionId;
     state.sessionId = '';
     state.connected = false;
+    state.busyOperation++;
+    state.busy = false;
     if (sessionId) { try { await window.miniapp.p2p.disconnect(sessionId); } catch (error) { setStatus(errorText(error), true); } }
     $('messages').replaceChildren();
     state.historyRoom = '';
     state.historyRecords = [];
     state.messages.clear();
-    $('transfer').classList.add('hidden');
+    clearTransferProgress();
     $('message').value = '';
     $('invite-code').classList.add('hidden');
     showEntry('mode-picker');
