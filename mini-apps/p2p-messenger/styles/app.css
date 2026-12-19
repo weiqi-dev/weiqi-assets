@@ -724,3 +724,53 @@ html.keyboard-open .composer {
   max-width: 100%;
   align-self: flex-end;
 }
+
+
+/* Keep each message footer the same width as its own bubble.
+   Outgoing actions sit at the bubble's lower-left; timestamp stays lower-right. */
+.message-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}
+.message.mine .message-content {
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+}
+.message.theirs .message-content {
+  width: 100%;
+  max-width: 100%;
+}
+.message-content .message-line {
+  width: 100%;
+  max-width: 100%;
+}
+.message-content .message-footer {
+  width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+  flex-direction: row;
+}
+.message.mine .message-content .message-footer {
+  flex-direction: row;
+}
+.message.mine .message-content .message-footer .message-actions {
+  order: 0;
+  margin: 0 auto 0 0;
+}
+.message.mine .message-content .message-footer .meta {
+  order: 1;
+  margin: 0 0 0 auto;
+}
+.message.theirs .message-content .message-footer .meta {
+  order: 0;
+  margin: 0 auto 0 0;
+}
+.message.theirs .message-content .message-footer .message-actions {
+  order: 1;
+  margin: 0 0 0 auto;
+}
