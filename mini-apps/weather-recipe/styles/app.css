@@ -179,3 +179,18 @@ header,header h1,.brand h1{color:#3e352b!important}.subtitle{color:#968674!impor
   background: #f3d9c8;
   border-color: #dfb49b;
 }
+
+
+/* Compact unordered cooking steps: no numbered labels or oversized step cards. */
+.recipe-steps {
+  margin: 0;
+  padding: 0 0 0 1.15em;
+  list-style: disc;
+}
+.recipe-step-item {
+  margin: 2px 0;
+  padding: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.recipe-step-item::marker { color: #66835a; }
