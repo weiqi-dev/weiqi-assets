@@ -149,3 +149,7 @@ h1,.recipe h2{color:#3e352b}.subtitle{color:#968674}
 .sheet input:focus,.sheet textarea:focus{border-color:#d46b42;box-shadow:0 0 0 3px #d46b421a}
 .favorite-card h3{color:#3e352b}.favorite-detail{color:#827563}
 .remove-favorite{color:#a18f7a}
+
+/* Ensure the selected palette replaces legacy host-gradient overrides. */
+html,body{background:#fff6e9!important;color:#3e352b}
+header,header h1,.brand h1{color:#3e352b!important}.subtitle{color:#968674!important}
