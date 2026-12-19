@@ -98,3 +98,19 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+/* Open-source terminal: graphite and growth green. */
+:root{color-scheme:dark;color:#e8eee8;background:#101512}
+html,body{background:#101512!important;color:#e8eee8}
+header h1{color:#f0f5ef}.heading p{color:#9aa79d!important}
+.mark{background:#263a28;color:#9be477}
+.panel,.modal-panel{background:#1a211c;border-color:#303d33;box-shadow:0 8px 28px #05080680}
+.periods{background:#202a23}.periods button{background:transparent;color:#aab7ac}
+.periods button.active{background:#8acb67;color:#142014;box-shadow:none}
+.quiet{background:#29352d;color:#c5d0c7}.primary{background:#8acb67;color:#142014}
+h2{color:#e8eee8}.project{border-color:#303d33}.rank{background:#29352d;color:#b4c1b6}
+.project:nth-child(-n+3) .rank{background:#2b472b;color:#a8e68b}
+.repo{color:#a4d98d}.description{color:#b2bdb4}
+.meta span{background:#28322b;color:#b0beb2}.meta .language{background:#2c442e;color:#a8df91}
+.status,.muted,.modal-subtitle{color:#9aa79d}.summary-content{color:#dbe5dc}
+.app>footer{color:#829086!important}
