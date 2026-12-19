@@ -99,6 +99,12 @@
     $('cancel-connect').disabled = value && !state.sessionId;
   }
 
+  function resizeMessageInput() {
+    const input = $('message');
+    input.style.height = '42px';
+    input.style.height = Math.min(input.scrollHeight, 112) + 'px';
+  }
+
   function updateAction() {
     const hasText = !!$('message').value.trim();
     $('plus-icon').classList.toggle('hidden', hasText);
@@ -332,7 +338,7 @@
   }
 
   async function sendMessage() {
-    const text = $('message').value.replace(/\\r\\n?/g, '\\n').trim();
+    const text = $('message').value.trim();
     if (!text || !state.connected || state.busy) return;
     state.busy = true;
     updateAction();
@@ -417,7 +423,7 @@
     $('disconnect').addEventListener('click', disconnect);
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
     $('copy-invite').addEventListener('click', () => copyRoom($('invite-room').textContent));
-    $('message').addEventListener('input', updateAction);
+    $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });\n    resizeMessageInput();
     installVisualViewportHandling();
     $('message').addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
