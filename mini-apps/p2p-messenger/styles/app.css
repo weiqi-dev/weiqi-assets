@@ -660,3 +660,33 @@ html.keyboard-open .composer {
     padding: 0;
   }
 }
+
+
+/* Message footer alignment and roomier bubbles (v1.0.20). */
+.message-footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.message.theirs .message-footer { flex-direction: row; }
+.message.theirs .message-footer .meta { order: 0; margin-right: auto; }
+.message.theirs .message-footer .message-actions { order: 1; margin-left: auto; }
+.message.mine .message-footer { flex-direction: row-reverse; }
+.message.mine .message-footer .meta { order: 0; margin-left: auto; }
+.message.mine .message-footer .message-actions { order: 1; margin-right: auto; }
+.message.mine .message-line {
+  width: fit-content;
+  max-width: 100%;
+}
+.message.mine .bubble {
+  max-width: min(86vw, 640px);
+  min-width: 96px;
+}
+@media (max-width: 520px) {
+  .message.mine .bubble { max-width: calc(100vw - 56px); }
+}
+@media (min-width: 760px) {
+  .message.mine .bubble { max-width: min(680px, calc(100vw - 80px)); }
+}
