@@ -11,7 +11,7 @@
     sessionId: '', roomId: '', connected: false, busy: false,
     selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
     historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
-    busyOperation: 0, transferHideTimer: null, activeTransfer: null, pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0
+    busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0
   };
 
   function setStatus(message, error = false) {
@@ -464,6 +464,13 @@
       return;
     }
     if (event.type === 'file-transfer') {
+      if (['completed', 'failed', 'cancelled'].includes(event.status)) {
+        state.terminalTransferIds.add(event.id);
+        // 只保留最近的少量终态 ID，防止长期会话无限增长。
+        if (state.terminalTransferIds.size > 100) {
+          state.terminalTransferIds.delete(state.terminalTransferIds.values().next().value);
+        }
+      }
       if (event.status === 'started') {
         state.activeTransfer = {
           id: event.id, direction: event.direction, transferred: 0,
@@ -511,6 +518,8 @@
       return;
     }
     if (event.type === 'file-progress') {
+      // 取消/完成/失败之后可能还有已排队的旧进度事件，不能让终态倒退。
+      if (state.terminalTransferIds.has(event.id)) return;
       if (state.transferHideTimer) window.clearTimeout(state.transferHideTimer);
       state.transferHideTimer = null;
       if (!state.activeTransfer || state.activeTransfer.id !== event.id) {
