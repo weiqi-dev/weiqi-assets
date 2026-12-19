@@ -283,14 +283,18 @@
         root.appendChild(section);
         return;
       }
-      items.forEach((value, index) => {
-        const item = node(ordered ? 'div' : 'p', ordered ? 'recipe-step' : 'recipe-line');
-        if (ordered) {
-          item.appendChild(node('strong', 'step-label', (index + 1) + '. '));
-          item.appendChild(document.createTextNode(value));
-        } else item.textContent = value;
-        body.appendChild(item);
-      });
+      if (title === '烹饪步骤') {
+        const list = node('ul', 'recipe-steps');
+        items.forEach(value => {
+          const item = node('li', 'recipe-step-item', value);
+          list.appendChild(item);
+        });
+        body.appendChild(list);
+      } else {
+        items.forEach(value => {
+          body.appendChild(node('p', 'recipe-line', value));
+        });
+      }
       section.appendChild(body);
       root.appendChild(section);
     };
