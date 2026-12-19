@@ -505,7 +505,14 @@
   async function sendSelectedFile() {
     const file = $('file').files && $('file').files[0];
     if (!file || !state.connected || state.busy) return;
-    if (file.size > 50 * 1024 * 1024) { setStatus('文件不能超过 50 MB。', true); $('file').value = ''; return; }
+    if (file.size > 50 * 1024 * 1024) {
+      const message = '文件不能超过 50 MB。';
+      setStatus(message, true);
+      showToast(message, true);
+      addSystemNotice('文件发送失败：' + message, true);
+      $('file').value = '';
+      return;
+    }
     const operation = ++state.busyOperation;
     state.busy = true;
     updateAction();
@@ -518,7 +525,6 @@
       const message = errorText(error);
       setStatus(message, true);
       showToast(message, true);
-      addSystemNotice('文件发送失败：' + message, true);
     }
     finally {
       $('file').value = '';
