@@ -21,9 +21,8 @@
   function safeSubtitle(q) {
     if (q.type === 'zh2en') return '中译英 · 选出正确的英文单词';
     if (q.type === 'en2zh') return '英译中 · 选出正确的中文释义';
-    if (q.type === 'context') return '语境理解 · 结合句意选词';
     if (q.type === 'spell') return '拼写挖空 · 选出填入空格的字母';
-    return '完型填空 · 结合句意选词';
+    return '完形填空 · 结合句意选词';
   }
 
   function renderStudySetup() {
