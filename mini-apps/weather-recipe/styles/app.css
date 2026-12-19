@@ -133,3 +133,19 @@ header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p {
 body > footer {
   color: rgba(255, 255, 255, .9) !important;
 }
+
+/* Seasonal kitchen: cream tablecloth, tomato orange and herb green. */
+:root{--bg:#fff6e9;--panel:#fffdf8;--ink:#3e352b;--muted:#968674;--line:#eee0cc;--primary:#d46b42;--primary-dark:#b95635;--shadow:0 5px 20px #79502a0b}
+body{background:#fff6e9;color:#3e352b}
+.brand-mark{background:#fae9dc;color:#d46b42}
+h1,.recipe h2{color:#3e352b}.subtitle{color:#968674}
+.panel,.sheet,.favorite-card{background:#fffdf8;border-color:#eee0cc;box-shadow:var(--shadow)}
+.recipe-section h3,.step-label{color:#66835a}
+.recipe-section:first-of-type .recipe-section-body{background:#f2f4e9}
+.recipe-step{background:#f8f2e8}.recipe-section-body{color:#51483d}
+.primary{background:#d46b42;color:#fff}.secondary{background:#f2eadc;color:#776b58}
+.sheet label{color:#776b58}
+.sheet input,.sheet textarea{background:#fffaf2;border-color:#eadcc8;color:#3e352b}
+.sheet input:focus,.sheet textarea:focus{border-color:#d46b42;box-shadow:0 0 0 3px #d46b421a}
+.favorite-card h3{color:#3e352b}.favorite-detail{color:#827563}
+.remove-favorite{color:#a18f7a}
