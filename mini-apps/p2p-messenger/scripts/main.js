@@ -11,7 +11,7 @@
     sessionId: '', roomId: '', connected: false, busy: false,
     selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
     historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
-    busyOperation: 0, transferHideTimer: null, lastSystemNotice: '', lastSystemNoticeAt: 0
+    busyOperation: 0, transferHideTimer: null, activeTransfer: null, pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0
   };
 
   function setStatus(message, error = false) {
@@ -22,8 +22,58 @@
   function clearTransferProgress() {
     if (state.transferHideTimer) window.clearTimeout(state.transferHideTimer);
     state.transferHideTimer = null;
+    state.activeTransfer = null;
+    state.pendingFile = null;
     $('transfer').classList.add('hidden');
     $('transfer').replaceChildren();
+  }
+
+  function renderTransfer() {
+    const transfer = state.activeTransfer;
+    if (!transfer) { $('transfer').classList.add('hidden'); $('transfer').replaceChildren(); return; }
+    $('transfer').classList.remove('hidden');
+    $('transfer').replaceChildren();
+    const label = document.createElement('span');
+    const percent = transfer.total ? Math.floor(transfer.transferred / transfer.total * 100) : 0;
+    const stateLabel = transfer.status === 'paused' ? '已暂停' : transfer.status === 'preparing' ? '准备中' : transfer.status === 'completed' ? '已完成' : '传输中';
+    label.className = 'transfer-label';
+    label.textContent = (transfer.direction === 'send' ? '发送' : '接收') + '文件 ' + percent + '% · ' + stateLabel;
+    const progress = document.createElement('progress');
+    progress.max = transfer.total || 1;
+    progress.value = transfer.transferred || 0;
+    $('transfer').append(label, progress);
+    if (transfer.direction === 'send' && !['completed', 'failed', 'cancelled'].includes(transfer.status)) {
+      const actions = document.createElement('div');
+      actions.className = 'transfer-actions';
+      const pause = document.createElement('button');
+      pause.type = 'button';
+      pause.className = 'transfer-action';
+      const paused = transfer.status === 'paused';
+      pause.title = paused ? '继续发送' : '暂停发送';
+      pause.setAttribute('aria-label', pause.title);
+      pause.innerHTML = paused
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></svg>';
+      pause.addEventListener('click', async () => {
+        try {
+          if (paused) await window.miniapp.p2p.resumeFile(state.sessionId, transfer.id);
+          else await window.miniapp.p2p.pauseFile(state.sessionId, transfer.id);
+        } catch (error) { showToast(errorText(error), true); }
+      });
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'transfer-action cancel-transfer';
+      cancel.title = '取消发送';
+      cancel.setAttribute('aria-label', '取消发送');
+      cancel.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      cancel.addEventListener('click', async () => {
+        cancel.disabled = true;
+        try { await window.miniapp.p2p.cancelFile(state.sessionId, transfer.id); }
+        catch (error) { cancel.disabled = false; showToast(errorText(error), true); }
+      });
+      actions.append(pause, cancel);
+      $('transfer').append(actions);
+    }
   }
 
   let toastTimer = null;
@@ -411,12 +461,33 @@
       return;
     }
     if (event.type === 'file-transfer') {
-      if (event.status === 'completed' || event.status === 'cancelled') {
-        clearTransferProgress();
-        if (event.status === 'cancelled') {
-          const message = event.message || '文件传输已中断，请重新发送。';
-          setStatus(message, true);
-          addSystemNotice('文件传输失败：' + message, true);
+      if (event.status === 'started') {
+        state.activeTransfer = {
+          id: event.id, direction: event.direction, transferred: 0,
+          total: state.pendingFile?.size || 0, name: state.pendingFile?.name || '',
+          status: 'preparing'
+        };
+        renderTransfer();
+      } else if (state.activeTransfer?.id === event.id) {
+        state.activeTransfer.status = event.status;
+        renderTransfer();
+        if (event.status === 'completed') {
+          if (event.direction === 'send') {
+            addMessage('', true, Date.now(), {
+              name: state.activeTransfer.name || state.pendingFile?.name || '文件',
+              size: state.activeTransfer.total || state.pendingFile?.size || 0
+            });
+            setStatus('文件发送完成。');
+          } else setStatus('文件接收完成。');
+          state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
+        } else if (event.status === 'failed' || event.status === 'cancelled') {
+          const message = event.message || (event.status === 'cancelled' ? '文件传输已取消。' : '文件传输失败。');
+          setStatus(message, event.status === 'failed');
+          if (event.status === 'failed') {
+            showToast(message, true);
+            addSystemNotice('文件传输失败：' + message, true);
+          } else setStatus(message);
+          state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
         }
       }
       return;
@@ -424,18 +495,12 @@
     if (event.type === 'file-progress') {
       if (state.transferHideTimer) window.clearTimeout(state.transferHideTimer);
       state.transferHideTimer = null;
-      const percent = event.total ? Math.floor(event.transferred / event.total * 100) : 0;
-      $('transfer').classList.remove('hidden');
-      $('transfer').replaceChildren();
-      const label = document.createElement('span');
-      label.textContent = (event.direction === 'send' ? '发送' : '接收') + '文件 ' + percent + '%';
-      const progress = document.createElement('progress');
-      progress.max = event.total || 1;
-      progress.value = event.transferred;
-      $('transfer').append(label, progress);
-      if (percent >= 100) {
-        state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
+      if (!state.activeTransfer || state.activeTransfer.id !== event.id) {
+        state.activeTransfer = { id: event.id, direction: event.direction, transferred: 0, total: event.total, status: 'sending' };
       }
+      state.activeTransfer.transferred = event.transferred;
+      state.activeTransfer.total = event.total;
+      renderTransfer();
       return;
     }
     if (event.type === 'error') {
@@ -528,23 +593,25 @@
       $('file').value = '';
       return;
     }
-    const operation = ++state.busyOperation;
-    state.busy = true;
-    updateAction();
-    setStatus('正在发送文件：' + file.name);
+    state.pendingFile = { name: file.name, size: file.size };
+    setStatus('正在准备文件：' + file.name);
     try {
-      await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
-      addMessage('', true, Date.now(), { name: file.name, size: file.size });
-      setStatus('文件发送完成。');
+      const transferId = await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
+      if (state.activeTransfer && state.activeTransfer.direction === 'send') {
+        state.activeTransfer.id = transferId;
+        state.activeTransfer.name = file.name;
+        state.activeTransfer.total = file.size;
+        renderTransfer();
+      }
+      setStatus('文件已加入发送任务，可以继续聊天。');
     } catch (error) {
       const message = errorText(error);
+      state.pendingFile = null;
       setStatus(message, true);
       showToast(message, true);
       addSystemNotice('文件发送失败：' + message, true);
-    }
-    finally {
+    } finally {
       $('file').value = '';
-      if (state.busyOperation === operation) { state.busy = false; updateAction(); }
     }
   }
 
