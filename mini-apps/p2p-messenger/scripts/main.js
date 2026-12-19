@@ -117,12 +117,17 @@
     const item = document.createElement('article');
     item.className = 'message' + (mine ? ' mine' : ' theirs');
     item.dataset.messageId = id;
+    const line = document.createElement('div');
+    line.className = 'message-line';
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
     const body = document.createElement('div');
     body.className = 'body';
+    const copyValue = file
+      ? (mine ? '文件 · ' : '收到文件 · ') + file.name + ' · ' + formatSize(file.size)
+      : String(text || '');
     if (file) {
-      body.textContent = (mine ? '文件 · ' : '收到文件 · ') + file.name + ' · ' + formatSize(file.size);
+      body.textContent = copyValue;
       if (!mine && file.fileId) {
         const download = document.createElement('button');
         download.className = 'download-button';
@@ -134,17 +139,30 @@
         });
         body.append(document.createElement('br'), download);
       }
-    } else body.textContent = text;
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    meta.textContent = new Date(time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    bubble.append(body, meta);
+    } else body.textContent = copyValue;
+    bubble.append(body);
+
+    const actions = document.createElement('div');
+    actions.className = 'message-actions';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'message-action copy-message';
+    copy.title = '复制消息内容';
+    copy.setAttribute('aria-label', '复制消息内容');
+    copy.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';
+    copy.addEventListener('click', async () => {
+      try {
+        await window.miniapp.clipboard.writeText(copyValue);
+        showToast('消息内容已复制。');
+      } catch (error) { showToast(errorText(error) || '复制失败。', true); }
+    });
+
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'delete-message';
-    remove.textContent = '×';
+    remove.className = 'message-action delete-message';
     remove.title = '删除这条消息';
     remove.setAttribute('aria-label', '删除这条消息');
+    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="m6 7 1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
     remove.addEventListener('click', () => {
       item.remove();
       state.messages.delete(id);
@@ -155,7 +173,13 @@
         $('messages').append(placeholder);
       }
     });
-    item.append(bubble, remove);
+    actions.append(copy, remove);
+    line.append(bubble, actions);
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = new Date(time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    item.append(line, meta);
     $('messages').append(item);
     state.messages.set(id, item);
     $('messages').scrollTop = $('messages').scrollHeight;
@@ -293,6 +317,19 @@
     setStatus('已断开连接。');
   }
 
+  function installVisualViewportHandling() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const updateViewport = () => {
+      document.documentElement.style.setProperty('--app-height', Math.round(viewport.height) + 'px');
+      document.documentElement.style.setProperty('--app-offset-top', Math.max(0, Math.round(viewport.offsetTop)) + 'px');
+    };
+    viewport.addEventListener('resize', updateViewport);
+    viewport.addEventListener('scroll', updateViewport);
+    window.addEventListener('resize', updateViewport);
+    updateViewport();
+  }
+
   function bindEvents() {
     $('choose-create').addEventListener('click', () => showEntry('create-form'));
     $('choose-join').addEventListener('click', () => {
@@ -309,6 +346,7 @@
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
     $('copy-invite').addEventListener('click', () => copyRoom($('invite-room').textContent));
     $('message').addEventListener('input', updateAction);
+    installVisualViewportHandling();
     $('message').addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
