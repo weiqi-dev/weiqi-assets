@@ -857,3 +857,56 @@ html.keyboard-open .composer {
   color: #a0a6ad;
   font-size: 9px;
 }
+
+
+/* File transfer task controls: compact icon buttons beside the progress bar. */
+#transfer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-height: 42px;
+}
+#transfer .transfer-label {
+  flex: 1 1 100%;
+  min-width: 0;
+  font-size: 12px;
+}
+#transfer progress {
+  flex: 1 1 120px;
+  min-width: 80px;
+  height: 6px;
+}
+.transfer-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.transfer-action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border: 1px solid #dce5df;
+  border-radius: 8px;
+  background: #fff;
+  color: #397653;
+}
+.transfer-action:active { background: #e4f7ec; }
+.transfer-action.cancel-transfer {
+  border-color: #f0d2cf;
+  color: #c43d36;
+}
+.transfer-action.cancel-transfer:active { background: #fff1f0; }
+.transfer-action svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
