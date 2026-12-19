@@ -171,7 +171,7 @@
   }
 
   function addSystemNotice(message, error = false) {
-    const dedupeKey = String(message).replace(/^(?:文件传输失败|文件接收失败|文件传输异常)：/, '');
+    const dedupeKey = String(message).replace(/^(?:文件传输失败|文件发送失败|文件接收失败|文件传输异常)：/, '');
     if (dedupeKey === state.lastSystemNotice && Date.now() - state.lastSystemNoticeAt < 2000) return;
     state.lastSystemNotice = dedupeKey;
     state.lastSystemNoticeAt = Date.now();
@@ -220,7 +220,12 @@
         download.textContent = '下载文件';
         download.addEventListener('click', async () => {
           try { await window.miniapp.p2p.download(file.fileId); download.textContent = '已开始下载'; download.disabled = true; }
-          catch (error) { setStatus(errorText(error), true); }
+          catch (error) {
+            const message = errorText(error);
+            setStatus(message, true);
+            showToast(message, true);
+            addSystemNotice('文件下载失败：' + message, true);
+          }
         });
         body.append(document.createElement('br'), download);
       }
@@ -501,7 +506,12 @@
       addMessage(text, true);
       $('message').value = '';
       setStatus('消息已发送。');
-    } catch (error) { setStatus(errorText(error), true); }
+    } catch (error) {
+      const message = errorText(error);
+      setStatus(message, true);
+      showToast(message, true);
+      addSystemNotice('消息发送失败：' + message, true);
+    }
     finally {
       if (state.busyOperation === operation) { state.busy = false; updateAction(); }
     }
