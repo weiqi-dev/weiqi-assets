@@ -59,3 +59,17 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+/* Editorial heat: charcoal newsroom with a vivid amber signal. */
+:root{color-scheme:dark;color:#f2f4f7;background:#171b22}
+html,body{background:#171b22!important;color:#f2f4f7}
+header,header h1,.topbar h1,.top h1{color:#f7f8fa}
+header p,.subtitle,.brand-copy p{color:#a3acb8!important}
+.mark{background:#3a2b20;color:#ffad59}
+.panel,.modal-panel{background:#242a33;border-color:#39414d;box-shadow:0 8px 28px #080b1080}
+h2,.word{color:#f2f4f7}
+.item{border-color:#39414d}.rank{background:#343c48;color:#b8c1cc}
+.item:nth-child(-n+3) .rank{background:#56351f;color:#ffb15e}
+button{background:#343c48;color:#d4dbe4}.primary{background:#f08a38;color:#21170f}
+.status,.muted,.modal-subtitle{color:#a3acb8}.summary-content{color:#e0e5eb}
+.app>footer{color:#8793a1!important}
