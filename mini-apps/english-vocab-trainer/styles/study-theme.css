@@ -1,108 +1,99 @@
-/* Sea-glass study room: cool, clear and low-stimulation. */
+/* Citrus & charcoal: bright, focused and distinct from the other learning apps. */
 :root {
-  --bg: #edf3f4;
-  --panel: #fbfdfd;
-  --ink: #293b40;
-  --muted: #788b8f;
-  --line: #dfe9e9;
-  --primary: #477d83;
-  --primary-dark: #35666c;
-  --ok: #5e8875;
-  --ok-bg: #edf5f0;
-  --no: #b87570;
-  --no-bg: #f8efed;
-  --shadow: 0 5px 22px rgba(39, 68, 72, .05);
-  background: #edf3f4;
+  --bg: #f7f5f2;
+  --panel: #ffffff;
+  --ink: #30343b;
+  --muted: #85827e;
+  --line: #e9e4de;
+  --primary: #d66b4f;
+  --primary-dark: #b9573e;
+  --ok: #43856b;
+  --ok-bg: #edf5ef;
+  --no: #b94f4a;
+  --no-bg: #fbefed;
+  --shadow: 0 5px 22px rgba(55, 45, 37, .045);
+  background: #f7f5f2;
 }
 html, body {
   width: 100%; min-width: 0; min-height: 100%;
-  background: #edf3f4 !important; color: var(--ink);
+  background: #f7f5f2 !important; color: var(--ink);
 }
 body {
   min-height: 100vh; min-height: 100dvh;
-  background: #edf3f4 !important; background-attachment: initial;
+  background: #f7f5f2 !important; background-attachment: initial;
 }
 .topbar, header, .top { color: var(--ink); }
-header h1, .topbar h1, .top h1, .brand-copy h1, h1 { color: #293b40; }
+header h1, .topbar h1, .top h1, .brand-copy h1, h1 { color: #30343b; }
 header p, .topbar p, .top p, .subtitle, .brand-copy p, .brand p, .heading p,
 .app > .status, .app > .notice, .app > .hint, .app > .foot,
 .app > footer, .app > #status, .app > #coverage, .app > .player-hint, body > footer {
-  color: #788b8f !important;
+  color: #85827e !important;
 }
-
-/* Calm segmented navigation, distinct from the warm green theory-learning app. */
 .tabs {
-  display: flex; gap: 7px; padding: 4px; border: 1px solid #e1eaea;
-  border-radius: 13px; background: #e5edef; box-shadow: none;
+  display: flex; gap: 7px; padding: 4px; border: 1px solid #e9e4de;
+  border-radius: 13px; background: #f0ede8; box-shadow: none;
 }
 .tab {
   min-height: 40px; padding: 8px 5px; border-radius: 10px;
-  background: transparent; color: #718589; font-weight: 650;
+  background: transparent; color: #817c76; font-weight: 650;
 }
 .tab.active {
-  background: #fbfdfd; color: #376d73;
-  box-shadow: 0 1px 5px rgba(39, 68, 72, .08);
+  background: #fff; color: #bd5b42;
+  box-shadow: 0 1px 5px rgba(55, 45, 37, .08);
 }
 .history-detail-back { margin-bottom: 14px; }
-
-/* Immersive vocabulary practice: quiet hierarchy, generous breathing room. */
-.brand-mark { background: #dce9e9; color: #477d83; box-shadow: none; }
+.brand-mark { background: #f9e8e1; color: #c65e43; box-shadow: none; }
 h1 { letter-spacing: .01em; }
-.stats-title { color: #718589; }
-.stat {
-  border-color: #e1eaea; background: rgba(251, 253, 253, .94);
-}
-.stat strong { color: #477d83; }
-.stat span { color: #788b8f; }
+.stats-title { color: #817c76; }
+.stat { border-color: #e9e4de; background: rgba(255,255,255,.96); }
+.stat strong { color: #c65e43; }
+.stat span { color: #85827e; }
 .panel {
-  border-color: #e1eaea; background: #fbfdfd;
-  box-shadow: 0 5px 22px rgba(39, 68, 72, .04);
+  border-color: #e9e4de; background: #fff;
+  box-shadow: 0 5px 22px rgba(55,45,37,.035);
 }
-.view-head h2 { color: #293b40; }
-.setup-title { color: #40575b; }
-.type-card, .count-btn {
-  border-color: #dfe9e9; background: #fff; color: #35494d;
-}
-.type-card small { color: #788b8f; }
+.view-head h2 { color: #30343b; }
+.setup-title { color: #494640; }
+.type-card, .count-btn { border-color: #e9e4de; background: #fff; color: #3b3935; }
+.type-card small { color: #85827e; }
 .type-card.selected {
-  border-color: #7da3a5; background: #eff5f5;
-  box-shadow: inset 0 0 0 1px #7da3a5;
+  border-color: #df927c; background: #fff5f1;
+  box-shadow: inset 0 0 0 1px #df927c;
 }
 .count-btn.selected, button.primary {
-  border-color: #477d83; background: #477d83; color: #fff;
+  border-color: #d66b4f; background: #d66b4f; color: #fff;
 }
 .count-btn.selected { box-shadow: none; }
-button.primary:hover { background: #35666c; }
-button.primary:disabled { background: #bfd0d1; }
-button.ghost, .ai-summary-button { background: #edf3f3; color: #47757a; }
-.progress { background: #e5edef; }
-.progress-bar { background: #5c8b90; }
-.question-card { border-color: #e2ebeb; background: #f4f8f8; }
-.q-prompt { color: #293b40; }
-.q-hint { color: #788b8f; }
-.option {
-  border-color: #dfe9e9; background: #fff; color: #35494d;
-}
-.option:hover:not(:disabled) { border-color: #8aadaf; background: #f3f8f8; }
-.option .opt-label { background: #edf3f3; color: #477d83; }
-.option.selected { border-color: #7da3a5; background: #eff5f5; }
-.option.correct { border-color: #8caf9c; background: #edf5f0; }
-.option.wrong { border-color: #d5a39d; background: #f8efed; }
-.feedback.ok { background: #edf5f0; color: #4e765f; }
-.feedback.no { background: #f8efed; color: #965e59; }
-.score-card { background: #527f83; box-shadow: none; }
-.history-item, .word-card { border-color: #e1eaea; background: #fff; }
-.badge.type, .word-level { background: #edf3f3; color: #557a7e; }
-.search-input { border-color: #dfe9e9; background: #fff; color: #35494d; }
-.search-input:focus { border-color: #7da3a5; }
-.ai-dialog-header, .ai-dialog { border-color: #e1eaea; }
-.ai-dialog-close { background: #edf3f3; color: #47757a; }
+button.primary:hover { background: #b9573e; }
+button.primary:disabled { background: #dfb4a8; }
+button.ghost, .ai-summary-button { background: #f5eee9; color: #b85b43; }
+.progress { background: #eee9e3; }
+.progress-bar { background: #d66b4f; }
+.question-card { border-color: #ece5df; background: #faf8f5; }
+.q-prompt { color: #30343b; }
+.q-hint { color: #85827e; }
+.option { border-color: #e9e4de; background: #fff; color: #3b3935; }
+.option:hover:not(:disabled) { border-color: #df927c; background: #fff8f5; }
+.option .opt-label { background: #f7eee9; color: #c65e43; }
+.option.selected { border-color: #df927c; background: #fff5f1; }
+.option.correct { border-color: #8db59d; background: #edf5ef; }
+.option.wrong { border-color: #d99a91; background: #fbefed; }
+.feedback.ok { background: #edf5ef; color: #397458; }
+.feedback.no { background: #fbefed; color: #a64b46; }
+.score-card { background: #c76549; box-shadow: none; }
+.history-item, .word-card { border-color: #e9e4de; background: #fff; }
+.badge.type, .word-level { background: #f7eee9; color: #ad624e; }
+.search-input { border-color: #e9e4de; background: #fff; color: #3b3935; }
+.search-input:focus { border-color: #df927c; }
+.ai-dialog-header, .ai-dialog { border-color: #e9e4de; }
+.ai-dialog-close { background: #f5eee9; color: #b85b43; }
 
-/* Keep the question dominant while answering. */
+/* Keep the question, answer feedback and progression in one contained card. */
 .quiz-active .panel { border-color: transparent; background: transparent; box-shadow: none; }
 .quiz-active .question-card {
-  padding: clamp(16px, 3vw, 24px); border-color: #e1eaea;
-  border-radius: 16px; background: #fbfdfd;
+  padding: clamp(16px, 3vw, 24px); border-color: #ece5df;
+  border-radius: 16px; background: #fff;
+  box-shadow: 0 5px 20px rgba(55,45,37,.035);
 }
 .quiz-active .q-prompt {
   font-size: clamp(20px, 3.2vw, 24px); line-height: 1.55; font-weight: 650;
@@ -112,10 +103,11 @@ button.ghost, .ai-summary-button { background: #edf3f3; color: #47757a; }
   min-height: 48px; padding: 11px 13px; border-radius: 12px; font-size: 15px;
 }
 .quiz-active .option .opt-label { width: 28px; height: 28px; border-radius: 9px; }
-.quiz-active .quiz-counter { color: #718589; }
-.quiz-active .progress { background: #e1eaea; }
-.quiz-active .feedback { border: 1px solid rgba(71, 125, 131, .12); }
-.quiz-active .actions { margin-top: 14px; }
+.quiz-active .quiz-counter { color: #817c76; }
+.quiz-active .progress { background: #eee9e3; }
+.quiz-active .feedback { border: 1px solid rgba(214,107,79,.14); margin-top: 13px; }
+.quiz-active .actions { margin-top: 12px; }
+.quiz-active .actions button { width: 100%; }
 @media (max-width: 420px) {
   .app { padding-top: max(14px, env(safe-area-inset-top)); }
   .quiz-active .panel { padding: 4px; }
