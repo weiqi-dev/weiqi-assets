@@ -65,3 +65,6 @@ button{background:#e8e9df;color:#59644f}.status-dot.loading{background:#bd9145;b
 .status-dot.success{background:#648a65}.status-dot.error{background:#bd625a}
 #status{color:#59644f}#coverage,footer{color:#858b79!important}
 h2{color:#496b4e}.analysis{color:#3e4c40}.analysis.muted{color:#929789}
+
+/* Keep secondary copy within the selected palette. */
+.app>footer{color:#858b79!important}
