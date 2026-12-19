@@ -3,7 +3,7 @@
   "name": "中考英语单词通",
   "description": "覆盖义务教育英语课程标准1600词汇，支持多种选择题练习、每轮固定10题、自动存档，以及 AI 学习总结与个性化练习建议。",
   "type": "miniapp",
-  "version": "1.1.17",
+  "version": "1.1.18",
   "entry": "index.html",
   "category": "教育",
   "files": [
