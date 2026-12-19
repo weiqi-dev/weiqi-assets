@@ -423,7 +423,8 @@
     $('disconnect').addEventListener('click', disconnect);
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
     $('copy-invite').addEventListener('click', () => copyRoom($('invite-room').textContent));
-    $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });\n    resizeMessageInput();
+    $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });
+    resizeMessageInput();
     installVisualViewportHandling();
     $('message').addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
