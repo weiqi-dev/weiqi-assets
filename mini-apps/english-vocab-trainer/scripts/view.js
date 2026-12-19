@@ -118,7 +118,6 @@
       opts.append(btn);
     });
     card.append(opts);
-    add(card);
 
     if (sess.checked) {
       const ok = sess.selected === q.answer;
@@ -126,13 +125,14 @@
       fb.append(S.el('strong', '', ok ? '✓ 回答正确' : '✗ 回答错误'));
       fb.append(S.el('p', '', '正确答案：' + q.answer));
       if (q.answerDetail) fb.append(S.el('p', 'muted', q.answerDetail));
-      add(fb);
+      card.append(fb);
       const actions = S.el('div', 'actions');
       actions.append(S.button(sess.idx + 1 >= sess.questions.length ? '查看结果' : '下一题', 'primary', () => {
         sess.idx++; sess.selected = ''; sess.checked = false; renderStudy();
       }, S.busy));
-      add(actions);
+      card.append(actions);
     }
+    add(card);
   }
 
   function renderStudyDone() {
