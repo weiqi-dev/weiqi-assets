@@ -382,8 +382,9 @@
       const height = viewport ? viewport.height : window.innerHeight;
       // Do not translate the whole chat by visualViewport.offsetTop; it can push content into the notch.
       document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px');
-      document.documentElement.style.setProperty('--keyboard-open',
-        viewport && window.innerHeight - viewport.height > 120 ? '1' : '0');
+      const keyboardOpen = !!viewport && window.innerHeight - viewport.height > 120;
+      document.documentElement.style.setProperty('--keyboard-open', keyboardOpen ? '1' : '0');
+      document.documentElement.classList.toggle('keyboard-open', keyboardOpen);
     };
     if (viewport) {
       viewport.addEventListener('resize', updateViewport);
