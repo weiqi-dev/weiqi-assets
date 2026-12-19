@@ -3,6 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const STORAGE_KEY = 'p2p-messenger.last-room';
+  const LAST_JOINED_ROOM_KEY = 'p2p-messenger.last-joined-room';
   const ROOM_PATTERN = /^[a-z0-9]{4}$/;
   const state = {
     sessionId: '', roomId: '', connected: false, busy: false,
@@ -343,6 +344,7 @@
     try {
       const result = await window.miniapp.p2p.join(roomId, roomId);
       state.sessionId = result.sessionId;
+      try { await window.miniapp.storage.set(LAST_JOINED_ROOM_KEY, roomId); } catch { showToast('已加入房间，但保存上次加入的房间号失败。', true); }
       state.roomId = roomId;
       // 加入别人的房间不应覆盖本机作为创建者长期使用的固定房间号。
       showEntry('waiting');
@@ -424,8 +426,15 @@
 
   function bindEvents() {
     $('choose-create').addEventListener('click', () => showEntry('create-form'));
-    $('choose-join').addEventListener('click', () => {
-      $('join-room').value = $('create-room').value;
+    $('choose-join').addEventListener('click', async () => {
+      // 加入房间单独记住上次成功加入的号码，不复用自己的创建房间号。
+      try {
+        const lastJoinedRoom = normalizeRoom(await window.miniapp.storage.get(LAST_JOINED_ROOM_KEY));
+        $('join-room').value = ROOM_PATTERN.test(lastJoinedRoom) ? lastJoinedRoom : '';
+      } catch {
+        $('join-room').value = '';
+        showToast('读取上次加入的房间号失败。', true);
+      }
       showEntry('join-form');
     });
     document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => showEntry('mode-picker')));
