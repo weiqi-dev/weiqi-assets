@@ -379,10 +379,13 @@
   function installVisualViewportHandling() {
     const viewport = window.visualViewport;
     const updateViewport = () => {
-      const height = viewport ? viewport.height : window.innerHeight;
-      // Do not translate the whole chat by visualViewport.offsetTop; it can push content into the notch.
+      const visibleHeight = viewport ? viewport.height : window.innerHeight;
+      const keyboardOpen = !!viewport && window.innerHeight - visibleHeight > 100;
+      // Android WebView may report a visual viewport that still leaves a narrow strip
+      // behind the IME. Lift the composer by an additional 24px to keep it fully visible.
+      const keyboardLift = keyboardOpen ? 24 : 0;
+      const height = Math.max(0, visibleHeight - keyboardLift);
       document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px');
-      const keyboardOpen = !!viewport && window.innerHeight - viewport.height > 120;
       document.documentElement.style.setProperty('--keyboard-open', keyboardOpen ? '1' : '0');
       document.documentElement.classList.toggle('keyboard-open', keyboardOpen);
     };
