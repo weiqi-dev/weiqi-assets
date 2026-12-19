@@ -39,7 +39,7 @@
   async function loadLastRoom() {
     // 先读取持久化值，再决定是否首次生成，避免每次启动先闪现新号码。
     try {
-      const room = normalizeRoom(await window.miniapp.get(STORAGE_KEY));
+      const room = normalizeRoom(await window.miniapp.storage.get(STORAGE_KEY));
       if (ROOM_PATTERN.test(room)) {
         $('create-room').value = room;
       } else {
@@ -62,7 +62,7 @@
 
   async function saveLastRoom(room) {
     try {
-      await window.miniapp.set(STORAGE_KEY, room);
+      await window.miniapp.storage.set(STORAGE_KEY, room);
       return true;
     } catch {
       return false;
@@ -216,33 +216,49 @@
 
     let longPressTimer = null;
     let longPressTriggered = false;
+    let startX = 0;
+    let startY = 0;
     const clearLongPress = () => {
-      if (longPressTimer) window.clearTimeout(longPressTimer);
+      if (longPressTimer !== null) window.clearTimeout(longPressTimer);
       longPressTimer = null;
     };
     item.addEventListener('pointerdown', event => {
       if (event.pointerType === 'mouse') return;
+      startX = event.clientX;
+      startY = event.clientY;
       longPressTriggered = false;
       clearLongPress();
       longPressTimer = window.setTimeout(() => {
         longPressTriggered = true;
         item.classList.add('show-actions');
-      }, 450);
-    });
+        longPressTimer = null;
+      }, 500);
+    }, { passive: true });
+    item.addEventListener('pointermove', event => {
+      if (Math.abs(event.clientX - startX) > 10 || Math.abs(event.clientY - startY) > 10) clearLongPress();
+    }, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
-      item.addEventListener(type, clearLongPress);
+      item.addEventListener(type, clearLongPress, { passive: true });
     });
     item.addEventListener('contextmenu', event => {
-      event.preventDefault();
-      item.classList.add('show-actions');
-      longPressTriggered = true;
+      if (typeof window.matchMedia === 'function'
+        && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+        event.preventDefault();
+        item.classList.add('show-actions');
+        longPressTriggered = true;
+      }
     });
     item.addEventListener('click', event => {
+      if (event.target.closest('.message-actions')) {
+        longPressTriggered = false;
+        return;
+      }
       if (longPressTriggered) {
         event.preventDefault();
-        event.stopPropagation();
         longPressTriggered = false;
+        return;
       }
+      item.classList.remove('show-actions');
     });
     $('messages').append(item);
     state.messages.set(id, item);
@@ -437,6 +453,13 @@
       else if (state.connected && !state.busy) $('file').click();
     });
     $('file').addEventListener('change', () => { void sendSelectedFile(); });
+    // 与 ChatPage 一样：点到当前消息之外时，收起已显示的消息操作图标。
+    document.addEventListener('pointerdown', event => {
+      const target = event.target;
+      document.querySelectorAll('.message.show-actions').forEach(message => {
+        if (!message.contains(target)) message.classList.remove('show-actions');
+      });
+    });
     subscribeEvents();
   }
 
