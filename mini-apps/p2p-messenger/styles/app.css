@@ -715,3 +715,12 @@ html.keyboard-open .composer {
   border-color: #aac5ec;
   background: #fff;
 }
+
+
+/* 本方操作栏贴合气泡宽度：时间在右下，按钮在气泡左下，不占用聊天窗口整行。 */
+.message.mine .message-footer {
+  width: fit-content;
+  min-width: 96px;
+  max-width: 100%;
+  align-self: flex-end;
+}
