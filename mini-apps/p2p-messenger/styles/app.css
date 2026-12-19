@@ -823,3 +823,37 @@ html.keyboard-open .composer {
   order: 1;
   margin: 0 0 0 auto;
 }
+
+
+/* System notices keep transfer failures visible in the conversation without
+   presenting them as messages sent by either participant. */
+.message.system-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+}
+.message.system-notice .bubble {
+  max-width: min(92%, 620px);
+  padding: 7px 11px;
+  border: 1px solid #e6e8eb;
+  border-radius: 8px;
+  background: #f7f8fa;
+  box-shadow: none;
+}
+.message.system-notice .body {
+  color: #68727d;
+  font-size: 11px;
+  text-align: center;
+}
+.message.system-notice.error .bubble {
+  border-color: #f0c8c5;
+  background: #fff1f0;
+}
+.message.system-notice.error .body { color: #b33d36; }
+.message.system-notice .meta {
+  align-self: center;
+  color: #a0a6ad;
+  font-size: 9px;
+}
