@@ -471,8 +471,17 @@
           status: 'preparing'
         };
         renderTransfer();
-      } else if (state.activeTransfer?.id === event.id) {
-        state.activeTransfer.status = event.status;
+      } else if (state.activeTransfer?.id === event.id || (event.direction === 'receive' && event.status === 'cancelled')) {
+        // 接收端的取消终态必须被消费，即使当前进度卡片因重连/重绘而丢失或 ID 不匹配。
+        // 否则宿主已发出 cancelled 事件，但 UI 会静默丢弃，旧进度卡片可能一直挂着。
+        if (!state.activeTransfer || state.activeTransfer.id !== event.id) {
+          state.activeTransfer = {
+            id: event.id, direction: event.direction, transferred: 0,
+            total: 0, name: '', status: event.status
+          };
+        } else {
+          state.activeTransfer.status = event.status;
+        }
         renderTransfer();
         if (event.status === 'completed') {
           if (event.direction === 'send') {
@@ -489,7 +498,13 @@
           if (event.status === 'failed') {
             showToast(message, true);
             addSystemNotice('文件传输失败：' + message, true);
-          } else setStatus(message);
+          } else {
+            setStatus(message);
+            if (event.direction === 'receive') {
+              showToast(message);
+              addSystemNotice(message);
+            }
+          }
           state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
         }
       }
