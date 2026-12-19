@@ -97,3 +97,6 @@ html,body{background:#faf5e8!important;color:#433b2d}
 .detail-row,.holiday-item{border-color:#eee5d5}.detail-label,.holiday-dates,.holiday-memo{color:#958a75}
 .day-badge{background:#f1eadb;color:#796b52}
 .status,footer{color:#958a75!important}
+
+/* Keep secondary copy within the selected palette. */
+.app>footer{color:#958a75!important}
