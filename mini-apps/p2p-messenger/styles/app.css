@@ -531,3 +531,32 @@ html, body {
 
 /* Override the original incoming-bubble width so no avatar gutter is reserved. */
 .message.theirs .bubble { width: auto; max-width: min(76vw, 560px); }
+
+
+/* Fixed personal room number with an explicit regenerate control. */
+.room-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.room-input-row .room-input {
+  flex: 1;
+  width: 1px;
+  min-width: 0;
+}
+.refresh-room {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  border: 1px solid #dfe3e6;
+  border-radius: 11px;
+  background: #eef8f1;
+  color: #079b4e;
+  font-size: 25px;
+  line-height: 1;
+}
+.refresh-room:active { background: #dff3e7; }
+.refresh-room:disabled { opacity: .45; }
