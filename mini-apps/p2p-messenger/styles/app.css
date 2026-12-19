@@ -528,3 +528,6 @@ html, body {
   .message-line { gap: 4px; }
   .message-actions { gap: 0; }
 }
+
+/* Override the original incoming-bubble width so no avatar gutter is reserved. */
+.message.theirs .bubble { width: auto; max-width: min(76vw, 560px); }
