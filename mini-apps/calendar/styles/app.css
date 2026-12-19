@@ -81,3 +81,19 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+/* Traditional almanac: warm rice paper, cinnabar and muted jade. */
+:root{color-scheme:light;color:#433b2d;background:#faf5e8}
+html,body{background:#faf5e8!important;color:#433b2d}
+.brand-mark{background:#f5e5d7;color:#b94b3b}
+.brand-copy h1,.month-title,.month-title select,.month-title input{color:#433b2d}
+.brand-copy p{color:#958a75!important}
+.panel{background:#fffdf7;border-color:#e9dfca;box-shadow:0 5px 20px #80683a0c}
+.quiet,.nav{background:#f1eadb;color:#776b55}
+.date-cell{color:#514735}.date-cell.is-holiday{background:#f8e9df}.date-cell.is-holiday .solar-day,.cell-mark{color:#b94b3b}
+.date-cell.is-workday{background:#e8f0e5}.date-cell.is-workday .solar-day,.is-workday .cell-mark{color:#557b59}
+.date-cell.selected{border-color:#b94b3b;box-shadow:inset 0 0 0 1px #b94b3b}
+.weekdays{border-color:#e9dfca;color:#958a75}
+.detail-row,.holiday-item{border-color:#eee5d5}.detail-label,.holiday-dates,.holiday-memo{color:#958a75}
+.day-badge{background:#f1eadb;color:#796b52}
+.status,footer{color:#958a75!important}
