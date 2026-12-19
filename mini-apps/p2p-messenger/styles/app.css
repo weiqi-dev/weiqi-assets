@@ -736,16 +736,20 @@ html.keyboard-open .composer {
   max-width: 100%;
   min-width: 0;
 }
-.message.mine .message-content {
-  align-items: stretch;
+/* 本方消息行按气泡自身宽度收缩，不能继承整行的 100% 宽度。 */
+.message.mine .message-content,
+.message.mine .message-content .message-line {
   width: fit-content;
   max-width: 100%;
+}
+.message.mine .message-content .message-line {
+  align-self: flex-end;
 }
 .message.theirs .message-content {
   width: 100%;
   max-width: 100%;
 }
-.message-content .message-line {
+.message.theirs .message-content .message-line {
   width: 100%;
   max-width: 100%;
 }
