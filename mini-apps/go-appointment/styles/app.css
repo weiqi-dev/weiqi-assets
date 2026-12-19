@@ -435,3 +435,7 @@ body{background:#f6efe3;color:#3d3328}
 .group-card,.personal-item,.match-card,.modal-card{background:#fffaf1;border-color:#e9ddc9;color:#3d3328}
 .tag{background:#f6ead7;color:#9b7138}.tag.done{background:#e5efe8;color:#356b59}
 .empty{border-color:#e4d7c2;color:#91816d}
+
+/* Ensure the selected palette replaces legacy host-gradient overrides. */
+html,body{background:#f6efe3!important;color:#3d3328}
+.topbar,.topbar h1,.topbar .brand h1{color:#3d3328!important}.topbar .brand p{color:#91816d!important}
