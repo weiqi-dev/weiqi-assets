@@ -332,7 +332,7 @@
   }
 
   async function sendMessage() {
-    const text = $('message').value.trim();
+    const text = $('message').value.replace(/\\r\\n?/g, '\\n').trim();
     if (!text || !state.connected || state.busy) return;
     state.busy = true;
     updateAction();
@@ -421,6 +421,7 @@
     installVisualViewportHandling();
     $('message').addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+      if (event.shiftKey) return;
       event.preventDefault();
       void sendMessage();
     });
