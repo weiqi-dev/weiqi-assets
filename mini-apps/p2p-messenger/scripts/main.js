@@ -54,6 +54,8 @@
       showToast('无法读取已保存的房间号。', true);
     } finally {
       state.roomReady = true;
+      $('create-room').disabled = false;
+      $('refresh-room').disabled = false;
       $('create').disabled = false;
     }
   }
@@ -91,7 +93,8 @@
 
   function setBusy(value) {
     state.busy = value;
-    $('create').disabled = value;
+    $('create').disabled = value || !state.roomReady;
+    $('refresh-room').disabled = value || !state.roomReady;
     $('join').disabled = value;
     $('cancel-connect').disabled = value && !state.sessionId;
   }
@@ -359,7 +362,11 @@
       showEntry('join-form');
     });
     document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => showEntry('mode-picker')));
-    $('create-room').addEventListener('input', () => { $('create-room').value = normalizeRoom($('create-room').value); });
+    $('create-room').addEventListener('input', () => {
+      const room = normalizeRoom($('create-room').value);
+      $('create-room').value = room;
+      if (ROOM_PATTERN.test(room)) void saveLastRoom(room);
+    });
     $('refresh-room').addEventListener('click', () => { void refreshRoom(); });
     $('join-room').addEventListener('input', () => { $('join-room').value = normalizeRoom($('join-room').value); });
     $('create').addEventListener('click', createRoom);
