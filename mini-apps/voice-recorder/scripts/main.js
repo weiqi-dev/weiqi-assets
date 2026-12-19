@@ -47,6 +47,13 @@
     return new Date(timestamp).toLocaleString();
   }
 
+  function displayRecordName(name) {
+    if (!name) return '录音';
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(name)
+      ? name.slice(0, 6)
+      : name;
+  }
+
   function updateTimer() {
     $('duration').textContent = formatDuration(Date.now() - state.startedAt);
   }
@@ -126,7 +133,7 @@
       main.className = 'record-main';
       const name = document.createElement('div');
       name.className = 'record-name';
-      name.textContent = record.name || '录音';
+      name.textContent = displayRecordName(record.name);
       const meta = document.createElement('div');
       meta.className = 'record-meta';
       const date = document.createElement('span');
@@ -170,7 +177,7 @@
         input.className = 'record-name-input';
         input.type = 'text';
         input.maxLength = 100;
-        input.value = record.name || '录音';
+        input.value = displayRecordName(record.name);
         input.setAttribute('aria-label', '录音名称');
         const save = createIconButton('editor-save', 'check', '保存');
         save.addEventListener('click', async () => {
