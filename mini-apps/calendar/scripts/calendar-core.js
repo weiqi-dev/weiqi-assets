@@ -108,7 +108,7 @@ function westernFestivalOn(iso) {
   };
   var key = iso.slice(5);
   if (fixed[key]) return fixed[key];
-  if (month === 3 && iso === easterSunday(year)) return '复活节';
+  if (iso === easterSunday(year)) return '复活节';
   if (month === 5 && day === nthWeekdayOfMonth(year, 5, 0, 2)) return '母亲节';
   if (month === 6 && day === nthWeekdayOfMonth(year, 6, 0, 3)) return '父亲节';
   if (month === 11 && day === nthWeekdayOfMonth(year, 11, 4, 4)) return '感恩节';
