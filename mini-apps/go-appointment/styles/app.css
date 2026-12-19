@@ -422,3 +422,16 @@ body > footer {
 .content-panel .match-card + .match-card,
 .content-panel .confirmed-card + .confirmed-card { margin-top: 9px; }
 .content-panel .confirmed-day { gap: 9px; }
+
+/* Go club lounge: warm wood and deep club-green. */
+:root{color-scheme:light;--bg:#f6efe3;--panel:#fffaf1;--ink:#3d3328;--muted:#91816d;--line:#e9ddc9;--primary:#356b59;--soft:#e5efe8;--danger:#b6534b}
+body{background:#f6efe3;color:#3d3328}
+.mark,.group-symbol,.welcome-icon{background:#e5efe8;color:#356b59}
+.brand h1,.welcome h2,.group-hero h2,.section-head h2{color:#3d3328}
+.brand p,.welcome p,.group-hero p{color:#91816d}
+.welcome,.group-hero{border-color:#e8dcc8;background:linear-gradient(120deg,#f1e6d4,#fffaf1)}
+.primary,.small.primary{background:#356b59;color:#fff}
+.secondary,.back,.icon-button{background:#eee5d7;color:#756650}
+.group-card,.personal-item,.match-card,.modal-card{background:#fffaf1;border-color:#e9ddc9;color:#3d3328}
+.tag{background:#f6ead7;color:#9b7138}.tag.done{background:#e5efe8;color:#356b59}
+.empty{border-color:#e4d7c2;color:#91816d}
