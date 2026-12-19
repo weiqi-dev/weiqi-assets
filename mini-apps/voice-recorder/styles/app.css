@@ -97,3 +97,20 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+/* Recording booth: muted plum studio with a clear coral record control. */
+:root{color-scheme:dark;--bg:#211b2b;--panel:#2c2438;--ink:#f2edf8;--muted:#b2a7bf;--line:#463952;--primary:#b59ad8;--danger:#e77b70}
+body{background:#211b2b;color:#f2edf8}
+.brand-mark{background:#40334f;color:#c8afe9}
+.brand-copy p{color:#b2a7bf}
+.recorder,.history{background:#2c2438;border-color:#463952;box-shadow:0 8px 24px #100b1680}
+.status{color:#b2a7bf}.duration{color:#f6efff}
+.record-button{background:#e77b70;color:#281a27}
+.secondary,.play,.rename,.download,.record-editor button{background:#40334f;color:#d3bced}
+.text-button,.player-hint,.hint{color:#b2a7bf}
+.record-item{background:#332a40;border-color:#463952}
+.record-name{color:#f2edf8}.record-meta{color:#b2a7bf}
+.record-actions .delete{background:#503039;color:#f09289}
+.record-editor input{background:#211b2b;border-color:#51435e;color:#f2edf8}
+.record-editor .editor-cancel{background:#40334f;color:#b2a7bf}
+.empty{color:#b2a7bf}
