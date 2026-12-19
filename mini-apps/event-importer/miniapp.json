@@ -3,7 +3,7 @@
   "name": "赛事对阵表导入",
   "description": "复用宿主通用输入组件接收文本、微信链接、PDF、图片和 CSV / TSV；提交材料后自动由 AI 识别，并直接交给云比赛页面预览和确认导入。",
   "type": "miniapp",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "entry": "index.html",
   "category": "围棋",
   "files": [
