@@ -69,3 +69,16 @@ body > footer {
   color: rgba(255, 255, 255, .68) !important;
   opacity: 1 !important;
 }
+
+/* Financial wire desk: oxblood newsroom with muted gold accents. */
+:root{color-scheme:dark;color:#f7eeee;background:#2b171b}
+html,body{background:#2b171b!important;color:#f7eeee}
+header h1{color:#fff4ed}.subtitle{color:#c0a6a8!important}
+.mark{background:#4a3030;color:#e4b66e}
+.panel,.modal-panel{background:#392126;border-color:#59343a;box-shadow:0 8px 26px #16090c80}
+h2{color:#f7eeee}.headline{color:#f2e4dc}
+.headline:active,.headline[aria-expanded=true]{color:#e6b96f}
+.news-item{border-color:#59343a}.tag{background:#503137;color:#e3c18d}
+.digest{background:#2f1d22;color:#d3bec0}
+.primary{background:#d5a45d;color:#2d1c17}.quiet{background:#503137;color:#eadbd5}
+.muted,.loading,footer{color:#c0a6a8!important}
