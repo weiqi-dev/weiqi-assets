@@ -120,9 +120,11 @@
 
   function setConnectionState(value, message) {
     const wasConnected = state.connected;
-    state.connected = value === 'connected';
-    if (state.connected && state.roomId) void restoreRoomHistory(state.roomId);
+    const connected = value === 'connected';
     const recovering = value === 'reconnecting';
+    // 信令恢复期间若 DataChannel 仍然可用，继续允许聊天；不可用时发送会由宿主明确拒绝。
+    state.connected = connected || recovering;
+    if (connected && state.roomId) void restoreRoomHistory(state.roomId);
     const labels = {
       connecting: '正在连接信令服务…', signaling: '等待对方加入…',
       'peer-connecting': '正在建立点对点连接…', authenticating: '正在验证连接…',
@@ -130,8 +132,8 @@
       connected: '已建立点对点连接', disconnected: '连接已断开', error: '连接失败'
     };
     $('connection-state').textContent = message || labels[value] || value;
-    $('connection-state').classList.toggle('connected', state.connected);
-    if (state.connected) {
+    $('connection-state').classList.toggle('connected', connected);
+    if (connected) {
       $('entry-overlay').classList.add('hidden');
       $('chat-panel').classList.remove('hidden');
       $('disconnect').classList.remove('hidden');
