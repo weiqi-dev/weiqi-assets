@@ -582,8 +582,8 @@
       $('file').value = '';
       return;
     }
-    if (file.size > 50 * 1024 * 1024) {
-      const message = '文件不能超过 50 MB。';
+    if (file.size > 100 * 1024 * 1024) {
+      const message = '文件不能超过 100 MB。';
       showToast(message, true);
       $('file').value = '';
       return;
