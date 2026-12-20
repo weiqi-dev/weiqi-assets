@@ -42,12 +42,12 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <div id="entry-overlay" class="overlay">
     <section class="entry-card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="entry-heading"><span class="eyebrow">P2P · PRIVATE CHAT</span><h2 id="entry-title">房间连接</h2><p id="entry-description">创建房间或加入已有房间，进入后等待对方连接。</p></div>
+      <div class="entry-heading"><span class="eyebrow">P2P · PRIVATE CHAT</span><h2 id="entry-title">房间连接</h2><p id="entry-description">使用房间号进入房间；如果房间尚不存在，会自动创建。</p></div>
       <div class="entry-form">
         <label for="create-room">房间号</label>
         <div class="room-input-row"><input id="create-room" class="room-input" type="text" disabled maxlength="4" minlength="4" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="4 位数字或字母"><button id="refresh-room" class="refresh-room" type="button" disabled aria-label="随机生成房间号" title="随机生成房间号">↻</button></div>
-        <p class="field-hint">双方使用相同房间号。创建方先创建房间，另一方选择加入。</p>
-        <div class="entry-actions"><button id="create-session" class="primary-button" type="button" disabled>创建房间</button><button id="join-session" class="secondary-button" type="button" disabled>加入房间</button></div>
+        <p class="field-hint">双方使用相同房间号。系统会先尝试创建，若创建失败则自动尝试加入。</p>
+        <div class="entry-actions"><button id="enter-session" class="primary-button" type="button" disabled>进入房间</button></div>
       </div>
     </section>
   </div>

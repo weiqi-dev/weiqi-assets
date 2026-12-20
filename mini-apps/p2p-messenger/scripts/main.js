@@ -4,7 +4,6 @@
   const $ = id => document.getElementById(id);
   const STORAGE_KEY = 'p2p-messenger.last-room';
   const LAST_JOINED_ROOM_KEY = 'p2p-messenger.last-joined-room';
-  const LAST_ENTRY_MODE_KEY = 'p2p-messenger.last-entry-mode';
   const ROOM_HISTORY_KEY_PREFIX = 'p2p-messenger.history.';
   const MAX_CACHED_MESSAGES = 500;
   const ROOM_PATTERN = /^[a-z0-9]{4}$/;
@@ -12,8 +11,7 @@
     sessionId: '', roomId: '', connected: false, busy: false,
     selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
     historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
-    busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0,
-    preferredEntryMode: 'create'
+    busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0
   };
 
   function setStatus(message, error = false) {
@@ -131,8 +129,7 @@
       state.roomReady = true;
       $('create-room').disabled = false;
       $('refresh-room').disabled = false;
-      $('create-session').disabled = false;
-      $('join-session').disabled = false;
+      $('enter-session').disabled = false;
     }
   }
 
@@ -154,31 +151,7 @@
     else showToast('新房间号已生成，但保存失败；请稍后重试。', true);
   }
 
-  function applyPreferredEntryMode() {
-    $('create-session').classList.toggle('is-preferred', state.preferredEntryMode === 'create');
-    $('join-session').classList.toggle('is-preferred', state.preferredEntryMode === 'join');
-    $('create-session').setAttribute('aria-pressed', String(state.preferredEntryMode === 'create'));
-    $('join-session').setAttribute('aria-pressed', String(state.preferredEntryMode === 'join'));
-  }
-
-  async function rememberEntryMode(mode) {
-    if (mode !== 'create' && mode !== 'join') return;
-    state.preferredEntryMode = mode;
-    applyPreferredEntryMode();
-    try { await window.miniapp.storage.set(LAST_ENTRY_MODE_KEY, mode); }
-    catch { /* 偏好保存失败不影响创建或加入房间。 */ }
-  }
-
-  async function loadPreferredEntryMode() {
-    try {
-      const mode = await window.miniapp.storage.get(LAST_ENTRY_MODE_KEY);
-      if (mode === 'create' || mode === 'join') state.preferredEntryMode = mode;
-    } catch { /* 首次使用或存储不可用时默认创建房间。 */ }
-    applyPreferredEntryMode();
-  }
-
   function showEntry() {
-    applyPreferredEntryMode();
     $('entry-overlay').classList.remove('hidden');
   }
 
@@ -193,8 +166,7 @@
     state.busy = value;
     $('create-room').disabled = value || !state.roomReady;
     $('refresh-room').disabled = value || !state.roomReady;
-    $('create-session').disabled = value || !state.roomReady;
-    $('join-session').disabled = value || !state.roomReady;
+    $('enter-session').disabled = value || !state.roomReady;
   }
 
   function resizeMessageInput() {
@@ -538,7 +510,7 @@
     state.unsubscribe = window.miniapp.p2p.onEvent(handleEvent);
   }
 
-  async function startRoom(role) {
+  async function startRoom() {
     const roomId = normalizeRoom($('create-room').value);
     $('create-room').value = roomId;
     if (!ROOM_PATTERN.test(roomId)) {
@@ -548,17 +520,27 @@
     setBusy(true);
     state.roomId = roomId;
     state.historyRoom = '';
-    setConnectionLabel(role === 'create' ? '正在创建房间…' : '正在加入房间…');
+    setConnectionLabel('正在创建房间…');
     try {
-      const result = role === 'create'
-        ? await window.miniapp.p2p.create(roomId)
-        : await window.miniapp.p2p.join(roomId, roomId);
+      let result;
+      let joinedExistingRoom = false;
+      try {
+        result = await window.miniapp.p2p.create(roomId);
+      } catch (createError) {
+        joinedExistingRoom = true;
+        setConnectionLabel('创建未成功，正在尝试加入房间…');
+        try {
+          result = await window.miniapp.p2p.join(roomId, roomId);
+        } catch (joinError) {
+          throw new Error('创建失败：' + errorText(createError) + '；加入失败：' + errorText(joinError));
+        }
+      }
       state.sessionId = result.sessionId;
       state.roomId = roomId;
       await saveLastRoom(roomId);
       try { await window.miniapp.storage.set(LAST_JOINED_ROOM_KEY, roomId); } catch {}
       showChat();
-      setConnectionLabel(role === 'create' ? '房间已创建，等待对方加入…' : '已加入房间，等待创建方连接…');
+      setConnectionLabel(joinedExistingRoom ? '已加入房间，等待创建方连接…' : '房间已创建，等待对方加入…');
     } catch (error) {
       state.sessionId = '';
       const message = errorText(error);
@@ -570,9 +552,6 @@
       updateAction();
     }
   }
-
-  function createRoom() { return startRoom('create'); }
-  function joinRoom() { return startRoom('join'); }
 
   async function sendMessage() {
     const text = $('message').value.trim();
@@ -677,8 +656,7 @@
       if (ROOM_PATTERN.test(room)) void saveLastRoom(room);
     });
     $('refresh-room').addEventListener('click', () => { void refreshRoom(); });
-    $('create-session').addEventListener('click', () => { void rememberEntryMode('create'); void createRoom(); });
-    $('join-session').addEventListener('click', () => { void rememberEntryMode('join'); void joinRoom(); });
+    $('enter-session').addEventListener('click', () => { void startRoom(); });
     $('disconnect').addEventListener('click', disconnect);
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
     $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });
@@ -718,5 +696,4 @@
 
   bindEvents();
   void loadLastRoom();
-  void loadPreferredEntryMode();
 })();
