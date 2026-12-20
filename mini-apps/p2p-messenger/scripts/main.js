@@ -123,7 +123,8 @@
       state.roomReady = true;
       $('create-room').disabled = false;
       $('refresh-room').disabled = false;
-      $('join').disabled = false;
+      $('create-session').disabled = false;
+      $('join-session').disabled = false;
     }
   }
 
@@ -147,8 +148,6 @@
 
   function showEntry() {
     $('entry-overlay').classList.remove('hidden');
-    $('entry-title').textContent = '加入房间';
-    $('entry-description').textContent = '输入房间号，系统会自动创建或加入房间。';
   }
 
   function showChat() {
@@ -162,7 +161,8 @@
     state.busy = value;
     $('create-room').disabled = value || !state.roomReady;
     $('refresh-room').disabled = value || !state.roomReady;
-    $('join').disabled = value || !state.roomReady;
+    $('create-session').disabled = value || !state.roomReady;
+    $('join-session').disabled = value || !state.roomReady;
   }
 
   function resizeMessageInput() {
@@ -513,35 +513,39 @@
     state.unsubscribe = window.miniapp.p2p.onEvent(handleEvent);
   }
 
-  async function joinRoom() {
+  async function startRoom(role) {
     const roomId = normalizeRoom($('create-room').value);
     $('create-room').value = roomId;
-    if (!ROOM_PATTERN.test(roomId)) { setStatus('请输入 4 位数字或英文字母组成的房间号。', true); return; }
+    if (!ROOM_PATTERN.test(roomId)) {
+      setStatus('请输入 4 位数字或英文字母组成的房间号。', true);
+      return;
+    }
     setBusy(true);
     state.roomId = roomId;
     state.historyRoom = '';
-    setStatus('正在尝试创建房间…');
+    setStatus(role === 'create' ? '正在创建房间…' : '正在加入房间…');
     try {
-      let result;
-      try {
-        result = await window.miniapp.p2p.create(roomId);
-        setStatus('房间已创建，等待对方加入…');
-      } catch {
-        setStatus('创建未成功，正在尝试加入房间…');
-        result = await window.miniapp.p2p.join(roomId, roomId);
-      }
+      const result = role === 'create'
+        ? await window.miniapp.p2p.create(roomId)
+        : await window.miniapp.p2p.join(roomId, roomId);
       state.sessionId = result.sessionId;
       state.roomId = roomId;
       await saveLastRoom(roomId);
       try { await window.miniapp.storage.set(LAST_JOINED_ROOM_KEY, roomId); } catch {}
       showChat();
-      setStatus('等待对方加入…');
+      setStatus(role === 'create' ? '房间已创建，等待对方加入…' : '已加入房间，等待创建方连接…');
     } catch (error) {
       state.sessionId = '';
       setStatus(errorText(error), true);
       showEntry();
-    } finally { setBusy(false); updateAction(); }
+    } finally {
+      setBusy(false);
+      updateAction();
+    }
   }
+
+  function createRoom() { return startRoom('create'); }
+  function joinRoom() { return startRoom('join'); }
 
   async function sendMessage() {
     const text = $('message').value.trim();
@@ -647,7 +651,8 @@
       if (ROOM_PATTERN.test(room)) void saveLastRoom(room);
     });
     $('refresh-room').addEventListener('click', () => { void refreshRoom(); });
-    $('join').addEventListener('click', joinRoom);
+    $('create-session').addEventListener('click', createRoom);
+    $('join-session').addEventListener('click', joinRoom);
     $('disconnect').addEventListener('click', disconnect);
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
     $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });
