@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const STORAGE_KEY = 'p2p-messenger.last-room';
   const LAST_JOINED_ROOM_KEY = 'p2p-messenger.last-joined-room';
+  const LAST_ENTRY_MODE_KEY = 'p2p-messenger.last-entry-mode';
   const ROOM_HISTORY_KEY_PREFIX = 'p2p-messenger.history.';
   const MAX_CACHED_MESSAGES = 500;
   const ROOM_PATTERN = /^[a-z0-9]{4}$/;
@@ -11,7 +12,8 @@
     sessionId: '', roomId: '', connected: false, busy: false,
     selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
     historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
-    busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0
+    busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0,
+    preferredEntryMode: 'create'
   };
 
   function setStatus(message, error = false) {
@@ -152,7 +154,31 @@
     else showToast('新房间号已生成，但保存失败；请稍后重试。', true);
   }
 
+  function applyPreferredEntryMode() {
+    $('create-session').classList.toggle('is-preferred', state.preferredEntryMode === 'create');
+    $('join-session').classList.toggle('is-preferred', state.preferredEntryMode === 'join');
+    $('create-session').setAttribute('aria-pressed', String(state.preferredEntryMode === 'create'));
+    $('join-session').setAttribute('aria-pressed', String(state.preferredEntryMode === 'join'));
+  }
+
+  async function rememberEntryMode(mode) {
+    if (mode !== 'create' && mode !== 'join') return;
+    state.preferredEntryMode = mode;
+    applyPreferredEntryMode();
+    try { await window.miniapp.storage.set(LAST_ENTRY_MODE_KEY, mode); }
+    catch { /* 偏好保存失败不影响创建或加入房间。 */ }
+  }
+
+  async function loadPreferredEntryMode() {
+    try {
+      const mode = await window.miniapp.storage.get(LAST_ENTRY_MODE_KEY);
+      if (mode === 'create' || mode === 'join') state.preferredEntryMode = mode;
+    } catch { /* 首次使用或存储不可用时默认创建房间。 */ }
+    applyPreferredEntryMode();
+  }
+
   function showEntry() {
+    applyPreferredEntryMode();
     $('entry-overlay').classList.remove('hidden');
   }
 
@@ -651,8 +677,8 @@
       if (ROOM_PATTERN.test(room)) void saveLastRoom(room);
     });
     $('refresh-room').addEventListener('click', () => { void refreshRoom(); });
-    $('create-session').addEventListener('click', createRoom);
-    $('join-session').addEventListener('click', joinRoom);
+    $('create-session').addEventListener('click', () => { void rememberEntryMode('create'); void createRoom(); });
+    $('join-session').addEventListener('click', () => { void rememberEntryMode('join'); void joinRoom(); });
     $('disconnect').addEventListener('click', disconnect);
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
     $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });
@@ -692,4 +718,5 @@
 
   bindEvents();
   void loadLastRoom();
+  void loadPreferredEntryMode();
 })();
