@@ -1284,3 +1284,43 @@ html.keyboard-open .composer {
   order: 1;
   margin: 0 0 0 auto;
 }
+
+
+/* Make the last-used room action visibly selected on every entry. */
+.entry-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.entry-actions .primary-button,
+.entry-actions .secondary-button {
+  min-height: 46px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.entry-actions .primary-button {
+  border: 1px solid #07a94f;
+  background: #07c160;
+  color: #fff;
+}
+.entry-actions .secondary-button {
+  border: 1px solid #d8e1e8;
+  background: #fff;
+  color: #43515d;
+}
+.entry-actions .is-preferred {
+  outline: 3px solid rgba(7, 193, 96, .18);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px #07c160, 0 4px 12px rgba(7, 193, 96, .12);
+}
+.entry-actions .secondary-button.is-preferred {
+  border-color: #07c160;
+  background: #e8f8ef;
+  color: #087c40;
+}
+.entry-actions button:active { transform: translateY(1px); }
+@media (max-width: 360px) {
+  .entry-actions { grid-template-columns: 1fr; }
+}
