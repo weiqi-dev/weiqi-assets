@@ -170,33 +170,27 @@ h1, h2, p { margin: 0; }
   width: 100%;
   min-width: 0;
 }
-.message.mine { align-items: flex-end; }
 .message-content {
-  width: min(100%, 560px);
+  width: 100%;
   min-width: 0;
 }
 .message-line {
   display: flex;
   align-items: flex-start;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
   min-width: 0;
 }
-.message .bubble {
-  flex: 0 1 auto;
-  width: auto;
-  max-width: min(76vw, 560px);
+.message-card {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
-  padding: 9px 12px 8px;
-  border: 0;
-  border-radius: 3px 12px 12px 12px;
-  background: var(--theirs);
-  box-shadow: 0 1px 2px rgb(28 43 61 / 4%);
-}
-.message.mine .bubble {
-  max-width: min(78vw, 560px);
-  border-radius: 12px 3px 12px 12px;
-  background: var(--mine);
+  padding: 11px 13px;
+  border: 1px solid #e1e4e6;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(28 43 61 / 5%);
 }
 .message .body {
   overflow-wrap: anywhere;
@@ -565,8 +559,6 @@ h1, h2, p { margin: 0; }
   .room-meta .text-button { padding: 5px 4px; font-size: 10px; }
   .messages { padding: 14px 10px; }
   .composer { padding: 9px 10px max(9px, env(safe-area-inset-bottom)); }
-  .message .bubble { max-width: min(80vw, 560px); }
-  .message.mine .bubble { max-width: min(82vw, 560px); }
 }
 @media (max-width: 380px) {
   .entry-card { padding: 22px 18px 17px; }
