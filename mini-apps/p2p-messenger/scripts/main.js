@@ -256,7 +256,7 @@
           try { await window.miniapp.p2p.download(file.fileId); download.textContent = '已开始下载'; download.disabled = true; }
           catch (error) {
             const message = errorText(error);
-            setStatus('文件下载失败：' + message, true);
+            showToast('文件下载失败：' + message, true);
           }
         });
         body.append(document.createElement('br'), download);
