@@ -923,3 +923,26 @@ html.keyboard-open .composer {
 #transfer .transfer-action { width: 28px; height: 28px; }
 .entry-card .entry-form { display: flex; flex-direction: column; gap: 12px; }
 .entry-card .primary-button:disabled { opacity: .5; }
+
+
+/* Separate explicit create and join actions. */
+.entry-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.entry-actions .primary-button,
+.entry-actions .secondary-button {
+  min-height: 48px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.entry-actions .secondary-button {
+  border: 1px solid #dfe3e6;
+  background: #fff;
+  color: #079b4e;
+}
+.entry-actions .secondary-button:active { background: #f0faf4; }
+.entry-actions button:disabled { opacity: .5; cursor: not-allowed; }
