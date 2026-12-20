@@ -15,8 +15,8 @@
   --accent: #07c160;
   --accent-dark: #079b4e;
   --accent-soft: #e4f7ec;
-  --mine: #95ec69;
-  --theirs: #fff;
+  --mine: #eaf3ff;
+  --theirs: #f1f3f5;
   --danger: #c43d36;
   --app-height: 100dvh;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
@@ -192,6 +192,10 @@ h1, h2, p { margin: 0; }
   background: #fff;
   box-shadow: 0 1px 3px rgb(28 43 61 / 5%);
 }
+
+/* Scheme A: distinguish sender with a subtle card background only. */
+.message.mine .message-card { background: var(--mine); }
+.message.theirs .message-card { background: var(--theirs); }
 .message .body {
   overflow-wrap: anywhere;
   color: var(--ink);
