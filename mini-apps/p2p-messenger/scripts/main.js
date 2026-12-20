@@ -17,6 +17,8 @@
   function setStatus(message, error = false) {
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
+    const title = $('connection-state');
+    if (title && message) { title.textContent = message; title.classList.toggle('error', error); }
   }
 
   function clearTransferProgress() {
@@ -121,7 +123,7 @@
       state.roomReady = true;
       $('create-room').disabled = false;
       $('refresh-room').disabled = false;
-      $('create').disabled = false;
+      $('join').disabled = false;
     }
   }
 
@@ -143,25 +145,24 @@
     else showToast('新房间号已生成，但保存失败；请稍后重试。', true);
   }
 
-  function showEntry(section) {
-    ['mode-picker', 'create-form', 'join-form', 'waiting'].forEach(id => $(id).classList.toggle('hidden', id !== section));
+  function showEntry() {
     $('entry-overlay').classList.remove('hidden');
-    const titles = {
-      'mode-picker': ['开始通信', '选择一种方式建立点对点连接。'],
-      'create-form': ['创建房间', '设置一个 4 位房间号，对方使用相同号码加入。'],
-      'join-form': ['加入房间', '输入创建者提供的 4 位房间号。'],
-      waiting: ['正在连接', '连接成功后自动进入聊天。']
-    };
-    $('entry-title').textContent = titles[section][0];
-    $('entry-description').textContent = titles[section][1];
+    $('entry-title').textContent = '加入房间';
+    $('entry-description').textContent = '输入房间号，系统会自动创建或加入房间。';
+  }
+
+  function showChat() {
+    $('entry-overlay').classList.add('hidden');
+    $('chat-panel').classList.remove('hidden');
+    $('disconnect').classList.remove('hidden');
+    $('active-room').textContent = state.roomId;
   }
 
   function setBusy(value) {
     state.busy = value;
-    $('create').disabled = value || !state.roomReady;
+    $('create-room').disabled = value || !state.roomReady;
     $('refresh-room').disabled = value || !state.roomReady;
-    $('join').disabled = value;
-    $('cancel-connect').disabled = value && !state.sessionId;
+    $('join').disabled = value || !state.roomReady;
   }
 
   function resizeMessageInput() {
@@ -194,57 +195,32 @@
     };
     $('connection-state').textContent = message || labels[value] || value;
     $('connection-state').classList.toggle('connected', connected);
+    if (state.sessionId && value !== 'error' && value !== 'disconnected') showChat();
     if (connected) {
-      $('entry-overlay').classList.add('hidden');
-      $('chat-panel').classList.remove('hidden');
-      $('disconnect').classList.remove('hidden');
-      $('active-room').textContent = state.roomId;
-      setStatus('连接成功，可以开始聊天。');
+      showChat();
+      setStatus('已连接');
     } else if (recovering) {
       // 已进入聊天后短暂断线，保留消息列表和房间操作，不退回入口页。
       if (wasConnected || !$('chat-panel').classList.contains('hidden')) {
-        $('entry-overlay').classList.add('hidden');
-        $('chat-panel').classList.remove('hidden');
-        $('disconnect').classList.remove('hidden');
-        $('active-room').textContent = state.roomId;
+        showChat();
         setStatus(message || labels[value]);
       } else {
         // 首次建连期间断线，继续留在原来的等待界面。
         setStatus(message || labels[value]);
       }
     } else {
-      $('chat-panel').classList.add('hidden');
-      $('disconnect').classList.add('hidden');
       if (value === 'error' || value === 'disconnected') {
-        showEntry('mode-picker');
+        $('chat-panel').classList.add('hidden');
+        $('disconnect').classList.add('hidden');
+        showEntry();
         setStatus(message || labels[value], true);
       }
     }
     updateAction();
   }
 
-  function addSystemNotice(message, error = false) {
-    const dedupeKey = String(message).replace(/^(?:文件传输失败|文件发送失败|文件接收失败|文件传输异常)：/, '');
-    if (dedupeKey === state.lastSystemNotice && Date.now() - state.lastSystemNoticeAt < 2000) return;
-    state.lastSystemNotice = dedupeKey;
-    state.lastSystemNoticeAt = Date.now();
-    const empty = $('messages').querySelector('.empty');
-    if (empty) empty.remove();
-    const item = document.createElement('article');
-    item.className = 'message system-notice' + (error ? ' error' : '');
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    const body = document.createElement('div');
-    body.className = 'body';
-    body.textContent = message;
-    bubble.append(body);
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    meta.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    item.append(bubble, meta);
-    $('messages').append(item);
-    $('messages').scrollTop = $('messages').scrollHeight;
-  }
+  // 系统状态统一显示在标题栏，消息列表只保存真实聊天与文件消息。
+  function addSystemNotice() {}
 
   function addMessage(text, mine, time, file, persist = true, recordId = '') {
     const empty = $('messages').querySelector('.empty');
@@ -275,9 +251,7 @@
           try { await window.miniapp.p2p.download(file.fileId); download.textContent = '已开始下载'; download.disabled = true; }
           catch (error) {
             const message = errorText(error);
-            setStatus(message, true);
-            showToast(message, true);
-            addSystemNotice('文件下载失败：' + message, true);
+            setStatus('文件下载失败：' + message, true);
           }
         });
         body.append(document.createElement('br'), download);
@@ -460,7 +434,7 @@
     if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
     if (event.type === 'file') {
       addMessage('', false, Date.now(), { fileId: event.fileId, name: event.name, size: event.size });
-      setStatus('收到文件，请及时下载；页面关闭后未下载的文件会清除。');
+      setStatus('收到文件：' + event.name + '，可点击消息下载。');
       return;
     }
     if (event.type === 'file-transfer') {
@@ -503,13 +477,11 @@
           const message = event.message || (event.status === 'cancelled' ? '文件传输已取消。' : '文件传输失败。');
           setStatus(message, event.status === 'failed');
           if (event.status === 'failed') {
-            showToast(message, true);
-            addSystemNotice('文件传输失败：' + message, true);
+            setStatus(message, true);
           } else {
             setStatus(message);
             if (event.direction === 'receive') {
-              showToast(message);
-              addSystemNotice(message);
+              setStatus(message);
             }
           }
           state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
@@ -532,9 +504,7 @@
       return;
     }
     if (event.type === 'error') {
-      setStatus(event.message, true);
-      showToast(event.message || '发生错误，请查看聊天记录。', true);
-      addSystemNotice(event.message || '发生未知错误。', true);
+      setStatus(event.message || '发生未知错误。', true);
     }
   }
 
@@ -543,49 +513,34 @@
     state.unsubscribe = window.miniapp.p2p.onEvent(handleEvent);
   }
 
-  async function createRoom() {
+  async function joinRoom() {
     const roomId = normalizeRoom($('create-room').value);
     $('create-room').value = roomId;
-    if (!ROOM_PATTERN.test(roomId)) { setStatus('房间号必须是 4 位数字或英文字母。', true); return; }
-    setBusy(true);
-    try {
-      const result = await window.miniapp.p2p.create(roomId);
-      state.sessionId = result.sessionId;
-      state.roomId = result.roomId;
-      const saved = await saveLastRoom(roomId);
-      if (!saved) showToast('房间已创建，但固定房间号保存失败。', true);
-      showEntry('waiting');
-      $('waiting-title').textContent = '房间已创建，等待对方加入';
-      $('waiting-detail').textContent = '把下面的房间号告诉对方。连接成功后自动进入聊天。';
-      $('invite-code').classList.remove('hidden');
-      $('invite-room').textContent = roomId;
-      setStatus('正在等待对方加入…');
-    } catch (error) {
-      setStatus(errorText(error), true);
-      showEntry('create-form');
-    } finally { setBusy(false); }
-  }
-
-  async function joinRoom() {
-    const roomId = normalizeRoom($('join-room').value);
-    $('join-room').value = roomId;
     if (!ROOM_PATTERN.test(roomId)) { setStatus('请输入 4 位数字或英文字母组成的房间号。', true); return; }
     setBusy(true);
+    state.roomId = roomId;
+    state.historyRoom = '';
+    setStatus('正在尝试创建房间…');
     try {
-      const result = await window.miniapp.p2p.join(roomId, roomId);
+      let result;
+      try {
+        result = await window.miniapp.p2p.create(roomId);
+        setStatus('房间已创建，等待对方加入…');
+      } catch {
+        setStatus('创建未成功，正在尝试加入房间…');
+        result = await window.miniapp.p2p.join(roomId, roomId);
+      }
       state.sessionId = result.sessionId;
-      try { await window.miniapp.storage.set(LAST_JOINED_ROOM_KEY, roomId); } catch { showToast('已加入房间，但保存上次加入的房间号失败。', true); }
       state.roomId = roomId;
-      // 加入别人的房间不应覆盖本机作为创建者长期使用的固定房间号。
-      showEntry('waiting');
-      $('waiting-title').textContent = '正在加入房间';
-      $('waiting-detail').textContent = '正在与创建者建立点对点连接，请稍候。';
-      $('invite-code').classList.add('hidden');
-      setStatus('正在连接房间…');
+      await saveLastRoom(roomId);
+      try { await window.miniapp.storage.set(LAST_JOINED_ROOM_KEY, roomId); } catch {}
+      showChat();
+      setStatus('等待对方加入…');
     } catch (error) {
+      state.sessionId = '';
       setStatus(errorText(error), true);
-      showEntry('join-form');
-    } finally { setBusy(false); }
+      showEntry();
+    } finally { setBusy(false); updateAction(); }
   }
 
   async function sendMessage() {
@@ -598,12 +553,10 @@
       await window.miniapp.p2p.sendMessage(state.sessionId, text);
       addMessage(text, true);
       $('message').value = '';
-      setStatus('消息已发送。');
+      setStatus('已发送消息');
     } catch (error) {
       const message = errorText(error);
-      setStatus(message, true);
-      showToast(message, true);
-      addSystemNotice('消息发送失败：' + message, true);
+      setStatus('消息发送失败：' + message, true);
     }
     finally {
       if (state.busyOperation === operation) { state.busy = false; updateAction(); }
@@ -621,13 +574,11 @@
     if (file.size > 50 * 1024 * 1024) {
       const message = '文件不能超过 50 MB。';
       setStatus(message, true);
-      showToast(message, true);
-      addSystemNotice('文件发送失败：' + message, true);
       $('file').value = '';
       return;
     }
     state.pendingFile = { name: file.name, size: file.size };
-    setStatus('正在准备文件：' + file.name);
+    setStatus('正在准备发送：' + file.name);
     try {
       const transferId = await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
       if (state.activeTransfer && state.activeTransfer.direction === 'send') {
@@ -636,7 +587,7 @@
         state.activeTransfer.total = file.size;
         renderTransfer();
       }
-      setStatus('文件已加入发送任务，可以继续聊天。');
+      setStatus('正在发送文件：' + file.name);
     } catch (error) {
       const message = errorText(error);
       state.pendingFile = null;
@@ -661,8 +612,7 @@
     state.messages.clear();
     clearTransferProgress();
     $('message').value = '';
-    $('invite-code').classList.add('hidden');
-    showEntry('mode-picker');
+    showEntry();
     $('chat-panel').classList.add('hidden');
     $('disconnect').classList.add('hidden');
     updateAction();
@@ -691,32 +641,15 @@
   }
 
   function bindEvents() {
-    $('choose-create').addEventListener('click', () => showEntry('create-form'));
-    $('choose-join').addEventListener('click', async () => {
-      // 加入房间单独记住上次成功加入的号码，不复用自己的创建房间号。
-      try {
-        const lastJoinedRoom = normalizeRoom(await window.miniapp.storage.get(LAST_JOINED_ROOM_KEY));
-        $('join-room').value = ROOM_PATTERN.test(lastJoinedRoom) ? lastJoinedRoom : '';
-      } catch {
-        $('join-room').value = '';
-        showToast('读取上次加入的房间号失败。', true);
-      }
-      showEntry('join-form');
-    });
-    document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => showEntry('mode-picker')));
     $('create-room').addEventListener('input', () => {
       const room = normalizeRoom($('create-room').value);
       $('create-room').value = room;
       if (ROOM_PATTERN.test(room)) void saveLastRoom(room);
     });
     $('refresh-room').addEventListener('click', () => { void refreshRoom(); });
-    $('join-room').addEventListener('input', () => { $('join-room').value = normalizeRoom($('join-room').value); });
-    $('create').addEventListener('click', createRoom);
     $('join').addEventListener('click', joinRoom);
-    $('cancel-connect').addEventListener('click', disconnect);
     $('disconnect').addEventListener('click', disconnect);
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
-    $('copy-invite').addEventListener('click', () => copyRoom($('invite-room').textContent));
     $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });
     resizeMessageInput();
     installVisualViewportHandling();
