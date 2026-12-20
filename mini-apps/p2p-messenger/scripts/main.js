@@ -265,7 +265,7 @@
     const line = document.createElement('div');
     line.className = 'message-line';
     const bubble = document.createElement('div');
-    bubble.className = 'bubble';
+    bubble.className = 'message-card';
     const body = document.createElement('div');
     body.className = 'body';
     const copyValue = file
