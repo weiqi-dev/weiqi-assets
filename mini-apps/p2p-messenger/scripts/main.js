@@ -234,7 +234,7 @@
     const parsedTime = time ? new Date(time).getTime() : Date.now();
     const messageTime = Number.isFinite(parsedTime) ? parsedTime : Date.now();
     const item = document.createElement('article');
-    item.className = 'message' + (mine ? ' mine' : ' theirs');
+    item.className = 'message' + (mine ? ' mine' : ' theirs') + (file ? ' file-message' : ' text-message');
     item.dataset.messageId = id;
     const line = document.createElement('div');
     line.className = 'message-line';
@@ -302,7 +302,9 @@
 
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = new Date(messageTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const timeLabel = new Date(messageTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const sizeLabel = file ? formatSize(file.size) : Array.from(copyValue).length + ' 字';
+    meta.textContent = timeLabel + ' · ' + sizeLabel;
     const footer = document.createElement('div');
     footer.className = 'message-footer';
     footer.append(meta, actions);
