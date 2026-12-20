@@ -4,7 +4,7 @@
   G.requestBatch = async () => {
     if (G.busy) return;
     G.busy = true;
-    const batchSize = 20;
+    const batchSize = G.BATCH_SIZE;
     G.phase = 'loading';
     G.render();
     G.showLoading('正在请 LLM 生成下一批围棋理论知识点……');
@@ -92,7 +92,7 @@
         .filter(Boolean)
         .slice(0, batchSize);
       if (items.length < batchSize) {
-        throw new Error(`只获取到 ${items.length} 条有效知识点 JSON 记录，需要 20 条，请重试`);
+        throw new Error(`只获取到 ${items.length} 条有效知识点 JSON 记录，需要 ${batchSize} 条，请重试`);
       }
       G.activeBatchSize = items.length;
       G.state.queue.push(...items);
