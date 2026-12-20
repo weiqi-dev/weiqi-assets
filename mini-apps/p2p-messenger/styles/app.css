@@ -1250,3 +1250,37 @@ html.keyboard-open .composer {
   .message.mine .bubble,
   .message.theirs .bubble { padding: 12px 12px 11px; }
 }
+
+
+/* Card content and metadata share a left-to-right reading order. */
+.message-content,
+.message.mine .message-content,
+.message.theirs .message-content {
+  text-align: left;
+}
+.message .bubble,
+.message.mine .bubble,
+.message.theirs .bubble,
+.message .body {
+  text-align: left;
+}
+.message-footer,
+.message-content .message-footer,
+.message.mine .message-content .message-footer,
+.message.theirs .message-content .message-footer {
+  justify-content: flex-start;
+  flex-direction: row;
+}
+.message .meta,
+.message.mine .meta,
+.message.theirs .meta {
+  order: 0;
+  margin: 0;
+  text-align: left;
+}
+.message-actions,
+.message.mine .message-actions,
+.message.theirs .message-actions {
+  order: 1;
+  margin: 0 0 0 auto;
+}
