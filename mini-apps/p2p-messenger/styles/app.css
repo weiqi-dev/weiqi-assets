@@ -946,3 +946,23 @@ html.keyboard-open .composer {
 }
 .entry-actions .secondary-button:active { background: #f0faf4; }
 .entry-actions button:disabled { opacity: .5; cursor: not-allowed; }
+
+
+/* Keep transfer progress in its own row, separate from the subtitle. */
+.topbar { flex-wrap: nowrap; }
+#transfer {
+  flex: none;
+  width: auto;
+  margin: 0 12px 8px;
+  padding: 9px 11px;
+  min-height: 0;
+  border: 1px solid #dcebe1;
+  border-radius: 9px;
+  background: #eaf6ee;
+  color: #397653;
+}
+#transfer .transfer-label { flex: 1 1 100%; }
+#transfer progress { max-width: none; }
+@media (max-width: 520px) {
+  #transfer { margin: 0 10px 7px; padding: 8px 9px; }
+}
