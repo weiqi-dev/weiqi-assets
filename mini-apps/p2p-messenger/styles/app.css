@@ -1067,3 +1067,186 @@ html.keyboard-open .composer {
   .messages { padding: 14px 10px; }
   .message.mine .bubble { max-width: calc(100vw - 64px); }
 }
+
+
+/* Message ledger cards: one shared width and structure for both participants. */
+.messages {
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px 12px;
+  background: #f2f5f8;
+}
+.message {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
+}
+.message.mine,
+.message.theirs { align-items: stretch; }
+.message-content {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #dce5ef;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(34, 55, 78, .045);
+}
+.message.mine .message-content {
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  border-color: #c9dced;
+  background: #eaf3fc;
+}
+.message.theirs .message-content {
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  border-color: #e0e5ea;
+  background: #fff;
+}
+.message-line,
+.message.mine .message-line,
+.message.theirs .message-line,
+.message-content .message-line {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.message .bubble,
+.message.mine .bubble,
+.message.theirs .bubble {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 13px 14px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.message .body {
+  color: #243447;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.message.file-message .body {
+  min-height: 46px;
+  padding-left: 44px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.message.file-message .body::before {
+  content: "FILE";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  border: 1px solid #d6e2ed;
+  border-radius: 8px;
+  background: #f4f8fc;
+  color: #55728e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  transform: translateY(-50%);
+}
+.message-footer,
+.message-content .message-footer,
+.message.mine .message-content .message-footer,
+.message.theirs .message-content .message-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 11px 6px;
+  border-top: 1px solid rgba(110, 135, 160, .14);
+  background: rgba(255, 255, 255, .36);
+}
+.message.mine .message-footer { background: rgba(255, 255, 255, .28); }
+.message .meta,
+.message.mine .meta,
+.message.theirs .meta {
+  order: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 auto 0 0;
+  color: #78899a;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+}
+.message.mine .meta { order: 1; margin: 0 0 0 auto; text-align: right; }
+.message-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  order: 1;
+  margin: 0 0 0 auto;
+}
+.message.mine .message-actions { order: 0; margin: 0 auto 0 0; }
+.message-action {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 25px;
+  padding: 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #718397;
+  opacity: .9;
+}
+.message-action svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.message-action:hover,
+.message-action:active { background: rgba(94, 125, 155, .12); color: #365875; opacity: 1; }
+.message .download-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  margin-top: 9px;
+  padding: 6px 12px;
+  border: 1px solid #c8dced;
+  border-radius: 8px;
+  background: #f5f9fd;
+  color: #37658e;
+  font-size: 11px;
+  font-weight: 650;
+}
+.message.mine .message-content { background: #eaf3fc; }
+.message.theirs .message-content { background: #fff; }
+.message.system-notice .message-content { display: none; }
+@media (max-width: 520px) {
+  .messages { padding: 13px 10px; gap: 10px; }
+  .message-content { border-radius: 11px; }
+  .message .bubble,
+  .message.mine .bubble,
+  .message.theirs .bubble { padding: 12px 12px 11px; }
+}
