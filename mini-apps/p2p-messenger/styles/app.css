@@ -910,3 +910,16 @@ html.keyboard-open .composer {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+
+/* Compact automatic create-or-join entry and title-bar status. */
+.topbar { flex-wrap: wrap; }
+.brand-copy { min-width: 0; }
+.brand-copy p.error { color: #c43d36 !important; }
+#transfer { flex: 1 1 100%; margin: 0; min-height: 0; padding: 0 0 4px; background: transparent; color: #397653; }
+#transfer .transfer-label { flex: 1 1 auto; font-size: 11px; }
+#transfer progress { flex: 1 1 72px; min-width: 48px; max-width: 150px; }
+#transfer .transfer-actions { margin-left: 0; }
+#transfer .transfer-action { width: 28px; height: 28px; }
+.entry-card .entry-form { display: flex; flex-direction: column; gap: 12px; }
+.entry-card .primary-button:disabled { opacity: .5; }
