@@ -251,7 +251,7 @@
         download.type = 'button';
         download.textContent = '下载文件';
         download.addEventListener('click', async () => {
-          try { await window.miniapp.p2p.download(file.fileId); download.textContent = '已开始下载'; download.disabled = true; }
+          try { await window.miniapp.p2p.download(file.fileId); download.textContent = '已下载'; download.disabled = true; }
           catch (error) {
             const message = errorText(error);
             showToast('文件下载失败：' + message, true);
@@ -563,6 +563,7 @@
       await window.miniapp.p2p.sendMessage(state.sessionId, text);
       addMessage(text, true);
       $('message').value = '';
+      resizeMessageInput();
       setStatus('已发送消息');
     } catch (error) {
       const message = errorText(error);
