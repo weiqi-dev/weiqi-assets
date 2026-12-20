@@ -533,8 +533,10 @@
       setConnectionLabel(role === 'create' ? '房间已创建，等待对方加入…' : '已加入房间，等待创建方连接…');
     } catch (error) {
       state.sessionId = '';
-      setConnectionLabel(errorText(error), true);
+      const message = errorText(error);
+      setConnectionLabel(message, true);
       showEntry();
+      showToast(message, true);
     } finally {
       setBusy(false);
       updateAction();
