@@ -13,7 +13,8 @@
       <header class="topbar">
         <div class="brand-copy">
           <h1>点对点通信</h1>
-          <p id="connection-state">尚未连接</p>
+          <p id="connection-state">输入房间号后即可开始</p>
+          <div id="transfer" class="transfer hidden"></div>
         </div>
         <div class="room-meta">
           <span id="active-room" class="room-code"></span>
@@ -26,7 +27,6 @@
       <div id="messages" class="messages" aria-live="polite">
         <p class="empty">连接成功，发送一条消息开始聊天吧。</p>
       </div>
-      <div id="transfer" class="transfer hidden"></div>
       <div class="composer">
         <textarea id="message" rows="1" maxlength="10000" enterkeyhint="send" autocomplete="off" placeholder="发送消息…" aria-label="消息内容"></textarea>
         <button id="action" class="action-button" type="button" disabled aria-label="添加附件" title="添加附件">
@@ -36,36 +36,18 @@
         <input id="file" type="file" hidden>
       </div>
     </section>
-    <p id="status" class="status" role="status">请选择创建房间或加入房间。</p>
+    <p id="status" class="status" role="status">请输入房间号。</p>
   </main>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <div id="entry-overlay" class="overlay">
     <section class="entry-card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="entry-heading"><span class="eyebrow">P2P · PRIVATE CHAT</span><h2 id="entry-title">开始通信</h2><p id="entry-description">选择一种方式建立点对点连接。</p></div>
-      <div id="mode-picker" class="mode-picker">
-        <button id="choose-create" class="mode-option" type="button"><span class="mode-icon">＋</span><span><strong>创建房间</strong><small>生成房间号，邀请对方加入</small></span><span class="chevron">›</span></button>
-        <button id="choose-join" class="mode-option" type="button"><span class="mode-icon">↗</span><span><strong>加入房间</strong><small>输入对方提供的 4 位房间号</small></span><span class="chevron">›</span></button>
-      </div>
-      <div id="create-form" class="entry-form hidden">
+      <div class="entry-heading"><span class="eyebrow">P2P · PRIVATE CHAT</span><h2 id="entry-title">加入房间</h2><p id="entry-description">输入房间号，系统会自动创建或加入房间。</p></div>
+      <div class="entry-form">
         <label for="create-room">房间号</label>
-        <div class="room-input-row"><input id="create-room" class="room-input" type="text" disabled maxlength="4" minlength="4" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="4 位数字或字母"><button id="refresh-room" class="refresh-room" type="button" disabled aria-label="更换房间号" title="更换房间号">↻</button></div>
-        <p class="field-hint">可使用上次的房间号，也可以修改。</p>
-        <button id="create" class="primary-button" type="button" disabled>创建并等待连接</button>
-        <button class="back-button" data-back type="button">返回</button>
-      </div>
-      <div id="join-form" class="entry-form hidden">
-        <label for="join-room">房间号</label>
-        <input id="join-room" class="room-input" type="text" maxlength="4" minlength="4" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="输入 4 位房间号">
-        <p class="field-hint">房间号同时作为连接密码，无需额外密码。</p>
-        <button id="join" class="primary-button" type="button">加入房间</button>
-        <button class="back-button" data-back type="button">返回</button>
-      </div>
-      <div id="waiting" class="waiting hidden">
-        <div class="spinner"></div><strong id="waiting-title">正在建立连接…</strong>
-        <p id="waiting-detail">请稍候，连接成功后自动进入聊天。</p>
-        <div id="invite-code" class="invite-code hidden"><span>将房间号告诉对方</span><strong id="invite-room"></strong><button id="copy-invite" class="text-button" type="button">复制房间号</button></div>
-        <button id="cancel-connect" class="back-button" type="button">取消连接</button>
+        <div class="room-input-row"><input id="create-room" class="room-input" type="text" disabled maxlength="4" minlength="4" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="4 位数字或字母"><button id="refresh-room" class="refresh-room" type="button" disabled aria-label="随机生成房间号" title="随机生成房间号">↻</button></div>
+        <p class="field-hint">双方输入相同房间号即可通信；先进入的一方自动创建房间。</p>
+        <button id="join" class="primary-button" type="button" disabled>加入房间</button>
       </div>
     </section>
   </div>
