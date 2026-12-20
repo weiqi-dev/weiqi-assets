@@ -124,7 +124,7 @@ mini-apps/
     └── index.html
 ```
 
-`miniapp.json` 至少包含 `id`、`name`、`description`、`type: "miniapp"`、`version` 和 `entry: "index.html"`。V1 只允许一个 HTML 文件，使用原生 HTML/CSS/JavaScript；不能依赖 CDN、npm 包或外部网络资源。宿主安装时校验 manifest 与 HTML，并在隔离 iframe 中运行。
+`miniapp.json` 至少包含 `id`、`name`、`description`、`type: "miniapp"`、`version` 和 `entry: "index.html"`。允许通过可选的 `files` 数组声明多个仓库内静态文件（必须包含 `index.html`），例如独立的 CSS 与经典 JavaScript 文件；文件路径必须是安全的相对路径。小程序使用原生 HTML/CSS/JavaScript，不依赖 CDN、npm 包或外部网络资源。宿主安装时应按 manifest 下载并校验声明的全部文件，再在隔离 iframe 中运行。
 
 ## 目录结构
 
@@ -165,7 +165,7 @@ weiqi-assets/
 ├── prompts/                   # 提示词资源
 │   └── core/
 │       └── prompt.json        # Prompt Manager 正文覆盖包
-├── mini-apps/                 # 可安装的小程序 HTML 工件（manifest + index.html）
+├── mini-apps/                 # 可安装的小程序工件（manifest + HTML/CSS/JS 静态资源）
 ├── skills/                    # 技能两段式清单：瘦索引 + 每技能一个目录
 │   ├── registry.json          # 瘦索引（schemaVersion=2，只做目录；每条 path=<id>/skill.json）
 │   └── <id>/                  # 每个技能一个目录，条目自动跟随索引，本树不逐条列举
