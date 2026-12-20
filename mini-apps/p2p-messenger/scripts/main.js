@@ -17,8 +17,14 @@
   function setStatus(message, error = false) {
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
+  }
+
+  function setConnectionLabel(message, error = false) {
     const title = $('connection-state');
-    if (title && message) { title.textContent = message; title.classList.toggle('error', error); }
+    if (!title) return;
+    title.textContent = message;
+    title.classList.toggle('error', error);
+    title.classList.toggle('connected', !error && message === '已建立点对点连接');
   }
 
   function clearTransferProgress() {
@@ -193,8 +199,7 @@
       reconnecting: '连接暂时中断，正在恢复…',
       connected: '已建立点对点连接', disconnected: '连接已断开', error: '连接失败'
     };
-    $('connection-state').textContent = message || labels[value] || value;
-    $('connection-state').classList.toggle('connected', connected);
+    setConnectionLabel(message || labels[value] || value, value === 'error' || value === 'disconnected');
     if (state.sessionId && value !== 'error' && value !== 'disconnected') showChat();
     if (connected) {
       showChat();
@@ -434,7 +439,7 @@
     if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
     if (event.type === 'file') {
       addMessage('', false, Date.now(), { fileId: event.fileId, name: event.name, size: event.size });
-      setStatus('收到文件：' + event.name + '，可点击消息下载。');
+      showToast('收到文件：' + event.name + '，可点击消息下载。');
       return;
     }
     if (event.type === 'file-transfer') {
@@ -470,20 +475,12 @@
               name: state.activeTransfer.name || state.pendingFile?.name || '文件',
               size: state.activeTransfer.total || state.pendingFile?.size || 0
             });
-            setStatus('文件发送完成。');
-          } else setStatus('文件接收完成。');
+            showToast('文件发送完成。');
+          } else showToast('文件接收完成。');
           state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
         } else if (event.status === 'failed' || event.status === 'cancelled') {
           const message = event.message || (event.status === 'cancelled' ? '文件传输已取消。' : '文件传输失败。');
-          setStatus(message, event.status === 'failed');
-          if (event.status === 'failed') {
-            setStatus(message, true);
-          } else {
-            setStatus(message);
-            if (event.direction === 'receive') {
-              setStatus(message);
-            }
-          }
+          showToast(message, event.status === 'failed');
           state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
         }
       }
@@ -504,7 +501,7 @@
       return;
     }
     if (event.type === 'error') {
-      setStatus(event.message || '发生未知错误。', true);
+      showToast(event.message || '发生未知错误。', true);
     }
   }
 
@@ -517,13 +514,13 @@
     const roomId = normalizeRoom($('create-room').value);
     $('create-room').value = roomId;
     if (!ROOM_PATTERN.test(roomId)) {
-      setStatus('请输入 4 位数字或英文字母组成的房间号。', true);
+      showToast('请输入 4 位数字或英文字母组成的房间号。', true);
       return;
     }
     setBusy(true);
     state.roomId = roomId;
     state.historyRoom = '';
-    setStatus(role === 'create' ? '正在创建房间…' : '正在加入房间…');
+    setConnectionLabel(role === 'create' ? '正在创建房间…' : '正在加入房间…');
     try {
       const result = role === 'create'
         ? await window.miniapp.p2p.create(roomId)
@@ -533,10 +530,10 @@
       await saveLastRoom(roomId);
       try { await window.miniapp.storage.set(LAST_JOINED_ROOM_KEY, roomId); } catch {}
       showChat();
-      setStatus(role === 'create' ? '房间已创建，等待对方加入…' : '已加入房间，等待创建方连接…');
+      setConnectionLabel(role === 'create' ? '房间已创建，等待对方加入…' : '已加入房间，等待创建方连接…');
     } catch (error) {
       state.sessionId = '';
-      setStatus(errorText(error), true);
+      setConnectionLabel(errorText(error), true);
       showEntry();
     } finally {
       setBusy(false);
@@ -560,7 +557,7 @@
       setStatus('已发送消息');
     } catch (error) {
       const message = errorText(error);
-      setStatus('消息发送失败：' + message, true);
+      showToast('消息发送失败：' + message, true);
     }
     finally {
       if (state.busyOperation === operation) { state.busy = false; updateAction(); }
@@ -577,12 +574,12 @@
     }
     if (file.size > 50 * 1024 * 1024) {
       const message = '文件不能超过 50 MB。';
-      setStatus(message, true);
+      showToast(message, true);
       $('file').value = '';
       return;
     }
     state.pendingFile = { name: file.name, size: file.size };
-    setStatus('正在准备发送：' + file.name);
+    setConnectionLabel('正在准备发送：' + file.name);
     try {
       const transferId = await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
       if (state.activeTransfer && state.activeTransfer.direction === 'send') {
@@ -591,11 +588,10 @@
         state.activeTransfer.total = file.size;
         renderTransfer();
       }
-      setStatus('正在发送文件：' + file.name);
+      setConnectionLabel('正在发送文件：' + file.name);
     } catch (error) {
       const message = errorText(error);
       state.pendingFile = null;
-      setStatus(message, true);
       showToast(message, true);
       addSystemNotice('文件发送失败：' + message, true);
     } finally {
@@ -609,7 +605,7 @@
     state.connected = false;
     state.busyOperation++;
     state.busy = false;
-    if (sessionId) { try { await window.miniapp.p2p.disconnect(sessionId); } catch (error) { setStatus(errorText(error), true); } }
+    if (sessionId) { try { await window.miniapp.p2p.disconnect(sessionId); } catch (error) { showToast(errorText(error), true); } }
     $('messages').replaceChildren();
     state.historyRoom = '';
     state.historyRecords = [];
@@ -620,7 +616,7 @@
     $('chat-panel').classList.add('hidden');
     $('disconnect').classList.add('hidden');
     updateAction();
-    setStatus('已断开连接。');
+    setConnectionLabel('已断开连接。');
   }
 
   function installVisualViewportHandling() {
@@ -681,7 +677,7 @@
 
   async function copyRoom(room) {
     const value = String(room || '').trim();
-    if (!value) { setStatus('没有可复制的房间号。', true); return; }
+    if (!value) { showToast('没有可复制的房间号。', true); return; }
     try {
       await window.miniapp.clipboard.writeText(value);
       showToast('房间号已复制到剪贴板。');
