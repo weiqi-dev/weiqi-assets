@@ -116,7 +116,8 @@
   function header() {
     $('page-title').textContent = '约棋';
     $('page-subtitle').innerHTML = '群号 ' + esc(state.roomId) + ' · ' + esc(state.profile.name)
-      + ' <button class="copy-room" type="button" data-action="copy-room">复制群号</button>';
+      + ' <button class="copy-room" type="button" data-action="copy-room">复制群号</button>'
+      + (state.room.ownerId === me() ? ' <button class="copy-room" type="button" data-action="copy-owner-id">复制群主 ID</button>' : '');
     $('refresh').classList.remove('hidden');
     $('back').classList.add('hidden');
   }
@@ -224,10 +225,49 @@
       if (!AppStore.validRoom(roomId)) throw new Error('群号必须是 4 位数字或小写英文字母');
       const group = { name: '约棋群', ownerId: me(), ownerName: state.profile.name, createdAt: new Date().toISOString(),
         members: [{ id: me(), name: state.profile.name, joinedAt: new Date().toISOString() }], matches: [] };
-      await window.miniapp.p2p.putRoomState(roomId, 0, { schemaVersion: 1, group });
+      try {
+        await window.miniapp.p2p.putRoomState(roomId, 0, { schemaVersion: 1, group });
+      } catch (createError) {
+        // 群号已被使用时，允许原群主通过旧 ID 恢复本机身份。
+        let current;
+        try { current = await window.miniapp.p2p.getRoomState(roomId); }
+        catch (_) { throw createError; }
+        if (current.deleted || !current.data) throw createError;
+        const existing = current.data.group;
+        if (!existing || typeof existing.ownerId !== 'string') {
+          throw new Error('该群号已被占用，但群数据无法识别');
+        }
+        if (existing.ownerId === me()) {
+          closeModal();
+          await openGroup(roomId);
+          toast('检测到你创建的群，已重新进入');
+          return;
+        }
+        modal('恢复群主身份', [{
+          name: 'ownerId',
+          label: '原群主 ID',
+          maxlength: 100,
+          required: true,
+          placeholder: '输入创建群时保存的群主 ID'
+        }], async recoveryValues => {
+          const ownerId = recoveryValues.ownerId.trim();
+          if (!ownerId) throw new Error('请输入原群主 ID');
+          // 再次读取最新状态，避免验证期间群数据已发生变化。
+          const latest = await window.miniapp.p2p.getRoomState(roomId);
+          if (latest.deleted || !latest.data || latest.data.group?.ownerId !== ownerId) {
+            throw new Error('群主 ID 不正确，无法恢复');
+          }
+          state.profile.id = ownerId;
+          await AppStore.saveProfile(state.profile);
+          closeModal();
+          await openGroup(roomId);
+          toast('群主身份已恢复');
+        }, '验证并恢复');
+        return;
+      }
       closeModal();
       await openGroup(roomId);
-      toast('约棋群已创建');
+      toast('约棋群已创建，请复制并保存群主 ID');
     }, '创建并进入');
     const random = document.createElement('button');
     random.type = 'button'; random.className = 'text-button random-room'; random.textContent = '随机生成群号';
@@ -349,6 +389,40 @@
     render();
     if (!silent) toast('已刷新');
   }
+  async function copyOwnerId() {
+    const ownerId = state.profile.id;
+    try {
+      if (navigator.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(ownerId); }
+        catch (_) {
+          const input = document.createElement('textarea');
+          input.value = ownerId;
+          input.setAttribute('readonly', '');
+          input.style.position = 'fixed';
+          input.style.opacity = '0';
+          document.body.append(input);
+          input.select();
+          const copied = document.execCommand('copy');
+          input.remove();
+          if (!copied) throw new Error('当前环境不支持复制');
+        }
+      } else {
+        const input = document.createElement('textarea');
+        input.value = ownerId;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.append(input);
+        input.select();
+        const copied = document.execCommand('copy');
+        input.remove();
+        if (!copied) throw new Error('当前环境不支持复制');
+      }
+      toast('群主 ID 已复制，请妥善保存');
+    } catch (_) {
+      toast('复制失败，请手动保存群主 ID：' + ownerId, true);
+    }
+  }
   async function copyRoomId() {
     try {
       if (navigator.clipboard?.writeText) {
@@ -387,6 +461,7 @@
       case 'view-confirmed': state.boardView = 'confirmed'; return render();
       case 'view-open': state.boardView = 'open'; return render();
       case 'copy-room': return copyRoomId();
+      case 'copy-owner-id': return copyOwnerId();
       case 'new-match': return newMatch();
       case 'apply': return apply(button.dataset.id);
       case 'accept': return decide(button.dataset.id, button.dataset.member, true);
@@ -404,9 +479,9 @@
     });
     // 群号复制按钮位于 header 的 page-subtitle，不属于 content 的事件委托范围。
     $('page-subtitle').addEventListener('click', async event => {
-      const button = event.target.closest('[data-action="copy-room"]');
+      const button = event.target.closest('[data-action="copy-room"], [data-action="copy-owner-id"]');
       if (!button || state.busy) return;
-      try { await copyRoomId(); } catch (error) { toast(errorText(error), true); }
+      try { await handle(button.dataset.action, button); } catch (error) { toast(errorText(error), true); }
     });
     $('refresh').addEventListener('click', () => { void refresh().catch(error => toast(errorText(error), true)); });
     $('modal-fields').addEventListener('click', event => {
