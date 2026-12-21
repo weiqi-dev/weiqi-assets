@@ -448,17 +448,19 @@
   }
 
   function switchTab(name) {
-    document.querySelectorAll('.tab').forEach(button => {
+    document.querySelectorAll('.tab, .rail-link[data-tab]').forEach(button => {
       const active = button.dataset.tab === name;
       button.classList.toggle('active', active);
-      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (button.classList.contains('tab')) {
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
     });
     $('query-panel').hidden = name !== 'query';
     $('watchlist-panel').hidden = name !== 'watchlist';
   }
 
   async function init() {
-    document.querySelectorAll('.tab').forEach(button => {
+    document.querySelectorAll('.tab, .rail-link[data-tab]').forEach(button => {
       button.addEventListener('click', () => switchTab(button.dataset.tab));
     });
     $('query-button').addEventListener('click', queryStocks);
