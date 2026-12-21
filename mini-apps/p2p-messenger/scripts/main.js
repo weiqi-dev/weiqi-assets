@@ -1,11 +1,11 @@
-import { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, formatDuration, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, formatSize, errorText } from './shared.js';
-import { createTransferUi } from './transfers.js';
-import { createVoiceController } from './voice.js';
-import { createMessageController } from './messages.js';
-import { createHistoryController } from './history.js';
-
 (() => {
   'use strict';
+
+  const { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, formatDuration, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, formatSize, errorText } = window.P2PMessengerShared;
+  const { createTransferUi } = window.P2PMessengerTransfers;
+  const { createVoiceController } = window.P2PMessengerVoice;
+  const { createMessageController } = window.P2PMessengerMessages;
+  const { createHistoryController } = window.P2PMessengerHistory;
 
   const { clearTransferProgress, renderTransfer } = createTransferUi({ state, $, showToast, errorText });
   let historyController;
