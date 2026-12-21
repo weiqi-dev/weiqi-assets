@@ -137,9 +137,11 @@
       const footer = document.createElement('div');
       footer.className = 'message-footer';
       footer.append(meta, actions);
+      bubble.append(footer);
+      line.append(bubble);
       const content = document.createElement('div');
       content.className = 'message-content';
-      content.append(line, footer);
+      content.append(line);
       item.append(content);
   
       let longPressTimer = null;
