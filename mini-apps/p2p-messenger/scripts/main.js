@@ -22,7 +22,6 @@ import { createHistoryController } from './history.js';
   });
   const { cancelVoiceRecording, toggleVoiceRecording } = voiceController;
 
-
 (() => {
   'use strict';
 
