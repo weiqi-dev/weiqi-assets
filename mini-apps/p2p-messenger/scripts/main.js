@@ -15,7 +15,7 @@ import { createHistoryController } from './history.js';
   });
   const { addMessage } = messageController;
   historyController = createHistoryController({ state, $, addMessage, showToast, roomPattern: ROOM_PATTERN });
-  const { saveRoomHistory, restoreRoomHistory } = historyController;
+  const { restoreRoomHistory } = historyController;
   const voiceController = createVoiceController({
     state, $, updateAction: () => updateAction(), renderTransfer, setConnectionLabel, showToast, errorText, formatDuration,
   });
