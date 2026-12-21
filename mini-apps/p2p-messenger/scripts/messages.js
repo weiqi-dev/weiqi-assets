@@ -18,6 +18,7 @@
       const body = document.createElement('div');
       body.className = 'body';
       const isVoice = !!(file && (file.audio === true || file.audioRecordId));
+      if (isVoice) item.classList.add('voice-message');
       const hasVoiceDuration = isVoice && Number.isFinite(Number(file.durationMs)) && Number(file.durationMs) > 0;
       const copyValue = file
         ? (isVoice ? (hasVoiceDuration ? '语音消息 · ' + formatDuration(file.durationMs) : '语音消息') : (mine ? '文件 · ' : '收到文件 · ') + file.name) + (isVoice ? '' : ' · ' + formatSize(file.size))
