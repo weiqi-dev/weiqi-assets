@@ -1,4 +1,4 @@
-import { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, formatSize, errorText } from './shared.js';
+import { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, formatDuration, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, formatSize, errorText } from './shared.js';
 import { createTransferUi } from './transfers.js';
 import { createVoiceController } from './voice.js';
 import { createMessageController } from './messages.js';
@@ -10,17 +10,14 @@ import { createHistoryController } from './history.js';
   const { clearTransferProgress, renderTransfer } = createTransferUi({ state, $, showToast, errorText });
   let historyController;
   const messageController = createMessageController({
-    state, $, showToast, errorText, formatSize, formatDuration: ms => {
-      const seconds = Math.max(0, Math.floor(ms / 1000));
-      return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    },
+    state, $, showToast, errorText, formatSize, formatDuration,
     saveRoomHistory: () => historyController.saveRoomHistory(),
   });
   const { addMessage } = messageController;
   historyController = createHistoryController({ state, $, addMessage, showToast, roomPattern: ROOM_PATTERN });
   const { saveRoomHistory, restoreRoomHistory } = historyController;
   const voiceController = createVoiceController({
-    state, $, updateAction: () => updateAction(), renderTransfer, setConnectionLabel, showToast, errorText,
+    state, $, updateAction: () => updateAction(), renderTransfer, setConnectionLabel, showToast, errorText, formatDuration,
   });
   const { cancelVoiceRecording, toggleVoiceRecording } = voiceController;
 
