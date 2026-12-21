@@ -287,11 +287,11 @@
       }
     });
     actions.append(copy);
-    if (file && !mine && file.saved === true) {
+    if (file && !mine && (file.saved === true || file.fileId)) {
       const fileAction = document.createElement('button');
       fileAction.type = 'button';
       fileAction.className = 'message-action ' + (file.fileId ? 'save-as-file' : 'open-received-file');
-      fileAction.title = file.fileId ? '另存为' : '打开文件';
+      fileAction.title = file.fileId ? (file.saved ? '另存为' : '下载文件') : '打开文件';
       fileAction.setAttribute('aria-label', fileAction.title);
       fileAction.innerHTML = file.fileId
         ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg>'
