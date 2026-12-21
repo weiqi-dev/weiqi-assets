@@ -251,6 +251,7 @@
     if (state.recordingTimer !== null) window.clearInterval(state.recordingTimer);
     state.recordingTimer = null;
     state.recordingStartedAt = 0;
+    state.recordingStarting = true;
     renderRecordingState();
     updateAction();
     try {
@@ -275,6 +276,7 @@
       state.pendingFile = null;
       showToast('语音发送失败：' + errorText(error), true);
     } finally {
+      state.recordingStarting = false;
       updateAction();
     }
   }
@@ -349,6 +351,19 @@
       }
     } else body.textContent = copyValue;
     bubble.append(body);
+    if (isVoice && file.audioRecordId) {
+      const voicePlay = document.createElement('button');
+      voicePlay.type = 'button';
+      voicePlay.className = 'voice-play-button';
+      voicePlay.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg><span>播放语音</span>';
+      voicePlay.addEventListener('click', async () => {
+        voicePlay.disabled = true;
+        try { await window.miniapp.audio.play(file.audioRecordId); }
+        catch (error) { showToast('语音播放失败：' + errorText(error), true); }
+        finally { voicePlay.disabled = false; }
+      });
+      bubble.append(voicePlay);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'message-actions';
@@ -384,22 +399,6 @@
       }
     });
     actions.append(copy);
-    if (file && file.audioRecordId) {
-      const play = document.createElement('button');
-      play.type = 'button';
-      play.className = 'message-action play-voice-message';
-      play.title = '播放语音';
-      play.setAttribute('aria-label', '播放语音');
-      play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg>';
-      play.addEventListener('click', async () => {
-        play.disabled = true;
-        try {
-          await window.miniapp.audio.play(file.audioRecordId);
-        } catch (error) { showToast('语音播放失败：' + errorText(error), true); }
-        finally { play.disabled = false; }
-      });
-      actions.append(play);
-    }
     if (file && !file.audioRecordId && !mine && (file.saved === true || file.fileId)) {
       const fileAction = document.createElement('button');
       fileAction.type = 'button';
