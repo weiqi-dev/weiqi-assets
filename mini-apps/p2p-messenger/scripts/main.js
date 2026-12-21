@@ -21,7 +21,6 @@ import { createHistoryController } from './history.js';
   });
   const { cancelVoiceRecording, toggleVoiceRecording } = voiceController;
 
-  const $ = id => document.getElementById(id);
 
 
 
