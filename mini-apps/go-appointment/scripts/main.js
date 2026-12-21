@@ -228,11 +228,31 @@
       try {
         await window.miniapp.p2p.putRoomState(roomId, 0, { schemaVersion: 1, group });
       } catch (createError) {
-        // 群号已被使用时，允许原群主通过旧 ID 恢复本机身份。
+        // 已解散的房间会保留删除标记和版本号，必须基于墓碑版本重新创建。
         let current;
-        try { current = await window.miniapp.p2p.getRoomState(roomId); }
-        catch (_) { throw createError; }
-        if (current.deleted || !current.data) throw createError;
+        let recreated = false;
+        let retryError = createError;
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          try { current = await window.miniapp.p2p.getRoomState(roomId); }
+          catch (_) { throw createError; }
+          if (!current.deleted && current.data) break;
+          try {
+            await window.miniapp.p2p.putRoomState(roomId, current.version, { schemaVersion: 1, group });
+            recreated = true;
+            break;
+          } catch (error) {
+            retryError = error;
+          }
+        }
+        if (recreated) {
+          closeModal();
+          await openGroup(roomId);
+          toast('约棋群已重新创建，请复制并保存群主 ID');
+          return;
+        }
+        if (!current || current.deleted || !current.data) throw retryError;
+
+        // 群号仍被有效群占用时，允许原群主通过旧 ID 恢复本机身份。
         const existing = current.data.group;
         if (!existing || typeof existing.ownerId !== 'string') {
           throw new Error('该群号已被占用，但群数据无法识别');
