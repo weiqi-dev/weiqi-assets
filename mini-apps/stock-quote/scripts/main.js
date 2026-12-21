@@ -11,6 +11,7 @@
     querySequence: 0
   };
   const STORAGE_KEY = 'stock-watchlist-v1';
+  const ACTIVE_TAB_STORAGE_KEY = 'stock-quote-active-tab-v1';
   const QUOTE_URL = 'https://qt.gtimg.cn/q=';
   const MAX_QUERY_STOCKS = 20;
   const GUBA_CACHE_KEY = 'stock-guba-analysis-cache-v3';
@@ -447,7 +448,8 @@
     setStatus('watch', '已从自选中移除。');
   }
 
-  function switchTab(name) {
+  function switchTab(name, persist = true) {
+    if (name !== 'query' && name !== 'watchlist') return;
     document.querySelectorAll('.tab').forEach(button => {
       const active = button.dataset.tab === name;
       button.classList.toggle('active', active);
@@ -455,6 +457,11 @@
     });
     $('query-panel').hidden = name !== 'query';
     $('watchlist-panel').hidden = name !== 'watchlist';
+    if (persist) {
+      window.miniapp.storage.set(ACTIVE_TAB_STORAGE_KEY, name).catch(error => {
+        console.warn('[StockQuote] 保存当前标签页失败：', error);
+      });
+    }
   }
 
   async function init() {
@@ -471,6 +478,8 @@
       if (Array.isArray(saved)) {
         state.watchlist = [...new Set(saved.filter(value => typeof value === 'string').map(value => value.toLowerCase()))];
       }
+      const savedTab = await window.miniapp.storage.get(ACTIVE_TAB_STORAGE_KEY);
+      switchTab(savedTab === 'watchlist' ? 'watchlist' : 'query', false);
       renderWatchlist();
       if (state.watchlist.length) await refreshWatchlist();
     } catch (error) {
