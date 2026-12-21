@@ -286,6 +286,8 @@
       state.roomId = roomId;
       await saveLastRoom(roomId);
       try { await window.miniapp.storage.set(LAST_JOINED_ROOM_KEY, roomId); } catch {}
+      // 房间历史属于本地房间状态，不依赖对端或 DataChannel；进入成功后立即恢复。
+      await restoreRoomHistory(roomId);
       showChat();
       setConnectionLabel(joinedExistingRoom ? '已加入房间，等待创建方连接…' : '房间已创建，等待对方加入…');
     } catch (error) {

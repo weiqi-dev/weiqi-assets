@@ -36,7 +36,7 @@
         if (!records.length) {
           const placeholder = document.createElement('p');
           placeholder.className = 'empty';
-          placeholder.textContent = '连接成功，发送一条消息开始聊天吧。';
+          placeholder.textContent = '暂无聊天记录，发送一条消息开始聊天吧。';
           $('messages').append(placeholder);
         }
       } catch {
