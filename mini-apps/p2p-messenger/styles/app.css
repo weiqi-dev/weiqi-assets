@@ -252,15 +252,6 @@ h1, h2, p { margin: 0; }
   stroke-linejoin: round;
 }
 .message-action:hover { background: #e1e3e5; color: #4d555b; }
-.message .download-button {
-  margin-top: 6px;
-  padding: 5px 9px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--accent-soft);
-  color: #078b48;
-  font-size: 11px;
-}
 .message:hover .message-actions,
 .message:focus-within .message-actions,
 .message.show-actions .message-actions { opacity: 1; }

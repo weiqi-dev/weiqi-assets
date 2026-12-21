@@ -245,19 +245,10 @@
       : String(text || '');
     if (file) {
       body.textContent = copyValue;
-      if (!mine && file.fileId) {
-        const download = document.createElement('button');
-        download.className = 'download-button';
-        download.type = 'button';
-        download.textContent = '下载文件';
-        download.addEventListener('click', async () => {
-          try { await window.miniapp.p2p.download(file.fileId); download.textContent = '已下载'; download.disabled = true; }
-          catch (error) {
-            const message = errorText(error);
-            showToast('文件下载失败：' + message, true);
-          }
-        });
-        body.append(document.createElement('br'), download);
+      if (!mine && file.saved === true) {
+        body.textContent += '\n已自动保存到本地';
+      } else if (!mine && file.saveError) {
+        body.textContent += '\n自动保存失败：' + file.saveError;
       }
     } else body.textContent = copyValue;
     bubble.append(body);
@@ -438,8 +429,12 @@
     }
     if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
     if (event.type === 'file') {
-      addMessage('', false, Date.now(), { fileId: event.fileId, name: event.name, size: event.size });
-      showToast('收到文件：' + event.name + '，可点击消息下载。');
+      addMessage('', false, Date.now(), {
+        fileId: event.fileId, name: event.name, size: event.size,
+        saved: event.saved, saveError: event.saveError
+      });
+      if (event.saved) showToast('收到文件，已自动保存到本地：' + event.name);
+      else showToast('收到文件，但自动保存失败：' + (event.saveError || '未知错误'), true);
       return;
     }
     if (event.type === 'file-transfer') {
