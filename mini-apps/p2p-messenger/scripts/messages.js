@@ -17,8 +17,9 @@ export function createMessageController({ state, $, showToast, errorText, format
     const body = document.createElement('div');
     body.className = 'body';
     const isVoice = !!(file && (file.audio === true || file.audioRecordId));
+    const hasVoiceDuration = isVoice && Number.isFinite(Number(file.durationMs)) && Number(file.durationMs) > 0;
     const copyValue = file
-      ? (isVoice ? '语音消息 · ' + formatDuration(file.durationMs || 0) : (mine ? '文件 · ' : '收到文件 · ') + file.name) + (isVoice ? '' : ' · ' + formatSize(file.size))
+      ? (isVoice ? (hasVoiceDuration ? '语音消息 · ' + formatDuration(file.durationMs) : '语音消息') : (mine ? '文件 · ' : '收到文件 · ') + file.name) + (isVoice ? '' : ' · ' + formatSize(file.size))
       : String(text || '');
     if (file) {
       body.textContent = copyValue;
@@ -108,7 +109,7 @@ export function createMessageController({ state, $, showToast, errorText, format
     const meta = document.createElement('div');
     meta.className = 'meta';
     const timeLabel = new Date(messageTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const sizeLabel = file ? (isVoice ? formatDuration(file.durationMs || 0) : formatSize(file.size)) : Array.from(copyValue).length + ' 字';
+    const sizeLabel = file ? (hasVoiceDuration ? formatDuration(file.durationMs) : formatSize(file.size)) : Array.from(copyValue).length + ' 字';
     meta.textContent = timeLabel + ' · ' + sizeLabel;
     const footer = document.createElement('div');
     footer.className = 'message-footer';
