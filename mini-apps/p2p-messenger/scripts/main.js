@@ -26,7 +26,12 @@ import { createHistoryController } from './history.js';
 
 
 
-dLastRoom() {
+
+
+
+
+
+  async function loadLastRoom() {
     // 先读取持久化值，再决定是否首次生成，避免每次启动先闪现新号码。
     try {
       const room = normalizeRoom(await window.miniapp.storage.get(STORAGE_KEY));
