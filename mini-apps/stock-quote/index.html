@@ -4,93 +4,48 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1677d2">
-  <meta name="status-bar-style" content="light">
+  <meta name="status-bar-style" content="dark">
   <title>股票行情</title>
   <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="#" aria-label="行情首页"><span class="brand-symbol">行情</span><strong>行情</strong></a>
-      <span class="home-label">首页</span>
-      <div class="topbar-spacer"></div>
-      <span class="topbar-market">沪深 · 港股 · 美股</span>
-    </div>
-  </header>
+  <main class="app">
+    <header>
+      <div class="brand-mark">行情</div>
+      <div><h1>股票行情</h1><p class="subtitle">看清数据 · 保持判断 · 不追逐波动</p></div>
+    </header>
 
-  <main class="page-shell">
-    <aside class="left-rail" aria-label="行情导航">
-      <div class="rail-group">
-        <h2>行情资料</h2>
-        <button class="rail-link active" type="button" data-tab="query">行情查询</button>
-        <button class="rail-link" type="button" data-tab="watchlist">我的自选</button>
-      </div>
-      <div class="rail-group">
-        <h2>数据工具</h2>
-        <a class="rail-link" href="#query-panel">股票搜索</a>
-        <a class="rail-link" href="#watchlist-panel">融资融券</a>
-        <a class="rail-link" href="#query-results">股吧分析</a>
-      </div>
-      <p class="rail-note">行情数据仅供参考</p>
-    </aside>
+    <nav class="tabs" aria-label="股票行情功能">
+      <button class="tab active" type="button" data-tab="query" role="tab" aria-selected="true">查询</button>
+      <button class="tab" type="button" data-tab="watchlist" role="tab" aria-selected="false">自选</button>
+    </nav>
 
-    <section class="main-column">
-      <div class="mobile-page-title"><strong>股票行情</strong><span>沪深 · 港股 · 美股</span></div>
-      <nav class="tabs" aria-label="股票行情功能">
-        <button class="tab active" type="button" data-tab="query" role="tab" aria-selected="true">行情查询</button>
-        <button class="tab" type="button" data-tab="watchlist" role="tab" aria-selected="false">我的自选</button>
-      </nav>
-
-      <section id="query-panel" class="tab-panel active" role="tabpanel">
-        <section class="search-section">
-          <div class="section-title"><h1>搜索股票</h1><span>输入代码、名称或指数</span></div>
-          <div class="search-box">
-            <textarea id="stock-input" rows="2" autocomplete="off" placeholder="输入股票代码、公司名称或指数名称，例如：sh600519、贵州茅台、腾讯控股"></textarea>
-            <div class="search-bottom">
-              <p class="hint">支持沪深 A 股、港股和美股；自然语言由 AI 识别后查询。</p>
-              <button id="query-button" class="primary" type="button">搜索</button>
-            </div>
-          </div>
-          <p id="query-status" class="status" role="status">行情数据来自腾讯财经，可能存在延迟，仅供参考。</p>
-        </section>
-
-        <section class="results-section">
-          <div class="section-title"><h2>行情</h2><span id="result-count" class="count"></span></div>
-          <div id="query-results"><p class="empty">输入股票代码或自然语言开始查询。</p></div>
-        </section>
+    <section id="query-panel" class="tab-panel active" role="tabpanel">
+      <section class="panel search">
+        <label for="stock-input">输入股票代码或自然语言</label>
+        <textarea id="stock-input" rows="3" autocomplete="off" placeholder="可输入一个或多个代码，也可以描述你想查询的股票&#10;例如：sh600519 sz000001 hk00700&#10;例如：A股指数行情、贵州茅台和腾讯控股"></textarea>
+        <div class="search-actions">
+          <p class="hint">代码直接查询；公司名称、指数或自然语言由 AI 识别代码后查询。支持沪深 A 股、港股和美股。</p>
+          <button id="query-button" class="primary" type="button">查询行情</button>
+        </div>
+        <p id="query-status" class="status" role="status">行情数据来自腾讯财经，可能存在延迟，仅供参考。</p>
       </section>
-
-      <section id="watchlist-panel" class="tab-panel" role="tabpanel" hidden>
-        <section class="results-section watch-section">
-          <div class="section-title">
-            <div><h2>我的自选</h2><p class="section-subtitle">关注的证券及最新行情</p></div>
-            <button id="refresh-button" class="secondary" type="button">刷新行情</button>
-          </div>
-          <p id="watch-status" class="status" role="status">融资融券数据仅支持沪深 A 股，数据日期以接口返回为准。</p>
-          <div id="watchlist" class="watchlist"><p class="empty">还没有自选股。请先在行情查询中添加。</p></div>
-        </section>
+      <section class="panel">
+        <div class="section-head"><h2>查询结果</h2><span id="result-count" class="count"></span></div>
+        <div id="query-results"><p class="empty">输入股票代码或自然语言开始查询。</p></div>
       </section>
-
-      <footer>行情及融资融券数据由第三方公开接口提供，可能延迟或调整；不构成投资建议。</footer>
     </section>
 
-    <aside class="right-rail">
-      <section class="side-card">
-        <h2>使用指南</h2>
-        <p>输入证券代码可直接查询，也可以输入公司名称或指数名称，由 AI 帮你识别。</p>
-        <p>查询结果可加入自选，方便集中查看关注证券的行情。</p>
+    <section id="watchlist-panel" class="tab-panel" role="tabpanel" hidden>
+      <section class="panel">
+        <div class="section-head"><div><h2>我的自选</h2><p class="section-subtitle">自选股保存在当前小程序中</p></div><button id="refresh-button" class="secondary" type="button">刷新全部</button></div>
+        <p id="watch-status" class="status" role="status">融资融券数据仅支持沪深 A 股，数据日期以接口返回为准。</p>
+        <div id="watchlist" class="watchlist"><p class="empty">还没有自选股。请先在查询页添加。</p></div>
       </section>
-      <section class="side-card">
-        <h2>支持市场</h2>
-        <ul class="market-list"><li><span class="market-dot cn"></span>沪深 A 股</li><li><span class="market-dot hk"></span>港股</li><li><span class="market-dot us"></span>美股</li></ul>
-      </section>
-      <section class="side-card side-disclaimer">
-        <h2>数据说明</h2>
-        <p>行情数据可能存在延迟。融资融券数据仅覆盖符合条件的沪深 A 股，以接口实际返回为准。</p>
-      </section>
-    </aside>
-  </main>
+    </section>
 
+    <footer>行情及融资融券数据由第三方公开接口提供，可能延迟或调整；不构成投资建议。</footer>
+  </main>
   <script src="scripts/guba.js"></script>
   <script src="scripts/main.js"></script>
 </body>
