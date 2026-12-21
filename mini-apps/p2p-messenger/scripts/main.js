@@ -343,7 +343,7 @@
       : String(text || '');
     if (file) {
       body.textContent = copyValue;
-      if (isVoice && file.audioRecordId) body.textContent += '\n点击播放按钮收听';
+      if (isVoice && file.audioRecordId) body.textContent += '\n已保存在本机';
       else if (!mine && file.saved === true) {
         body.textContent += file.fileId ? '\n已保存在此浏览器中' : '\n已自动保存到本地';
       } else if (!mine && file.saveError) {
@@ -692,7 +692,7 @@
 
   async function sendMessage() {
     const text = $('message').value.trim();
-    if (!text || !state.connected || state.busy) return;
+    if (!text || !state.connected || state.busy || state.recordingStartedAt || state.recordingStarting) return;
     const operation = ++state.busyOperation;
     state.busy = true;
     updateAction();
@@ -713,7 +713,7 @@
 
   async function sendSelectedFile() {
     const file = $('file').files && $('file').files[0];
-    if (!file || !state.sessionId || state.busy) return;
+    if (!file || !state.sessionId || state.busy || state.recordingStartedAt || state.recordingStarting) return;
     if (state.activeTransfer?.direction === 'send' && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status)) {
       showToast('当前已有文件正在发送，请完成或取消后再发送。', true);
       $('file').value = '';
