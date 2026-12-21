@@ -72,28 +72,46 @@
         voicePlay.type = 'button';
         voicePlay.className = 'message-action voice-play-button';
         let playing = false;
+        let paused = false;
+        let playRequest = 0;
         const renderVoiceIcon = () => {
-          voicePlay.innerHTML = playing
+          voicePlay.innerHTML = playing && !paused
             ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>'
             : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg>';
-          voicePlay.title = playing ? '停止播放' : '播放语音';
+          voicePlay.title = playing ? (paused ? '继续播放' : '暂停播放') : '播放语音';
           voicePlay.setAttribute('aria-label', voicePlay.title);
-          voicePlay.classList.toggle('is-playing', playing);
+          voicePlay.classList.toggle('is-playing', playing && !paused);
         };
         renderVoiceIcon();
         voicePlay.addEventListener('click', async () => {
-          if (playing) {
-            playing = false;
-            renderVoiceIcon();
-            try { await window.miniapp.audio.stop(); }
-            catch (error) { showToast('停止播放失败：' + errorText(error), true); }
+          if (playing && !paused) {
+            try {
+              await window.miniapp.audio.pause();
+              paused = true;
+              renderVoiceIcon();
+            } catch (error) { showToast('暂停播放失败：' + errorText(error), true); }
+            return;
+          }
+          if (playing && paused) {
+            try {
+              await window.miniapp.audio.resume();
+              paused = false;
+              renderVoiceIcon();
+            } catch (error) { showToast('继续播放失败：' + errorText(error), true); }
             return;
           }
           playing = true;
+          paused = false;
+          const request = ++playRequest;
           renderVoiceIcon();
-          try { await window.miniapp.audio.play(file.audioRecordId); }
-          catch (error) { showToast('语音播放失败：' + errorText(error), true); }
-          finally { playing = false; renderVoiceIcon(); }
+          void window.miniapp.audio.play(file.audioRecordId).catch(error => {
+            if (request === playRequest) showToast('语音播放失败：' + errorText(error), true);
+          }).finally(() => {
+            if (request !== playRequest) return;
+            playing = false;
+            paused = false;
+            renderVoiceIcon();
+          });
         });
         actions.append(voicePlay);
       }
