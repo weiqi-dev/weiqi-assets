@@ -286,7 +286,23 @@
         $('messages').append(placeholder);
       }
     });
-    actions.append(copy, remove);
+    actions.append(copy);
+    if (file && !mine && file.saved === true) {
+      const openFolder = document.createElement('button');
+      openFolder.type = 'button';
+      openFolder.className = 'message-action open-file-folder';
+      openFolder.title = '打开文件所在目录';
+      openFolder.setAttribute('aria-label', '打开文件所在目录');
+      openFolder.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>';
+      openFolder.addEventListener('click', async () => {
+        try {
+          await window.miniapp.p2p.openDownloadsDirectory();
+          showToast('已打开 Download/weiqi 文件夹。');
+        } catch (error) { showToast(errorText(error), true); }
+      });
+      actions.append(openFolder);
+    }
+    actions.append(remove);
     line.append(bubble);
 
     const meta = document.createElement('div');
@@ -353,7 +369,7 @@
     if (persist && ROOM_PATTERN.test(state.roomId)) {
       state.historyRecords.push({
         id, text: file ? '' : String(text || ''), mine: !!mine, time: messageTime,
-        file: file ? { name: String(file.name || '文件'), size: Math.max(0, Number(file.size) || 0) } : null
+        file: file ? { name: String(file.name || '文件'), size: Math.max(0, Number(file.size) || 0), saved: file.saved === true } : null
       });
       if (state.historyRecords.length > MAX_CACHED_MESSAGES) {
         state.historyRecords = state.historyRecords.slice(-MAX_CACHED_MESSAGES);
@@ -391,7 +407,7 @@
       ).slice(-MAX_CACHED_MESSAGES) : [];
       state.historyRecords = records;
       for (const record of records) {
-        const file = record.file ? { name: record.file.name, size: Math.max(0, Number(record.file.size) || 0) } : null;
+        const file = record.file ? { name: record.file.name, size: Math.max(0, Number(record.file.size) || 0), saved: record.file.saved === true } : null;
         addMessage(record.text || '', !!record.mine, Number(record.time), file, false, record.id);
       }
       if (!records.length) {
