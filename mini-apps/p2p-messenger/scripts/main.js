@@ -11,7 +11,9 @@
     sessionId: '', roomId: '', connected: false, busy: false,
     selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
     historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
-    busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null, lastSystemNotice: '', lastSystemNoticeAt: 0
+    busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null,
+    recordingStartedAt: 0, recordingStarting: false, recordingTimer: null,
+    lastSystemNotice: '', lastSystemNoticeAt: 0
   };
 
   function setStatus(message, error = false) {
@@ -177,11 +179,104 @@
 
   function updateAction() {
     const hasText = !!$('message').value.trim();
+    const recording = state.recordingStartedAt > 0;
+    const sending = state.activeTransfer?.direction === 'send'
+      && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status);
     $('plus-icon').classList.toggle('hidden', hasText);
     $('send-icon').classList.toggle('hidden', !hasText);
     $('action').setAttribute('aria-label', hasText ? '发送消息' : '添加附件');
     $('action').title = hasText ? '发送消息' : '添加附件';
-    $('action').disabled = !state.connected || state.busy;
+    $('action').disabled = !state.connected || state.busy || recording || state.recordingStarting;
+    $('record').disabled = !state.connected || state.busy || state.recordingStarting || (!recording && sending);
+  }
+
+  function formatDuration(milliseconds) {
+    const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }
+
+  function renderRecordingState() {
+    const recording = state.recordingStartedAt > 0;
+    $('record').classList.toggle('is-recording', recording);
+    $('record-icon').classList.toggle('hidden', recording);
+    $('record-stop-icon').classList.toggle('hidden', !recording);
+    $('record').title = recording ? '结束录音并发送' : '开始录音';
+    $('record').setAttribute('aria-label', $('record').title);
+    $('recording-status').classList.toggle('hidden', !recording);
+    $('recording-status').textContent = recording
+      ? '录音中 ' + formatDuration(Date.now() - state.recordingStartedAt)
+      : '';
+  }
+
+  async function cancelVoiceRecording() {
+    const active = state.recordingStartedAt > 0 || state.recordingStarting;
+    if (state.recordingTimer !== null) window.clearInterval(state.recordingTimer);
+    state.recordingTimer = null;
+    state.recordingStartedAt = 0;
+    state.recordingStarting = false;
+    renderRecordingState();
+    updateAction();
+    if (active) {
+      try { await window.miniapp.audio.record.cancel(); } catch {}
+    }
+  }
+
+  async function toggleVoiceRecording() {
+    if (state.recordingStarting || !state.sessionId || !state.connected || state.busy) return;
+    if (!state.recordingStartedAt) {
+      const sending = state.activeTransfer?.direction === 'send'
+        && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status);
+      if (sending) { showToast('请先完成或取消当前发送任务。', true); return; }
+      state.recordingStarting = true;
+      updateAction();
+      try {
+        const result = await window.miniapp.audio.record.start();
+        if (!state.sessionId || !state.connected) {
+          await window.miniapp.audio.record.cancel();
+          throw new Error('连接已断开，已取消录音。');
+        }
+        state.recordingStartedAt = result.startedAt;
+        state.recordingTimer = window.setInterval(renderRecordingState, 250);
+        renderRecordingState();
+        showToast('开始录音，再次点击麦克风结束并发送。');
+      } catch (error) {
+        showToast('无法开始录音：' + errorText(error), true);
+      } finally {
+        state.recordingStarting = false;
+        updateAction();
+      }
+      return;
+    }
+
+    if (state.recordingTimer !== null) window.clearInterval(state.recordingTimer);
+    state.recordingTimer = null;
+    state.recordingStartedAt = 0;
+    renderRecordingState();
+    updateAction();
+    try {
+      const record = await window.miniapp.audio.record.stop();
+      const sessionId = state.sessionId;
+      if (!sessionId || !state.connected) throw new Error('连接已断开，语音已保存在本机但未发送。');
+      state.pendingFile = {
+        name: '语音消息', size: record.size, audio: true,
+        audioRecordId: record.id, durationMs: record.durationMs,
+      };
+      setConnectionLabel('正在准备发送语音消息…');
+      const transferId = await window.miniapp.p2p.sendAudio(sessionId, record.id);
+      if (state.activeTransfer?.direction === 'send') {
+        state.activeTransfer.id = transferId;
+        state.activeTransfer.name = '语音消息';
+        state.activeTransfer.total = record.size;
+        renderTransfer();
+      }
+      setConnectionLabel(state.connected ? '正在发送语音消息…' : '连接恢复后自动发送语音消息…');
+      showToast('语音已开始发送，可在传输进度处取消。');
+    } catch (error) {
+      state.pendingFile = null;
+      showToast('语音发送失败：' + errorText(error), true);
+    } finally {
+      updateAction();
+    }
   }
 
   function setConnectionState(value, message) {
@@ -240,12 +335,14 @@
     bubble.className = 'message-card';
     const body = document.createElement('div');
     body.className = 'body';
+    const isVoice = !!(file && (file.audio === true || file.audioRecordId));
     const copyValue = file
-      ? (mine ? '文件 · ' : '收到文件 · ') + file.name + ' · ' + formatSize(file.size)
+      ? (isVoice ? '语音消息' : (mine ? '文件 · ' : '收到文件 · ') + file.name) + ' · ' + formatSize(file.size)
       : String(text || '');
     if (file) {
       body.textContent = copyValue;
-      if (!mine && file.saved === true) {
+      if (isVoice && file.audioRecordId) body.textContent += '\n点击播放按钮收听';
+      else if (!mine && file.saved === true) {
         body.textContent += file.fileId ? '\n已保存在此浏览器中' : '\n已自动保存到本地';
       } else if (!mine && file.saveError) {
         body.textContent += '\n自动保存失败：' + file.saveError;
@@ -287,7 +384,23 @@
       }
     });
     actions.append(copy);
-    if (file && !mine && (file.saved === true || file.fileId)) {
+    if (file && file.audioRecordId) {
+      const play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'message-action play-voice-message';
+      play.title = '播放语音';
+      play.setAttribute('aria-label', '播放语音');
+      play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg>';
+      play.addEventListener('click', async () => {
+        play.disabled = true;
+        try {
+          await window.miniapp.audio.play(file.audioRecordId);
+        } catch (error) { showToast('语音播放失败：' + errorText(error), true); }
+        finally { play.disabled = false; }
+      });
+      actions.append(play);
+    }
+    if (file && !file.audioRecordId && !mine && (file.saved === true || file.fileId)) {
       const fileAction = document.createElement('button');
       fileAction.type = 'button';
       fileAction.className = 'message-action ' + (file.fileId ? 'save-as-file' : 'open-received-file');
@@ -378,7 +491,7 @@
     if (persist && ROOM_PATTERN.test(state.roomId)) {
       state.historyRecords.push({
         id, text: file ? '' : String(text || ''), mine: !!mine, time: messageTime,
-        file: file ? { name: String(file.name || '文件'), size: Math.max(0, Number(file.size) || 0), saved: file.saved === true, mimeType: String(file.mimeType || 'application/octet-stream'), ...(typeof file.fileId === 'string' ? { fileId: file.fileId } : {}) } : null
+        file: file ? { name: String(file.name || '文件'), size: Math.max(0, Number(file.size) || 0), saved: file.saved === true, mimeType: String(file.mimeType || 'application/octet-stream'), ...(file.audio === true ? { audio: true } : {}), ...(typeof file.audioRecordId === 'string' ? { audioRecordId: file.audioRecordId, audio: true } : {}), ...(Number.isFinite(Number(file.durationMs)) ? { durationMs: Math.max(0, Number(file.durationMs)) } : {}), ...(typeof file.fileId === 'string' ? { fileId: file.fileId } : {}) } : null
       });
       if (state.historyRecords.length > MAX_CACHED_MESSAGES) {
         state.historyRecords = state.historyRecords.slice(-MAX_CACHED_MESSAGES);
@@ -416,7 +529,7 @@
       ).slice(-MAX_CACHED_MESSAGES) : [];
       state.historyRecords = records;
       for (const record of records) {
-        const file = record.file ? { name: record.file.name, size: Math.max(0, Number(record.file.size) || 0), saved: record.file.saved === true, mimeType: record.file.mimeType || 'application/octet-stream', ...(typeof record.file.fileId === 'string' ? { fileId: record.file.fileId } : {}) } : null;
+        const file = record.file ? { name: record.file.name, size: Math.max(0, Number(record.file.size) || 0), saved: record.file.saved === true, mimeType: record.file.mimeType || 'application/octet-stream', ...(record.file.audio === true ? { audio: true } : {}), ...(typeof record.file.audioRecordId === 'string' ? { audioRecordId: record.file.audioRecordId, audio: true } : {}), ...(Number.isFinite(Number(record.file.durationMs)) ? { durationMs: Math.max(0, Number(record.file.durationMs)) } : {}), ...(typeof record.file.fileId === 'string' ? { fileId: record.file.fileId } : {}) } : null;
         addMessage(record.text || '', !!record.mine, Number(record.time), file, false, record.id);
       }
       if (!records.length) {
@@ -440,6 +553,7 @@
     if (!event || event.sessionId !== state.sessionId) return;
     if (event.type === 'state') {
       if (event.state === 'disconnected' || event.state === 'error') {
+        void cancelVoiceRecording();
         state.busyOperation++;
         state.busy = false;
         clearTransferProgress();
@@ -454,11 +568,13 @@
     }
     if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
     if (event.type === 'file') {
+      const isVoice = typeof event.audioRecordId === 'string';
       addMessage('', false, Date.now(), {
-        fileId: event.fileId, name: event.name, mimeType: event.mimeType, size: event.size,
+        fileId: event.fileId, audioRecordId: event.audioRecordId, audio: isVoice || String(event.mimeType || '').startsWith('audio/'),
+        name: event.name, mimeType: event.mimeType, size: event.size,
         saved: event.saved, saveError: event.saveError
       });
-      if (event.saved) showToast(event.fileId ? '收到文件，已保存在此浏览器中：' + event.name : '收到文件，已自动保存到本地：' + event.name);
+      if (event.saved) showToast(isVoice ? '收到语音消息，可以直接播放。' : event.fileId ? '收到文件，已保存在此浏览器中：' + event.name : '收到文件，已自动保存到本地：' + event.name);
       else showToast('收到文件，但自动保存失败：' + (event.saveError || '未知错误'), true);
       return;
     }
@@ -474,7 +590,8 @@
         state.activeTransfer = {
           id: event.id, direction: event.direction, transferred: 0,
           total: state.pendingFile?.size || 0, name: state.pendingFile?.name || '',
-          status: 'preparing'
+          audio: state.pendingFile?.audio === true, audioRecordId: state.pendingFile?.audioRecordId,
+          durationMs: state.pendingFile?.durationMs || 0, status: 'preparing'
         };
         renderTransfer();
       } else if (state.activeTransfer?.id === event.id || (event.direction === 'receive' && event.status === 'cancelled')) {
@@ -493,9 +610,10 @@
           if (event.direction === 'send') {
             addMessage('', true, Date.now(), {
               name: state.activeTransfer.name || state.pendingFile?.name || '文件',
-              size: state.activeTransfer.total || state.pendingFile?.size || 0
+              size: state.activeTransfer.total || state.pendingFile?.size || 0,
+              ...(state.pendingFile?.audio ? { audio: true, audioRecordId: state.pendingFile.audioRecordId, durationMs: state.pendingFile.durationMs } : {})
             });
-            showToast('文件发送完成。');
+            showToast(state.pendingFile?.audio ? '语音发送完成。' : '文件发送完成。');
           } else showToast('文件接收完成。');
           state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
         } else if (event.status === 'failed' || event.status === 'cancelled') {
@@ -630,6 +748,7 @@
   }
 
   async function disconnect() {
+    await cancelVoiceRecording();
     const sessionId = state.sessionId;
     state.sessionId = '';
     state.connected = false;
@@ -681,6 +800,7 @@
     $('disconnect').addEventListener('click', disconnect);
     $('copy-room').addEventListener('click', () => copyRoom(state.roomId));
     $('message').addEventListener('input', () => { resizeMessageInput(); updateAction(); });
+    $('record').addEventListener('click', () => { void toggleVoiceRecording(); });
     resizeMessageInput();
     installVisualViewportHandling();
     $('message').addEventListener('keydown', event => {
