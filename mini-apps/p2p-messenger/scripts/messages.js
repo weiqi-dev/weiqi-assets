@@ -83,6 +83,9 @@
       remove.setAttribute('aria-label', '删除这条消息');
       remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="m6 7 1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
       remove.addEventListener('click', () => {
+        if (activeVoicePlayback?.button && item.contains(activeVoicePlayback.button)) {
+          void stopActiveVoicePlayback();
+        }
         item.remove();
         state.messages.delete(id);
         state.historyRecords = state.historyRecords.filter(record => record.id !== id);
