@@ -196,6 +196,22 @@ h1, h2, p { margin: 0; }
 /* Scheme A: distinguish sender with a subtle card background only. */
 .message.mine .message-card { background: var(--mine); }
 .message.theirs .message-card { background: var(--theirs); }
+.voice-play-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  margin-top: 8px;
+  padding: 6px 11px;
+  border: 1px solid #ccebd8;
+  border-radius: 8px;
+  background: #effaf3;
+  color: #087c42;
+  font-size: 12px;
+  font-weight: 600;
+}
+.voice-play-button svg { width: 15px; height: 15px; fill: currentColor; }
+.voice-play-button:disabled { opacity: .55; }
 .message .body {
   overflow-wrap: anywhere;
   color: var(--ink);
@@ -258,6 +274,7 @@ h1, h2, p { margin: 0; }
 
 /* 5. Composer and transfer progress */
 .composer {
+  position: relative;
   display: flex;
   flex: none;
   align-items: flex-end;
@@ -281,7 +298,7 @@ h1, h2, p { margin: 0; }
 .record-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .record-button:disabled { opacity: .45; }
 .record-button.is-recording { border-color: #efb4b1; background: #fff0ef; color: #c43d36; }
-.recording-status { flex: none; align-self: center; color: #c43d36; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.recording-status { position: absolute; left: 12px; bottom: calc(100% + 5px); padding: 4px 8px; border: 1px solid #efcfcd; border-radius: 7px; background: #fff0ef; color: #c43d36; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .composer textarea {
   flex: 1;
   width: 1px;
