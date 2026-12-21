@@ -32,20 +32,6 @@
         }
       } else body.textContent = copyValue;
       bubble.append(body);
-      if (isVoice && file.audioRecordId) {
-        const voicePlay = document.createElement('button');
-        voicePlay.type = 'button';
-        voicePlay.className = 'voice-play-button';
-        voicePlay.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg><span>播放语音</span>';
-        voicePlay.addEventListener('click', async () => {
-          voicePlay.disabled = true;
-          try { await window.miniapp.audio.play(file.audioRecordId); }
-          catch (error) { showToast('语音播放失败：' + errorText(error), true); }
-          finally { voicePlay.disabled = false; }
-        });
-        bubble.append(voicePlay);
-      }
-  
       const actions = document.createElement('div');
       actions.className = 'message-actions';
       const copy = document.createElement('button');
@@ -80,19 +66,54 @@
         }
       });
       actions.append(copy);
-      if (file && !file.audioRecordId && !mine && (file.saved === true || file.fileId)) {
+      if (isVoice && file.audioRecordId) {
+        const voicePlay = document.createElement('button');
+        voicePlay.type = 'button';
+        voicePlay.className = 'message-action voice-play-button';
+        let playing = false;
+        const renderVoiceIcon = () => {
+          voicePlay.innerHTML = playing
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg>';
+          voicePlay.title = playing ? '停止播放' : '播放语音';
+          voicePlay.setAttribute('aria-label', voicePlay.title);
+          voicePlay.classList.toggle('is-playing', playing);
+        };
+        renderVoiceIcon();
+        voicePlay.addEventListener('click', async () => {
+          if (playing) {
+            playing = false;
+            renderVoiceIcon();
+            try { await window.miniapp.audio.stop(); }
+            catch (error) { showToast('停止播放失败：' + errorText(error), true); }
+            return;
+          }
+          playing = true;
+          renderVoiceIcon();
+          try { await window.miniapp.audio.play(file.audioRecordId); }
+          catch (error) { showToast('语音播放失败：' + errorText(error), true); }
+          finally { playing = false; renderVoiceIcon(); }
+        });
+        actions.append(voicePlay);
+      }
+      if (file && !mine && (file.audioRecordId || (!file.audioRecordId && (file.saved === true || file.fileId)))) {
         const fileAction = document.createElement('button');
         fileAction.type = 'button';
-        fileAction.className = 'message-action ' + (file.fileId ? 'save-as-file' : 'open-received-file');
-        fileAction.title = file.fileId ? (file.saved ? '另存为' : '下载文件') : '打开文件';
+        fileAction.className = 'message-action ' + (file.audioRecordId ? 'open-audio-file' : file.fileId ? 'save-as-file' : 'open-received-file');
+        fileAction.title = file.audioRecordId ? (file.saved ? '打开文件 / 另存为' : '打开语音文件') : file.fileId ? (file.saved ? '另存为' : '下载文件') : '打开文件';
         fileAction.setAttribute('aria-label', fileAction.title);
-        fileAction.innerHTML = file.fileId
+        fileAction.innerHTML = file.audioRecordId
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7"/><path d="m21 3-10 10"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>'
+          : file.fileId
           ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg>'
           : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7"/><path d="m21 3-10 10"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
         fileAction.addEventListener('click', async () => {
           fileAction.disabled = true;
           try {
-            if (file.fileId) {
+            if (file.audioRecordId) {
+              await window.miniapp.audio.open(file.audioRecordId, file.name);
+              showToast(file.saved ? '正在打开语音文件。' : '正在另存为语音文件。');
+            } else if (file.fileId) {
               await window.miniapp.p2p.download(file.fileId);
               showToast('文件已另存为。');
             } else {
