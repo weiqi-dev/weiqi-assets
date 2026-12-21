@@ -82,6 +82,34 @@
     $('summarize').disabled = state.summarizing || !state.items.length;
   }
 
+  const RETRY_DELAYS = [500, 1000, 2000, 4000];
+  const RETRYABLE_STATUSES = new Set([403, 408, 425, 429, 500, 502, 503, 504]);
+
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  async function fetchNewsWithRetry(targetUrl, headers) {
+    let lastError;
+    for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
+      try {
+        const response = await window.miniapp.network.fetch(targetUrl, headers);
+        if (response.ok || !RETRYABLE_STATUSES.has(response.status)) {
+          if (!response.ok) throw new Error('新闻接口请求失败：HTTP ' + response.status);
+          return response;
+        }
+        lastError = new Error('新闻接口请求失败：HTTP ' + response.status);
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        const statusMatch = /^新闻接口请求失败：HTTP (\\d+)$/.exec(lastError.message);
+        if (statusMatch && !RETRYABLE_STATUSES.has(Number(statusMatch[1]))) throw lastError;
+      }
+
+      if (attempt === RETRY_DELAYS.length) break;
+      status((lastError?.message || '网络请求失败') + '，正在重试（' + (attempt + 1) + '/' + RETRY_DELAYS.length + '）');
+      await wait(RETRY_DELAYS[attempt]);
+    }
+    throw lastError || new Error('新闻接口请求失败');
+  }
+
   async function loadMore() {
     if (state.loading || !state.hasMore) return;
     state.loading = true;
@@ -96,16 +124,13 @@
         pagesize: String(state.pageSize)
       });
       const targetUrl = 'https://news.10jqka.com.cn/tapp/news/push/stock/?' + params;
-      const response = await window.miniapp.network.fetch(targetUrl, {
+      const response = await fetchNewsWithRetry(targetUrl, {
         Accept: 'application/json, text/plain, */*',
         'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
         'User-Agent': 'Mozilla/5.0',
         Referer: 'https://news.10jqka.com.cn/',
         'X-Requested-With': 'XMLHttpRequest'
       });
-      if (!response.ok) {
-        throw new Error('新闻接口请求失败：HTTP ' + response.status);
-      }
       const data = JSON.parse(response.text);
       if (!data || !data.data || !Array.isArray(data.data.list)) {
         throw new Error('新闻接口返回的数据格式不正确。');
