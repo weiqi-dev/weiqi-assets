@@ -112,7 +112,7 @@
           try {
             if (file.audioRecordId) {
               await window.miniapp.audio.open(file.audioRecordId, file.name);
-              showToast(file.saved ? '正在打开语音文件。' : '正在另存为语音文件。');
+              showToast('已开始处理语音文件。');
             } else if (file.fileId) {
               await window.miniapp.p2p.download(file.fileId);
               showToast('文件已另存为。');
