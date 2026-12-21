@@ -196,22 +196,9 @@ h1, h2, p { margin: 0; }
 /* Scheme A: distinguish sender with a subtle card background only. */
 .message.mine .message-card { background: var(--mine); }
 .message.theirs .message-card { background: var(--theirs); }
-.voice-play-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  margin-top: 8px;
-  padding: 6px 11px;
-  border: 1px solid #ccebd8;
-  border-radius: 8px;
-  background: #effaf3;
-  color: #087c42;
-  font-size: 12px;
-  font-weight: 600;
-}
-.voice-play-button svg { width: 15px; height: 15px; fill: currentColor; }
-.voice-play-button:disabled { opacity: .55; }
+.voice-play-button { color: #16834b; }
+.voice-play-button svg { width: 17px; height: 17px; }
+.voice-play-button.is-playing { color: #c43d36; }
 .message .body {
   overflow-wrap: anywhere;
   color: var(--ink);
