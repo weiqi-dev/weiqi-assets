@@ -5,7 +5,7 @@ export function createHistoryController({ state, $, addMessage, showToast, roomP
 
   async function saveRoomHistory() {
     const roomId = state.historyRoom || state.roomId;
-    if (!ROOM_PATTERN.test(roomId)) return;
+    if (!roomPattern.test(roomId)) return;
     const records = state.historyRecords.slice(-MAX_CACHED_MESSAGES);
     state.historyWrite = state.historyWrite.catch(() => {}).then(() =>
       window.miniapp.storage.set(roomHistoryKey(roomId), records)
@@ -14,7 +14,7 @@ export function createHistoryController({ state, $, addMessage, showToast, roomP
   }
 
   async function restoreRoomHistory(roomId) {
-    if (!ROOM_PATTERN.test(roomId) || state.historyRoom === roomId) return;
+    if (!roomPattern.test(roomId) || state.historyRoom === roomId) return;
     state.historyRoom = roomId;
     state.historyRecords = [];
     state.messages.clear();
