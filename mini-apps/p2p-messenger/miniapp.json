@@ -1,9 +1,9 @@
 {
   "id": "p2p-messenger",
   "name": "点对点通信",
-  "description": "通过宿主 WebRTC 基础设施建立点对点连接，双方可互发文字消息和文件。",
+  "description": "通过宿主 WebRTC 基础设施建立点对点连接，支持文字、文件和语音消息。",
   "type": "miniapp",
-  "version": "1.0.56",
+  "version": "1.0.57",
   "entry": "index.html",
   "category": "生活",
   "files": [
