@@ -126,10 +126,13 @@
       connecting: '正在连接信令服务…', signaling: '等待对方加入…',
       'peer-connecting': '正在建立点对点连接…', authenticating: '正在验证连接…',
       reconnecting: '连接暂时中断，正在恢复…',
-      connected: '已建立点对点连接', disconnected: '连接已断开', error: '连接失败'
+      connected: '已建立点对点连接',
+      disconnected: '连接暂时中断，仍在后台等待恢复…',
+      error: '连接暂时异常，仍在后台等待恢复…'
     };
     setConnectionLabel(message || labels[value] || value, value === 'error' || value === 'disconnected');
-    if (state.sessionId && value !== 'error' && value !== 'disconnected') showChat();
+    // 网络错误不是用户退出：只要会话仍存在，就始终保留聊天主页面和房间入口信息。
+    if (state.sessionId) showChat();
     if (connected) {
       showChat();
       setStatus('已连接');
@@ -142,13 +145,9 @@
         // 首次建连期间断线，继续留在原来的等待界面。
         setStatus(message || labels[value]);
       }
-    } else {
-      if (value === 'error' || value === 'disconnected') {
-        $('chat-panel').classList.add('hidden');
-        $('disconnect').classList.add('hidden');
-        showEntry();
-        setStatus(message || labels[value], true);
-      }
+    } else if (value === 'error' || value === 'disconnected') {
+      // 断线/恢复失败仅更新副标题，不隐藏聊天区、不清空会话、不要求用户重进。
+      setStatus(message || labels[value], true);
     }
     updateAction();
   }
@@ -164,18 +163,7 @@
   function handleEvent(event) {
     if (!event || event.sessionId !== state.sessionId) return;
     if (event.type === 'state') {
-      if (event.state === 'disconnected' || event.state === 'error') {
-        void cancelVoiceRecording();
-        state.busyOperation++;
-        state.busy = false;
-        clearTransferProgress();
-      }
       setConnectionState(event.state, event.message);
-      if (event.state === 'disconnected' || event.state === 'error') {
-        const failedSession = state.sessionId;
-        state.sessionId = '';
-        if (failedSession) void window.miniapp.p2p.disconnect(failedSession).catch(() => {});
-      }
       return;
     }
     if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
