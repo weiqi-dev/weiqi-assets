@@ -8,6 +8,7 @@
     check: '<path d="m5 12 4 4L19 6"/>',
     x: '<path d="m18 6-12 12M6 6l12 12"/>',
     play: '<path d="m8 5 12 7-12 7V5Z"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>'
@@ -27,7 +28,46 @@
     return button;
   }
 
-  const state = { recording: false, startedAt: 0, timer: null, records: [] };
+  const state = {
+    recording: false, startedAt: 0, timer: null, records: [],
+    playingId: null, playing: false, playButton: null,
+    playbackTimer: null, playbackStartedAt: 0, playbackRemainingMs: 0
+  };
+
+  function clearPlaybackTimer() {
+    if (state.playbackTimer !== null) window.clearTimeout(state.playbackTimer);
+    state.playbackTimer = null;
+  }
+
+  function resetPlayback() {
+    clearPlaybackTimer();
+    if (state.playButton) {
+      setIcon(state.playButton, 'play', '播放');
+      state.playButton.setAttribute('aria-pressed', 'false');
+    }
+    state.playButton = null;
+    state.playingId = null;
+    state.playing = false;
+    state.playbackStartedAt = 0;
+    state.playbackRemainingMs = 0;
+  }
+
+  function updatePlaybackButton(button, playing) {
+    state.playButton = button;
+    state.playing = playing;
+    setIcon(button, playing ? 'pause' : 'play', playing ? '暂停' : '播放');
+    button.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  }
+
+  function schedulePlaybackEnd(durationMs) {
+    clearPlaybackTimer();
+    state.playbackRemainingMs = Math.max(0, durationMs);
+    state.playbackStartedAt = Date.now();
+    state.playbackTimer = window.setTimeout(() => {
+      resetPlayback();
+      setStatus('录音播放结束');
+    }, state.playbackRemainingMs);
+  }
 
   function setStatus(message, error = false) {
     $('status').textContent = message;
@@ -151,12 +191,36 @@
       const actions = document.createElement('div');
       actions.className = 'record-actions';
       const play = createIconButton('play', 'play', '播放');
+      play.setAttribute('aria-pressed', 'false');
       play.addEventListener('click', async () => {
         try {
+          if (state.playingId === record.id && state.playing) {
+            await window.miniapp.audio.pause();
+            state.playbackRemainingMs = Math.max(
+              0, state.playbackRemainingMs - (Date.now() - state.playbackStartedAt)
+            );
+            clearPlaybackTimer();
+            updatePlaybackButton(play, false);
+            setStatus('已暂停播放');
+            return;
+          }
+          if (state.playingId === record.id && !state.playing) {
+            await window.miniapp.audio.resume();
+            updatePlaybackButton(play, true);
+            schedulePlaybackEnd(state.playbackRemainingMs);
+            setStatus('正在播放录音');
+            return;
+          }
+          if (state.playingId) await window.miniapp.audio.stop();
+          resetPlayback();
           await window.miniapp.audio.play(record.id);
+          state.playingId = record.id;
+          updatePlaybackButton(play, true);
+          schedulePlaybackEnd(record.durationMs);
           setStatus('正在播放录音');
         } catch (error) {
-          setStatus(error && error.message ? error.message : '打开播放器失败', true);
+          resetPlayback();
+          setStatus(error && error.message ? error.message : '播放录音失败', true);
         }
       });
       const download = createIconButton('download', 'download', '下载');
@@ -199,6 +263,10 @@
       const remove = createIconButton('delete', 'trash', '删除');
       remove.addEventListener('click', async () => {
         try {
+          if (state.playingId === record.id) {
+            await window.miniapp.audio.stop();
+            resetPlayback();
+          }
           await window.miniapp.audio.delete(record.id);
           await loadHistory();
           setStatus('录音已删除');
