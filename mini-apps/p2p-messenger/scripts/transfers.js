@@ -59,6 +59,5 @@ export function createTransferUi({ state, $, showToast, errorText }) {
     }
   }
 
-  let toastTimer = null;
   return { clearTransferProgress, renderTransfer };
 }
