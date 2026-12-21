@@ -28,7 +28,15 @@
     }
   
     async function toggleVoiceRecording() {
-      if (state.recordingStarting || !state.sessionId || !state.connected || state.busy) return;
+      if (state.recordingStarting) return;
+      if (!state.sessionId || !state.connected) {
+        showToast('请先建立点对点连接，再开始录音。', true);
+        return;
+      }
+      if (state.busy) {
+        showToast('当前操作尚未完成，请稍后再录音。', true);
+        return;
+      }
       if (!state.recordingStartedAt) {
         const sending = state.activeTransfer?.direction === 'send'
           && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status);
