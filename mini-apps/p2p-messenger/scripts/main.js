@@ -571,7 +571,7 @@
 
   async function sendSelectedFile() {
     const file = $('file').files && $('file').files[0];
-    if (!file || !state.connected || state.busy) return;
+    if (!file || !state.sessionId || state.busy) return;
     if (state.activeTransfer?.direction === 'send' && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status)) {
       showToast('当前已有文件正在发送，请完成或取消后再发送。', true);
       $('file').value = '';
@@ -593,7 +593,7 @@
         state.activeTransfer.total = file.size;
         renderTransfer();
       }
-      setConnectionLabel('正在发送文件：' + file.name);
+      setConnectionLabel(state.connected ? '正在发送文件：' + file.name : '连接恢复后自动发送：' + file.name);
     } catch (error) {
       const message = errorText(error);
       state.pendingFile = null;
