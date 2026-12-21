@@ -107,7 +107,8 @@
     $('action').setAttribute('aria-label', hasText ? '发送消息' : '添加附件');
     $('action').title = hasText ? '发送消息' : '添加附件';
     $('action').disabled = !state.connected || state.busy || recording || state.recordingStarting;
-    $('record').disabled = !state.connected || state.busy || state.recordingStarting || (!recording && sending);
+    // Keep the microphone control clickable on mobile WebViews; explain unavailable states on tap.
+    $('record').disabled = false;
   }
 
 
