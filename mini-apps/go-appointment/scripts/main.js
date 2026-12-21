@@ -456,7 +456,17 @@
     $('modal-cancel').addEventListener('click', cancelDialog);
     $('modal-close').addEventListener('click', cancelDialog);
     $('modal-submit').addEventListener('click', () => { void submitModal(); });
-    $('modal-fields').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); void submitModal(); } });
+    $('modal-fields').addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        $('modal-fields').querySelectorAll('.custom-select-menu').forEach(item => item.classList.add('hidden'));
+        $('modal-fields').querySelectorAll('[data-select-trigger]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+        return;
+      }
+      if (event.key === 'Enter' && !event.target.closest('[data-select-trigger], [data-select-option]')) {
+        event.preventDefault();
+        void submitModal();
+      }
+    });
     $('modal').addEventListener('click', event => { if (event.target === $('modal') && state.room) closeModal(); });
   }
   async function init() {
