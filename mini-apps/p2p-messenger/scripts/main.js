@@ -21,6 +21,9 @@
   });
   const { cancelVoiceRecording, toggleVoiceRecording } = voiceController;
 
+  let lastErrorToastMessage = '';
+  let lastErrorToastAt = 0;
+
 
 
 
@@ -239,7 +242,13 @@
       return;
     }
     if (event.type === 'error') {
-      showToast(event.message || '发生未知错误。', true);
+      const message = event.message || '发生未知错误。';
+      const now = Date.now();
+      if (message !== lastErrorToastMessage || now - lastErrorToastAt >= 60000) {
+        lastErrorToastMessage = message;
+        lastErrorToastAt = now;
+        showToast(message, true);
+      }
     }
   }
 
