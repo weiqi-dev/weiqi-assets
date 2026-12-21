@@ -178,7 +178,7 @@ dLastRoom() {
       const isVoice = typeof event.audioRecordId === 'string';
       addMessage('', false, Date.now(), {
         fileId: event.fileId, audioRecordId: event.audioRecordId, audio: isVoice || String(event.mimeType || '').startsWith('audio/'),
-        name: event.name, mimeType: event.mimeType, size: event.size,
+        name: event.name, mimeType: event.mimeType, size: event.size, durationMs: event.durationMs,
         saved: event.saved, saveError: event.saveError
       });
       if (event.saved) showToast(isVoice ? '收到语音消息，可以直接播放。' : event.fileId ? '收到文件，已保存在此浏览器中：' + event.name : '收到文件，已自动保存到本地：' + event.name);
