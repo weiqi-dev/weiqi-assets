@@ -284,6 +284,9 @@ h1, h2, p { margin: 0; }
   background: var(--surface);
 }
 .record-button {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
   display: grid;
   flex: none;
   place-items: center;
