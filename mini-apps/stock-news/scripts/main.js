@@ -92,15 +92,13 @@
     for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
       try {
         const response = await window.miniapp.network.fetch(targetUrl, headers);
-        if (response.ok || !RETRYABLE_STATUSES.has(response.status)) {
-          if (!response.ok) throw new Error('新闻接口请求失败：HTTP ' + response.status);
-          return response;
-        }
-        lastError = new Error('新闻接口请求失败：HTTP ' + response.status);
+        if (response.ok) return response;
+        const error = new Error('新闻接口请求失败：HTTP ' + response.status);
+        error.status = response.status;
+        throw error;
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
-        const statusMatch = /^新闻接口请求失败：HTTP (\\d+)$/.exec(lastError.message);
-        if (statusMatch && !RETRYABLE_STATUSES.has(Number(statusMatch[1]))) throw lastError;
+        if (lastError.status && !RETRYABLE_STATUSES.has(lastError.status)) throw lastError;
       }
 
       if (attempt === RETRY_DELAYS.length) break;
