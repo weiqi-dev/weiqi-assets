@@ -97,7 +97,7 @@
         });
         actions.append(voicePlay);
       }
-      if (file && !mine && (file.audioRecordId || (!file.audioRecordId && (file.saved === true || file.fileId)))) {
+      if (file && (file.audioRecordId || (!mine && (file.saved === true || file.fileId)))) {
         const fileAction = document.createElement('button');
         fileAction.type = 'button';
         fileAction.className = 'message-action ' + (file.audioRecordId ? 'open-audio-file' : file.fileId ? 'save-as-file' : 'open-received-file');
