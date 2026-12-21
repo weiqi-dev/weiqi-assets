@@ -3,12 +3,17 @@
   "name": "点对点通信",
   "description": "通过宿主 WebRTC 基础设施建立点对点连接，支持文字、文件和语音消息。",
   "type": "miniapp",
-  "version": "1.0.57",
+  "version": "1.1.0",
   "entry": "index.html",
   "category": "生活",
   "files": [
     "index.html",
     "styles/app.css",
-    "scripts/main.js"
+    "scripts/main.js",
+    "scripts/shared.js",
+    "scripts/transfers.js",
+    "scripts/voice.js",
+    "scripts/messages.js",
+    "scripts/history.js"
   ]
 }
