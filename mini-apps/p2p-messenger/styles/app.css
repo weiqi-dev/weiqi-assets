@@ -198,6 +198,7 @@ h1, h2, p { margin: 0; }
 .message.theirs .message-card { background: var(--theirs); }
 .voice-play-button { color: #16834b; }
 .voice-play-button svg { width: 17px; height: 17px; }
+.voice-play-button svg path { fill: currentColor; stroke: none; }
 .voice-play-button.is-playing { color: #c43d36; }
 .message .body {
   overflow-wrap: anywhere;
