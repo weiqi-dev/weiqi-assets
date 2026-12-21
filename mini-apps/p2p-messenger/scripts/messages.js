@@ -160,7 +160,7 @@
             showToast('语音播放失败：' + errorText(error), true);
           }
         });
-
+        actions.append(voicePlay);
       }
       if (file && (file.audioRecordId || (!mine && (file.saved === true || file.fileId)))) {
         const fileAction = document.createElement('button');
