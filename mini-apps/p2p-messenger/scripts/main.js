@@ -246,7 +246,7 @@
     if (file) {
       body.textContent = copyValue;
       if (!mine && file.saved === true) {
-        body.textContent += '\n已自动保存到本地';
+        body.textContent += file.fileId ? '\n已保存在此浏览器中' : '\n已自动保存到本地';
       } else if (!mine && file.saveError) {
         body.textContent += '\n自动保存失败：' + file.saveError;
       }
@@ -288,19 +288,28 @@
     });
     actions.append(copy);
     if (file && !mine && file.saved === true) {
-      const openFolder = document.createElement('button');
-      openFolder.type = 'button';
-      openFolder.className = 'message-action open-file-folder';
-      openFolder.title = '打开文件所在目录';
-      openFolder.setAttribute('aria-label', '打开文件所在目录');
-      openFolder.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>';
-      openFolder.addEventListener('click', async () => {
+      const fileAction = document.createElement('button');
+      fileAction.type = 'button';
+      fileAction.className = 'message-action ' + (file.fileId ? 'save-as-file' : 'open-received-file');
+      fileAction.title = file.fileId ? '另存为' : '打开文件';
+      fileAction.setAttribute('aria-label', fileAction.title);
+      fileAction.innerHTML = file.fileId
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7"/><path d="m21 3-10 10"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+      fileAction.addEventListener('click', async () => {
+        fileAction.disabled = true;
         try {
-          await window.miniapp.p2p.openDownloadsDirectory();
-          showToast('已打开 Download/weiqi 文件夹。');
+          if (file.fileId) {
+            await window.miniapp.p2p.download(file.fileId);
+            showToast('文件已另存为。');
+          } else {
+            await window.miniapp.p2p.openFile(file.name, file.mimeType || 'application/octet-stream');
+            showToast('正在打开文件。');
+          }
         } catch (error) { showToast(errorText(error), true); }
+        finally { fileAction.disabled = false; }
       });
-      actions.append(openFolder);
+      actions.append(fileAction);
     }
     actions.append(remove);
     line.append(bubble);
@@ -369,7 +378,7 @@
     if (persist && ROOM_PATTERN.test(state.roomId)) {
       state.historyRecords.push({
         id, text: file ? '' : String(text || ''), mine: !!mine, time: messageTime,
-        file: file ? { name: String(file.name || '文件'), size: Math.max(0, Number(file.size) || 0), saved: file.saved === true } : null
+        file: file ? { name: String(file.name || '文件'), size: Math.max(0, Number(file.size) || 0), saved: file.saved === true, mimeType: String(file.mimeType || 'application/octet-stream'), ...(typeof file.fileId === 'string' ? { fileId: file.fileId } : {}) } : null
       });
       if (state.historyRecords.length > MAX_CACHED_MESSAGES) {
         state.historyRecords = state.historyRecords.slice(-MAX_CACHED_MESSAGES);
@@ -407,7 +416,7 @@
       ).slice(-MAX_CACHED_MESSAGES) : [];
       state.historyRecords = records;
       for (const record of records) {
-        const file = record.file ? { name: record.file.name, size: Math.max(0, Number(record.file.size) || 0), saved: record.file.saved === true } : null;
+        const file = record.file ? { name: record.file.name, size: Math.max(0, Number(record.file.size) || 0), saved: record.file.saved === true, mimeType: record.file.mimeType || 'application/octet-stream', ...(typeof record.file.fileId === 'string' ? { fileId: record.file.fileId } : {}) } : null;
         addMessage(record.text || '', !!record.mine, Number(record.time), file, false, record.id);
       }
       if (!records.length) {
@@ -446,7 +455,7 @@
     if (event.type === 'message') { addMessage(event.text, false, event.receivedAt); return; }
     if (event.type === 'file') {
       addMessage('', false, Date.now(), {
-        fileId: event.fileId, name: event.name, size: event.size,
+        fileId: event.fileId, name: event.name, mimeType: event.mimeType, size: event.size,
         saved: event.saved, saveError: event.saveError
       });
       if (event.saved) showToast('收到文件，已自动保存到本地：' + event.name);
