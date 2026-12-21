@@ -458,7 +458,7 @@
         fileId: event.fileId, name: event.name, mimeType: event.mimeType, size: event.size,
         saved: event.saved, saveError: event.saveError
       });
-      if (event.saved) showToast('收到文件，已自动保存到本地：' + event.name);
+      if (event.saved) showToast(event.fileId ? '收到文件，已保存在此浏览器中：' + event.name : '收到文件，已自动保存到本地：' + event.name);
       else showToast('收到文件，但自动保存失败：' + (event.saveError || '未知错误'), true);
       return;
     }
