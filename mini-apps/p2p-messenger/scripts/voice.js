@@ -1,4 +1,4 @@
-export function createVoiceController({ state, $, updateAction, renderTransfer, setConnectionLabel, showToast, errorText }) {
+export function createVoiceController({ state, $, updateAction, renderTransfer, setConnectionLabel, showToast, errorText, formatDuration }) {
   function renderRecordingState() {
     const recording = state.recordingStartedAt > 0;
     $('record').classList.toggle('is-recording', recording);
