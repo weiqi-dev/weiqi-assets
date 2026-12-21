@@ -1,3 +1,5 @@
+import { ROOM_PATTERN, MAX_CACHED_MESSAGES } from './shared.js';
+
 export function createMessageController({ state, $, showToast, errorText, formatSize, formatDuration, saveRoomHistory }) {
   function addMessage(text, mine, time, file, persist = true, recordId = '') {
     const empty = $('messages').querySelector('.empty');
