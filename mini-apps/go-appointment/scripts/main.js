@@ -24,8 +24,11 @@
     $('modal-fields').innerHTML = fields.map(field => {
       const required = field.required ? ' required' : '';
       const control = field.type === 'select'
-        ? '<select name="' + field.name + '"' + required + '>' + field.options.map(option => '<option value="' + esc(option.value) + '" '
-          + (option.value === field.value ? 'selected' : '') + '>' + esc(option.label) + '</option>').join('') + '</select>'
+        ? '<div class="custom-select" data-custom-select><input type="hidden" name="' + field.name + '" value="' + esc(field.value || '') + '" data-required="' + Boolean(field.required) + '">'
+          + '<button class="custom-select-trigger" type="button" data-select-trigger aria-haspopup="listbox" aria-expanded="false">'
+          + '<span data-select-value>' + esc((field.options.find(option => option.value === field.value) || {}).label || '请选择') + '</span><span class="custom-select-arrow" aria-hidden="true">⌄</span></button>'
+          + '<div class="custom-select-menu hidden" role="listbox">' + field.options.map(option => '<button class="custom-select-option' + (option.value === field.value ? ' selected' : '')
+            + '" type="button" role="option" aria-selected="' + (option.value === field.value) + '" data-select-option="' + esc(option.value) + '">' + esc(option.label) + '</button>').join('') + '</div></div>'
         : '<input name="' + field.name + '" type="' + (field.type || 'text') + '" value="' + esc(field.value || '') + '" maxlength="'
           + (field.maxlength || 100) + '"' + required + ' placeholder="' + esc(field.placeholder || '') + '">';
       return '<label class="field"><span>' + esc(field.label) + '</span>' + control + '</label>';
@@ -51,7 +54,8 @@
     const values = {};
     $('modal-fields').querySelectorAll('[name]').forEach(field => { values[field.name] = field.value; });
     const invalid = $('modal-fields').querySelector(':invalid');
-    if (invalid) { invalid.focus(); modalError('请填写必填信息'); return; }
+    const missingCustom = [...$('modal-fields').querySelectorAll('[data-required="true"]')].find(field => !field.value);
+    if (invalid || missingCustom) { (invalid || missingCustom.closest('[data-custom-select]')?.querySelector('[data-select-trigger]'))?.focus(); modalError('请填写必填信息'); return; }
     state.busy = true;
     $('modal-submit').disabled = true;
     try { await state.submit(values); }
@@ -406,6 +410,33 @@
     });
     $('refresh').addEventListener('click', () => { void refresh().catch(error => toast(errorText(error), true)); });
     $('modal-fields').addEventListener('click', event => {
+      const trigger = event.target.closest('[data-select-trigger]');
+      if (trigger) {
+        const wrapper = trigger.closest('[data-custom-select]');
+        const menu = wrapper.querySelector('.custom-select-menu');
+        const opening = menu.classList.contains('hidden');
+        $('modal-fields').querySelectorAll('.custom-select-menu').forEach(item => item.classList.add('hidden'));
+        $('modal-fields').querySelectorAll('[data-select-trigger]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+        menu.classList.toggle('hidden', !opening);
+        trigger.setAttribute('aria-expanded', String(opening));
+        return;
+      }
+      const option = event.target.closest('[data-select-option]');
+      if (option) {
+        const wrapper = option.closest('[data-custom-select]');
+        wrapper.querySelector('input[name]').value = option.dataset.selectOption;
+        wrapper.querySelector('[data-select-value]').textContent = option.textContent;
+        wrapper.querySelectorAll('[data-select-option]').forEach(item => {
+          const selected = item === option;
+          item.classList.toggle('selected', selected);
+          item.setAttribute('aria-selected', String(selected));
+        });
+        wrapper.querySelector('.custom-select-menu').classList.add('hidden');
+        wrapper.querySelector('[data-select-trigger]').setAttribute('aria-expanded', 'false');
+        return;
+      }
+      $('modal-fields').querySelectorAll('.custom-select-menu').forEach(item => item.classList.add('hidden'));
+      $('modal-fields').querySelectorAll('[data-select-trigger]').forEach(item => item.setAttribute('aria-expanded', 'false'));
       const tab = event.target.closest('[data-entry-tab]');
       if (tab) { state.entryTab = tab.dataset.entryTab; showEntry(); return; }
       const action = event.target.closest('[data-entry-action]');
