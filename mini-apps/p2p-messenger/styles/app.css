@@ -573,8 +573,7 @@ h1, h2, p { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .message-actions { opacity: 0; }
   .message.voice-message .message-actions { opacity: 1; }
-  .message.voice-message .message-actions .copy-message,
-  .message.voice-message .message-actions .delete-message { display: none; }
+  .message.file-message .message-actions .copy-message { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
