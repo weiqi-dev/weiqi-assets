@@ -2,6 +2,34 @@
   'use strict';
   const { ROOM_PATTERN, MAX_CACHED_MESSAGES } = window.P2PMessengerShared;
   function createMessageController({ state, $, showToast, errorText, formatSize, formatDuration, saveRoomHistory }) {
+    // 宿主 audio.play() 在播放开始时就会 resolve；播放结束由消息自己的时长计时器管理。
+    let activeVoicePlayback = null;
+    function resetVoicePlayback(playback) {
+      if (!playback || activeVoicePlayback !== playback) return;
+      if (playback.timer !== null) window.clearTimeout(playback.timer);
+      playback.timer = null;
+      activeVoicePlayback = null;
+      playback.button.disabled = false;
+      playback.button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg>';
+      playback.button.title = '播放语音';
+      playback.button.setAttribute('aria-label', '播放语音');
+      playback.button.classList.remove('is-playing');
+    }
+    function scheduleVoiceFinish(playback) {
+      if (playback.remainingMs <= 0) {
+        resetVoicePlayback(playback);
+        return;
+      }
+      playback.startedAt = Date.now();
+      playback.timer = window.setTimeout(() => resetVoicePlayback(playback), playback.remainingMs);
+    }
+    async function stopActiveVoicePlayback() {
+      const previous = activeVoicePlayback;
+      if (!previous) return;
+      resetVoicePlayback(previous);
+      try { await window.miniapp.audio.stop(); }
+      catch (error) { showToast('停止上一条语音失败：' + errorText(error), true); }
+    }
     function addMessage(text, mine, time, file, persist = true, recordId = '') {
       const empty = $('messages').querySelector('.empty');
       if (empty) empty.remove();
@@ -71,10 +99,8 @@
         const voicePlay = document.createElement('button');
         voicePlay.type = 'button';
         voicePlay.className = 'message-action voice-play-button';
-        let playing = false;
-        let paused = false;
-        let playRequest = 0;
-        const renderVoiceIcon = () => {
+        const durationMs = Number(file.durationMs);
+        const renderVoiceIcon = (playing, paused) => {
           voicePlay.innerHTML = playing && !paused
             ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>'
             : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8c0-.8.9-1.3 1.6-.9l9.1 5.4a1 1 0 0 1 0 1.7l-9.1 5.4c-.7.4-1.6-.1-1.6-.9z"/></svg>';
@@ -82,38 +108,56 @@
           voicePlay.setAttribute('aria-label', voicePlay.title);
           voicePlay.classList.toggle('is-playing', playing && !paused);
         };
-        renderVoiceIcon();
+        renderVoiceIcon(false, false);
         voicePlay.addEventListener('click', async () => {
-          if (playing && !paused) {
-            try {
-              await window.miniapp.audio.pause();
-              paused = true;
-              renderVoiceIcon();
-            } catch (error) { showToast('暂停播放失败：' + errorText(error), true); }
+          const active = activeVoicePlayback;
+          if (active?.button === voicePlay) {
+            if (!active.paused) {
+              try {
+                await window.miniapp.audio.pause();
+                if (activeVoicePlayback !== active) return;
+                if (active.timer !== null) window.clearTimeout(active.timer);
+                active.timer = null;
+                active.remainingMs = Math.max(0, active.remainingMs - (Date.now() - active.startedAt));
+                active.paused = true;
+                renderVoiceIcon(true, true);
+              } catch (error) { showToast('暂停播放失败：' + errorText(error), true); }
+            } else {
+              try {
+                await window.miniapp.audio.resume();
+                if (activeVoicePlayback !== active) return;
+                active.paused = false;
+                renderVoiceIcon(true, false);
+                scheduleVoiceFinish(active);
+              } catch (error) { showToast('继续播放失败：' + errorText(error), true); }
+            }
             return;
           }
-          if (playing && paused) {
-            try {
-              await window.miniapp.audio.resume();
-              paused = false;
-              renderVoiceIcon();
-            } catch (error) { showToast('继续播放失败：' + errorText(error), true); }
-            return;
+
+          await stopActiveVoicePlayback();
+          const playback = {
+            button: voicePlay,
+            timer: null,
+            startedAt: 0,
+            remainingMs: Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 0,
+            paused: false,
+          };
+          activeVoicePlayback = playback;
+          voicePlay.disabled = true;
+          renderVoiceIcon(true, false);
+          try {
+            await window.miniapp.audio.play(file.audioRecordId);
+            if (activeVoicePlayback !== playback) return;
+            voicePlay.disabled = false;
+            // 新消息均携带 durationMs；旧历史若缺失时长，则保留手动暂停/继续，
+            // 但不伪造结束时间，避免播放尚未结束就错误复位图标。
+            if (playback.remainingMs > 0) scheduleVoiceFinish(playback);
+          } catch (error) {
+            if (activeVoicePlayback === playback) resetVoicePlayback(playback);
+            showToast('语音播放失败：' + errorText(error), true);
           }
-          playing = true;
-          paused = false;
-          const request = ++playRequest;
-          renderVoiceIcon();
-          void window.miniapp.audio.play(file.audioRecordId).catch(error => {
-            if (request === playRequest) showToast('语音播放失败：' + errorText(error), true);
-          }).finally(() => {
-            if (request !== playRequest) return;
-            playing = false;
-            paused = false;
-            renderVoiceIcon();
-          });
         });
-        actions.append(voicePlay);
+
       }
       if (file && (file.audioRecordId || (!mine && (file.saved === true || file.fileId)))) {
         const fileAction = document.createElement('button');
