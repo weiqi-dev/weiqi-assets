@@ -4,12 +4,7 @@ export const LAST_JOINED_ROOM_KEY = 'p2p-messenger.last-joined-room';
 export const ROOM_HISTORY_KEY_PREFIX = 'p2p-messenger.history.';
 export const MAX_CACHED_MESSAGES = 500;
 export const ROOM_PATTERN = /^[a-z0-9]{4}$/;
-const STORAGE_KEY = 'p2p-messenger.last-room';
-const LAST_JOINED_ROOM_KEY = 'p2p-messenger.last-joined-room';
-const ROOM_HISTORY_KEY_PREFIX = 'p2p-messenger.history.';
-const MAX_CACHED_MESSAGES = 500;
-const ROOM_PATTERN = /^[a-z0-9]{4}$/;
-const state = {
+export const state = {
   sessionId: '', roomId: '', connected: false, busy: false,
   selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
   historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
