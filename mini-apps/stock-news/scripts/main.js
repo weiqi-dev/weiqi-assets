@@ -91,6 +91,7 @@
     try {
       const params = new URLSearchParams({
         page: String(state.page),
+        tag: '',
         track: 'website',
         pagesize: String(state.pageSize)
       });
@@ -98,7 +99,8 @@
       const response = await window.miniapp.network.fetch(targetUrl, {
         Accept: 'application/json, text/plain, */*',
         'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-        Referer: 'https://news.10jqka.com.cn/realtimenews.html',
+        'User-Agent': 'Mozilla/5.0',
+        Referer: 'https://news.10jqka.com.cn/',
         'X-Requested-With': 'XMLHttpRequest'
       });
       if (!response.ok) {
