@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false, removePending=null, idCounter=0;
+var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, focused=null, busy=false, removePending=null, idCounter=0;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function norm(v){return String(v||'').trim().toLowerCase().replace(/\s+/g,' ');}
 function articleDate(a){
@@ -122,7 +122,7 @@ function render(){
   bindHome();return;
  }
  var a=data.articles.find(function(x){return x.id===current;});if(!a){current=null;render();return;}
- var displayContent=a.content.replace(/[（(]\s*(\d+)\s*[）)]\s*(?=\[\[\s*\1\s*\]\])/g,'');var text=displayContent.split(/(\[\[\s*\d+\s*\]\])/g).map(function(part){var m=part.match(/^\[\[\s*(\d+)\s*\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
+ var displayContent=a.content.replace(/[（(]\s*(\d+)\s*[）)]\s*(?=\[\[\s*\1\s*\]\])/g,'');var text=displayContent.split(/(\[\[\s*\d+\s*\]\])/g).map(function(part){var m=part.match(/^\[\[\s*(\d+)\s*\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+(focused===n&&!selected?' focused':'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
  root.innerHTML='<main class="page"><header class="practice-head"><button id="back" class="ghost">‹ 文章列表</button><div class="head-actions"><button id="remove">删除文章</button></div></header><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">阅读文章，点击圆圈选择答案</p></div></header><h2 class="practice-title">'+esc(a.title)+'</h2><p class="practice-progress">已答 '+a.questions.filter(function(q){return data.answers[a.id+':'+q.number];}).length+' / '+a.questions.length+' 题</p><section class="card">'+text+'</section>'+(selected?questionHtml(a,selected):'')+'</main>';
  bindPractice(a);
 }
@@ -287,9 +287,10 @@ function bindHome(){
 function bindPractice(a){
  document.getElementById('back').onclick=function(){current=null;selected=null;removePending=null;render();};
  document.getElementById('remove').onclick=async function(){if(removePending!==a.id){removePending=a.id;this.textContent='再次点击确认删除';this.classList.add('delete-confirm');return;}data.articles=data.articles.filter(function(x){return x.id!==a.id;});Object.keys(data.answers).forEach(function(k){if(k.indexOf(a.id+':')===0)delete data.answers[k];});await save();current=null;selected=null;removePending=null;render();};
- document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){selected=Number(b.dataset.q);render();};});
- var close=document.getElementById('close');if(close)close.onclick=function(){selected=null;render();};
- var mask=document.getElementById('mask');if(mask)mask.onclick=function(e){if(e.target===mask){selected=null;render();}};
+ document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){focused=null;selected=Number(b.dataset.q);render();};});
+ function closeQuestion(){if(selected!=null&&data.answers[a.id+':'+selected])focused=selected;selected=null;render();if(focused!=null){var target=document.querySelector('[data-q="'+focused+'"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true});}}}
+ var close=document.getElementById('close');if(close)close.onclick=closeQuestion;
+ var mask=document.getElementById('mask');if(mask)mask.onclick=function(e){if(e.target===mask)closeQuestion();};
  document.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=function(){var q=a.questions.find(function(x){return x.number===selected;}),v=b.dataset.opt,ok=[q.answer].concat(q.acceptedAnswers||[]).some(function(x){return norm(x)===norm(v);});data.answers[a.id+':'+selected]={value:v,ok:ok};render();save().catch(function(e){console.error('保存答题记录失败',e);});};});
 }
 window.addEventListener('DOMContentLoaded',async function(){try{var raw=await window.miniapp.storage.get(key),v=typeof raw==='string'?JSON.parse(raw):raw;if(v){data.articles=v.articles||[];data.answers=v.answers||{};}}catch(e){}render();});
