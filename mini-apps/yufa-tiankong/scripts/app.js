@@ -46,7 +46,7 @@ function validate(v,kind){
    if(!marks.length)throw Error('没有识别到可对应题目的空位');
    var questions=[],markIndex=0;
    // 原题“（1）”紧邻点击空位时，删除重复的原题号，保留后面的提示词。
-   content=content.replace(/[（(]\\s*(\\d+)\\s*[）)]\\s*(?=\\[\\[\\s*\\1\\s*\\]\\])/g,'');
+   content=content.replace(/[（(]\s*(\d+)\s*[）)]\s*(?=\[\[\s*\1\s*\]\])/g,'');
    content=content.replace(/\[\[\s*([^\]]+?)\s*\]\]/g,function(all,rawNumber){
     var token=String(rawNumber).trim(),found=-1;
     for(var k=0;k<qs.length;k++){
