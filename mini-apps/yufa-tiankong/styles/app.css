@@ -182,7 +182,5 @@ button.ghost, #back, #close { background: #f5eee9; color: #b85b43; }
 
 /* Keep the last answered blank visually connected after closing its explanation. */
 .blank.focused {
-  position: relative; z-index: 1; outline: 3px solid rgba(214,107,79,.24);
-  outline-offset: 4px; box-shadow: 0 0 0 5px rgba(214,107,79,.09);
-  transform: translateY(-1px) scale(1.16);
+  border-color: #6f78b8; background: #eef0fb; color: #515b9b;
 }
