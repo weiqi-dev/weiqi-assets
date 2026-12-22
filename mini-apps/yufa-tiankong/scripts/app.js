@@ -1,82 +1,76 @@
-(function () {
-  'use strict';
-  var app = document.getElementById('app');
-  var D = window.GF_DATA || [];
-  var ART = window.GF_ARTICLES || [];
-  var TEXT = window.GF_TEXT || {};
-  var S = { done: {}, correct: 0, total: 0 };
-  var KEY = 'yt_grammar_v1';
-  var CIRCLED = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
-  var view = 'home', pid = 1, no = 0, feedback = null;
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function norm(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' '); }
-  function qid(q) { return q.pid + '-' + q.no; }
-  function currentQ() { for (var i = 0; i < D.length; i++) if (D[i].pid === pid && D[i].no === no) return D[i]; return null; }
-  function qs() { return D.filter(function (q) { return q.pid === pid; }).sort(function (a, b) { return a.no - b.no; }); }
-  function qsFor(p) { return D.filter(function (q) { return q.pid === p; }).sort(function (a, b) { return a.no - b.no; }); }
-  function load() { try { var raw = window.miniapp && window.miniapp.storage ? window.miniapp.storage.get(KEY) : null; if (!raw) return; var s = typeof raw === 'string' ? JSON.parse(raw) : raw; if (s && typeof s === 'object') { S.done = s.done || {}; S.correct = s.correct || 0; S.total = s.total || 0; } } catch (e) {} }
-  function save() { try { if (window.miniapp && window.miniapp.storage) window.miniapp.storage.set(KEY, JSON.stringify(S)); } catch (e) {} }
-  function isRight(q, val) { var v = norm(val), list = [q.ans].concat(q.alt || []); for (var i = 0; i < list.length; i++) if (norm(list[i]) === v) return true; return false; }
-  function forms(base) {
-    var b = String(base || '').trim(); if (!b) return [];
-    var map = {
-      show: ['show','shows','showed','showing'], science: ['science','scientist','scientists','scientific'], good: ['good','well','better','best'], understand: ['understand','understood','understanding','to understand'], successful: ['success','succeed','successful','successfully'], one: ['one','first','once','oneness'], dream: ['dream','dreams','dreamed','dreaming'], large: ['large','larger','largest','largely'], find: ['find','finds','found','finding'], quiet: ['quiet','quietly','quietest','quietness'], piece: ['piece','pieces','pieceful','piecing'], study: ['study','studies','studied','studying','to study'], succeed: ['succeed','success','successful','successfully'], it: ['it','its','it’s','itself'], bad: ['bad','badly','worse','worst'], careful: ['careful','carefully','careless','carelessly'], help: ['help','helps','helped','helping'], write: ['write','writes','wrote','written','writing','to write'], place: ['place','places','placed','placing'], use: ['use','uses','used','using','useful','useless','to use'], come: ['come','comes','came','coming'], make: ['make','makes','made','making','to make'], hesitate: ['hesitate','hesitation','hesitating','hesitated'], popular: ['popular','popularly','popularity','unpopular','the most popular'], complete: ['complete','completely','completed','completing'], try: ['try','tries','tried','trying','will try'], color: ['color','colorful','colorless','colors','colourful'], begin: ['begin','begins','began','beginning','to begin'], have: ['have','has','had','having'], lucky: ['lucky','luckily','unlucky','unluckily'], enjoy: ['enjoy','enjoys','enjoyed','enjoying','to enjoy'], well: ['well','better','best','good'], million: ['million','millions','millionth','millionaire'], dangerous: ['danger','dangerous','dangers','dangerously'], safe: ['safe','safely','safety','safer'], work: ['work','works','worked','working'], live: ['live','lives','lived','living','will live'], be: ['am','is','are','was','were','be','being','been'], time: ['time','times','timely','timing'], simple: ['simple','simply','simpler','simplest'], confident: ['confident','confidently','confidence','more confident'], them: ['them','they','their','themselves'], nine: ['nine','ninth','ninety','nineteenth'], art: ['art','artist','artistic','artists'], challenge: ['challenge','challenges','challenged','challenging'], smooth: ['smooth','smoothly','smoother','smoothness'], I: ['I','me','my','myself'], exact: ['exact','exactly','exactness','exacter'], point: ['point','points','pointed','pointing'], intelligence: ['intelligence','intelligent','intelligently','intellectual'], meet: ['meet','meets','met','meeting','to meet'], true: ['true','truth','truly','truthful'], little: ['little','less','least','littlest'], more: ['many','much','more','most'], take: ['take','takes','took','taken','taking'], travel: ['travel','travels','travelled','traveling','to travel'], distance: ['distance','distant','distances','distantly'], give: ['give','gives','gave','given','giving'], story: ['story','stories','storytelling','storyteller'], appear: ['appear','appears','appeared','appearing'], early: ['early','earlier','earliest','earnestly'], comfortable: ['comfortable','comfortably','uncomfortable','uncomfortably'], sound: ['sound','sounds','sounded','sounding'], invent: ['invent','invents','invented','invention','inventor'], brush: ['brush','brushes','brushed','brushing'], idea: ['idea','ideas','ideal','ideally'], he: ['he','him','his','himself'], surprise: ['surprise','surprised','surprising','surprisingly'], eight: ['eight','eighth','eighteen','eighty'], join: ['join','joins','joined','joining','to join'], pass: ['pass','passes','passed','passing','to pass'], far: ['far','farther','further','farthest'], benefit: ['benefit','beneficial','benefits','beneficially'], regard: ['regard','regards','regarded','regarding'], become: ['become','becomes','became','becoming'], year: ['year','years','yearly','yearbook'], world: ['world','worlds','world’s','worldly'], real: ['real','really','reality','realize'], express: ['express','expresses','expressed','expression','to express'], tradition: ['tradition','traditional','traditionally','traditions'], wide: ['wide','widely','wider','widest','width'], accept: ['accept','accepts','accepted','accepting'], think: ['think','thinks','thought','thinking'], regard: ['regard','regards','regarded','regarding'], worry: ['worry','worries','worried','worrying'], expect: ['expect','expects','expected','expecting'], understand: ['understand','understood','understanding','to understand'], open: ['open','opens','opened','opening'], notice: ['notice','notices','noticed','noticing'], realize: ['realize','realizes','realized','realizing'], celebrate: ['celebrate','celebrates','celebrated','celebrating'], die: ['die','dies','died','dying'], inspire: ['inspire','inspires','inspired','inspiring'], protect: ['protect','protects','protected','protecting'], careful: ['careful','carefully','careless','carelessly'], tradition: ['tradition','traditional','traditionally','traditions'], benefit: ['benefit','beneficial','benefits','beneficially'], accept: ['accept','accepts','accepted','accepting']
-    };
-    return map[b] || [b, b + 's', b + 'ed', b + 'ing'];
-  }
-  function optionsFor(q) {
-    var out = [], ans = q.ans, hint = q.hint || '';
-    if ((q.cat === '冠词' || q.cat === '介词' || q.cat === '连词' || q.cat === '序数词') && !hint) {
-      var pool = q.cat === '冠词' ? ['a','an','the','不填'] : q.cat === '介词' ? ['in','on','at','for','to','of','with','from','as','by','into','about','without','before','after','through'] : q.cat === '连词' ? ['and','but','because','so','although','though','if','when','before','what','how','while'] : ['one','first','second','third','ninth','eighth'];
-      out = pool.slice();
-    } else { out = forms(hint); if (out.indexOf(ans) < 0) out.unshift(ans); }
-    out = out.filter(function (x) { return x && norm(x) !== norm(ans); });
-    var seen = {}; var clean = [];
-    for (var i = 0; i < out.length; i++) { var k = norm(out[i]); if (!seen[k]) { seen[k] = 1; clean.push(out[i]); } }
-    var seed = q.pid * 131 + q.no * 17;
-    for (var j = clean.length - 1; j > 0; j--) { seed = (seed * 1664525 + 1013904223) >>> 0; var t = seed % (j + 1); var tmp = clean[j]; clean[j] = clean[t]; clean[t] = tmp; }
-    var opts = clean.slice(0, 3).concat([ans]);
-    for (var m = opts.length - 1; m > 0; m--) { seed = (seed * 1664525 + 1013904223) >>> 0; var u = seed % (m + 1); var v = opts[m]; opts[m] = opts[u]; opts[u] = v; }
-    return opts;
-  }
-  function articleHtml() {
-    var raw = TEXT[pid] || '', html = '', parts = raw.split(/\[(\d+)\]/);
-    for (var i = 0; i < parts.length; i++) {
-      if (i % 2 === 1) { var n = parseInt(parts[i], 10); var rec = S.done[pid + '-' + n]; var cls = 'blank' + (rec ? (rec.ok ? ' right' : ' wrong') : ''); html += '<button class="' + cls + '" data-no="' + n + '" type="button">' + (CIRCLED[n - 1] || n) + '</button>'; }
-      else { html += esc(parts[i]); }
-    }
-    return html;
-  }
-  function homeHtml() {
-    var doneCount = Object.keys(S.done).length;
-    var acc = S.total ? Math.round(S.correct * 100 / S.total) : 0;
-    var list = ART.map(function (a) { var done = qsFor(a.id).filter(function (q) { return S.done[qid(q)]; }).length; return '<button class="article-item" data-pid="' + a.id + '" type="button"><b>' + a.id + '. ' + esc(a.title) + '</b><span>' + done + '/10</span></button>'; }).join('');
-    return '<div class="page"><div class="hero"><div class="eyebrow">八年级上册 · 语法专项</div><h1>语法填空</h1><p>15 篇完整短文，150 空全文挖空圈号，逐空四选一。点击圈号作答，即时查看考点与解析。</p><button class="btn primary" id="continue-btn" type="button">继续练习</button></div><div class="stats"><div><b>' + doneCount + '</b><span>已答空数</span></div><div><b>' + S.total + '</b><span>累计作答</span></div><div><b>' + acc + '%</b><span>正确率</span></div></div><div class="section-title">短文列表</div><div class="article-list">' + list + '</div></div>';
-  }
-  function practiceHtml() {
-    var qsList = qs(); var done = qsList.filter(function (q) { return S.done[qid(q)]; }).length;
-    var a = ART.filter(function (x) { return x.id === pid; })[0];
-    return '<div class="page"><div class="top"><button class="back" id="back" type="button">返回</button><h2>' + pid + '. ' + esc(a ? a.title : '') + '</h2><button class="mini" id="reset" type="button">重做</button></div><div class="progress"><span>已完成 ' + done + ' / ' + qsList.length + ' 空</span><span>点圈号作答</span></div><div class="card"><h3>短文全文</h3><p class="article">' + articleHtml() + '</p><div class="hint">绿色为正确，红色为错误，点击任意圈号可重做该空</div></div></div>' + (feedback ? sheetHtml() : '');
-  }
-  function sheetHtml() {
-    var q = currentQ(); if (!q) return '';
-    var opts = optionsFor(q); var rec = S.done[qid(q)]; var chosen = rec ? rec.val : null; var ok = rec ? rec.ok : false;
-    var optHtml = opts.map(function (o) { var cls = 'opt'; if (rec) { if (norm(o) === norm(q.ans)) cls += ' correct'; else if (norm(o) === norm(chosen)) cls += ' wrong'; } return '<button class="' + cls + '" data-opt="' + esc(o) + '" type="button">' + esc(o) + '</button>'; }).join('');
-    var stem = esc(q.before) + '<span class="under">（' + (CIRCLED[q.no - 1] || q.no) + '）</span>' + esc(q.after);
-    return '<div class="mask" id="mask"><div class="sheet"><div class="sheet-head"><b>第 ' + q.no + ' 空</b><button class="close" id="close" type="button">×</button></div><p class="stem">' + stem + '</p>' + (q.hint ? '<div class="prompt">提示词：<b>' + esc(q.hint) + '</b></div>' : '') + '<div class="opts">' + optHtml + '</div>' + (rec ? '<div class="feedback ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? '回答正确' : '回答错误') + '</b> <span class="tag">' + esc(q.cat || '语法') + '</span><p>正确答案：<b>' + esc(q.ans) + '</b></p><p>' + esc(q.tip || '') + '</p></div>' : '') + '</div></div>';
-  }
-  function render() { app.innerHTML = view === 'home' ? homeHtml() : practiceHtml(); bind(); }
-  function bind() {
-    var cont = document.getElementById('continue-btn');
-    if (cont) cont.addEventListener('click', function () { var first = ART.filter(function (a) { return qsFor(a.id).some(function (q) { return !S.done[qid(q)]; }); })[0]; openArticle(first ? first.id : 1); });
-    var items = app.querySelectorAll('.article-item'); for (var i = 0; i < items.length; i++) items[i].addEventListener('click', function () { openArticle(parseInt(this.getAttribute('data-pid'), 10)); });
-    var back = document.getElementById('back'); if (back) back.addEventListener('click', function () { feedback = null; view = 'home'; render(); });
-    var reset = document.getElementById('reset'); if (reset) reset.addEventListener('click', function () { qs().forEach(function (q) { delete S.done[qid(q)]; }); save(); feedback = null; render(); });
-    var blanks = app.querySelectorAll('.blank'); for (var j = 0; j < blanks.length; j++) blanks[j].addEventListener('click', function () { no = parseInt(this.getAttribute('data-no'), 10); feedback = true; render(); });
-    var close = document.getElementById('close'); if (close) close.addEventListener('click', function () { feedback = null; render(); });
-    var mask = document.getElementById('mask'); if (mask) mask.addEventListener('click', function (e) { if (e.target === mask) { feedback = null; render(); } });
-    var opts = app.querySelectorAll('.opt'); for (var k = 0; k < opts.length; k++) opts[k].addEventListener('click', function () { var q = currentQ(); if (!q) return; var val = this.getAttribute('data-opt'); if (!S.done[qid(q)]) { S.total++; if (isRight(q, val)) S.correct++; } S.done[qid(q)] = { val: val, ok: isRight(q, val) }; save(); render(); });
-  }
-  function openArticle(p) { pid = p; no = 1; feedback = null; view = 'article'; render(); }
-  load(); render();
+(function(){
+'use strict';
+var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false;
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function norm(v){return String(v||'').trim().toLowerCase().replace(/\s+/g,' ');}
+var promptBase=[
+'你是英语语法选填材料整理器，只输出 JSON。',
+'完整识别所有文章和题目，尊重原始材料，不改写原文、不丢题。',
+'逐篇逐空分类：multiple_choice 表示原题已有选项，原文、空位、选项文字和顺序原样保留；fill_blank 表示原题已有空位但无选项，保留空位和提示词，补答案并生成四个语法干扰项；generated 表示普通文章没有题目空位，才允许自行挖空并生成四选一。同一材料可混合分类。',
+'正文 content 使用 [[1]]、[[2]] 标记空位，除标记外逐字保留原文。题号连续，questions 与标记一一对应。',
+'输出 JSON：{"articles":[{"title":"标题","content":"带[[1]]标记的正文","source":{"kind":"import|generated","file":"","page":null},"questions":[{"number":1,"type":"multiple_choice|fill_blank|generated","options":["选项"],"answer":"答案","acceptedAnswers":[],"category":"语法考点","explanation":"结合上下文解释","example":{"english":"例句","chinese":"翻译"},"optionExplanations":{"干扰项":"原因"},"needsReview":false,"reviewReason":""}]}]}。',
+'multiple_choice 的 options 原样保留，数量不必是四个；fill_blank/generated 必须恰好四个选项，包含正确答案和三个高质量语法干扰项。',
+'每题解释正确答案、具体语法考点和上下文推理；适合时给例句和翻译。多解填 acceptedAnswers。OCR 模糊、答案不确定、歧义或原选项疑似错误时 needsReview=true 并说明原因，不猜答案，不静默修正。',
+'不得添加无关教材年级、考试名称或固定专项内容。'
+].join('\n');
+function parse(v){if(v&&typeof v==='object')return v;var t=String(v||'').trim(),i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw Error('LLM 没有返回有效 JSON');return JSON.parse(t.slice(i,j+1));}
+function validate(v,kind){
+ if(!v||!Array.isArray(v.articles)||!v.articles.length)throw Error('没有识别到文章。');
+ return v.articles.map(function(a,ix){
+  if(!a||typeof a.content!=='string'||!Array.isArray(a.questions)||!a.questions.length)throw Error('第 '+(ix+1)+' 篇缺少正文或题目。');
+  var marks=(a.content.match(/\[\[\d+\]\]/g)||[]).map(function(x){return Number(x.slice(2,-2));});
+  var qs=a.questions.slice().sort(function(x,y){return Number(x.number)-Number(y.number);});
+  if(marks.length!==qs.length||marks.some(function(n,i){return n!==i+1;})||qs.some(function(q,i){return Number(q.number)!==i+1;}))throw Error('第 '+(ix+1)+' 篇空位、题号和题目数量不一致，已停止导入。');
+  var questions=qs.map(function(q,i){
+   var options=Array.isArray(q.options)?q.options.map(String):[],answer=String(q.answer||''),review=q.needsReview===true||!answer;
+   if(!review&&!options.some(function(x){return norm(x)===norm(answer);}))throw Error('第 '+(ix+1)+' 篇第 '+(i+1)+' 题答案不在选项中。');
+   if(q.type!=='multiple_choice'&&!review&&options.length!==4)throw Error('第 '+(ix+1)+' 篇第 '+(i+1)+' 题 AI 选项必须为四个。');
+   if(!['multiple_choice','fill_blank','generated'].includes(q.type))throw Error('题目类型无效。');
+   return {number:i+1,type:q.type,options:options,answer:answer,acceptedAnswers:Array.isArray(q.acceptedAnswers)?q.acceptedAnswers:[],category:String(q.category||'语法考点'),explanation:String(q.explanation||''),example:q.example||null,optionExplanations:q.optionExplanations||{},needsReview:review,reviewReason:String(q.reviewReason||'需要核对答案')};
+  });
+  return {id:'a'+Date.now()+ix,title:String(a.title||'未命名文章'),content:a.content,source:a.source||{kind:kind},questions:questions};
+ });
+}
+function save(){return window.miniapp.storage.set(key,JSON.stringify(data));}
+function render(){
+ if(!current){
+  var rows=data.articles.map(function(a){return '<button class="article-item" data-id="'+esc(a.id)+'"><b>'+esc(a.title)+'</b><span>'+a.questions.length+' 题</span></button>';}).join('');
+  root.innerHTML='<main class="page"><header class="hero"><h1>语法选填</h1><p>AI 生成文章，或导入文本、PDF、图片。原有填空题和选项会优先保留。</p></header><div class="actions"><button id="generate" class="primary">AI 生成文章</button><button id="import">导入文章或题目</button></div><div id="generator" hidden><textarea id="topic" placeholder="输入文章主题或语法要求（可选）"></textarea><button id="create" class="primary">生成并开始练习</button></div><h2>我的文章</h2>'+(rows||'<p class="empty">还没有内容，先生成或导入一篇文章吧。</p>')+'<p id="status"></p></main>';
+  bindHome();return;
+ }
+ var a=data.articles.find(function(x){return x.id===current;});if(!a){current=null;render();return;}
+ var text=a.content.split(/(\[\[\d+\]\])/g).map(function(part){var m=part.match(/^\[\[(\d+)\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+'" data-q="'+n+'">'+n+'</button>';}).join('');
+ root.innerHTML='<main class="page"><button id="back">‹ 文章列表</button><button id="remove">删除</button><h2>'+esc(a.title)+'</h2><p>已答 '+a.questions.filter(function(q){return data.answers[a.id+':'+q.number];}).length+' / '+a.questions.length+'</p><section class="card">'+text+'</section>'+(selected?questionHtml(a,selected):'')+'</main>';
+ bindPractice(a);
+}
+function questionHtml(a,n){
+ var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
+ var rec=data.answers[a.id+':'+n],opts=q.options.map(function(o){var cls='';if(rec&&norm(o)===norm(q.answer))cls='correct';if(rec&&norm(o)===norm(rec.value)&&norm(o)!==norm(q.answer))cls='wrong';return '<button class="option '+cls+'" data-opt="'+esc(o)+'" '+(q.needsReview?'disabled':'')+'>'+esc(o)+'</button>';}).join('');
+ var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(q.answer)+'</p><p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
+ return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+n+' 题</h3>'+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
+}
+function setStatus(t){var e=document.getElementById('status');if(e)e.textContent=t;}
+async function run(mode,chosen,extra){
+ if(busy)return;busy=true;setStatus('正在识别所有文章和题目…');
+ try{
+  var r=await window.miniapp.llm.execute({prompt:promptBase+'\n任务模式：'+mode+'\n'+(extra||''),input:chosen&&chosen.text?{text:chosen.text}:undefined,files:chosen&&chosen.files?chosen.files:[],pdfMode:chosen&&chosen.pdfMode==='images'?'images':'text',output:{format:'json'}});
+  var v=parse(r.data!==undefined?r.data:r.text);if(v.error)throw Error(v.error);
+  var items=validate(v,mode==='AI 生成'?'generated':'import');data.articles=data.articles.concat(items);await save();current=items[0].id;selected=null;render();
+ }catch(e){setStatus(e.message||String(e));}finally{busy=false;}
+}
+function bindHome(){
+ document.getElementById('generate').onclick=function(){var p=document.getElementById('generator');p.hidden=!p.hidden;};
+ document.getElementById('create').onclick=function(){run('AI 生成',null,document.getElementById('topic').value);};
+ document.getElementById('import').onclick=async function(){try{var v=await window.miniapp.input.request();if(v)await run('导入材料识别',v,'');}catch(e){setStatus(e.message||String(e));}};
+ document.querySelectorAll('[data-id]').forEach(function(b){b.onclick=function(){current=b.dataset.id;selected=null;render();};});
+}
+function bindPractice(a){
+ document.getElementById('back').onclick=function(){current=null;selected=null;render();};
+ document.getElementById('remove').onclick=async function(){if(!confirm('删除这篇文章及作答记录？'))return;data.articles=data.articles.filter(function(x){return x.id!==a.id;});Object.keys(data.answers).forEach(function(k){if(k.indexOf(a.id+':')===0)delete data.answers[k];});await save();current=null;render();};
+ document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){selected=Number(b.dataset.q);render();};});
+ var close=document.getElementById('close');if(close)close.onclick=function(){selected=null;render();};
+ var mask=document.getElementById('mask');if(mask)mask.onclick=function(e){if(e.target===mask){selected=null;render();}};
+ document.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=async function(){var q=a.questions.find(function(x){return x.number===selected;}),v=b.dataset.opt,ok=[q.answer].concat(q.acceptedAnswers||[]).some(function(x){return norm(x)===norm(v);});data.answers[a.id+':'+selected]={value:v,ok:ok};await save();render();};});
+}
+window.addEventListener('DOMContentLoaded',async function(){try{var raw=await window.miniapp.storage.get(key),v=typeof raw==='string'?JSON.parse(raw):raw;if(v){data.articles=v.articles||[];data.answers=v.answers||{};}}catch(e){}render();});
 })();
