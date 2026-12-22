@@ -66,12 +66,12 @@ function parseJsonRecords(source){
  return records;
 }
 async function generateArticles(extra){
- var prompt=promptBase+'\\n任务模式：AI 生成\\n'+(extra||'')+'\\n'
-  +'【重要：以下要求覆盖前文关于外层 JSON 的输出格式】\\n'
-  +'本次生成必须使用 OutputService 工具创建并返回 JSON 文件，不要把文章内容直接写在普通文本回复中。\\n'
-  +'先调用 output_create 创建 format 为 json 的文件，再调用 output_append 追加内容，最后调用 output_finalize。\\n'
-  +'文件内容采用 JSONL：每篇文章是一个独立 JSON 对象，对象之间以换行分隔，不要包裹 articles 数组。每个对象必须包含 title、content、source、questions 字段，字段结构遵循前述定义。source.kind 固定为 generated。\\n'
-  +'至少生成一篇完整文章，默认生成一篇约 150-250 词的自然英语短文，并设置 8-10 个有代表性的语法空位。每个空位必须有四个选项、正确答案、考点、上下文解析和干扰项解析。\\n'
+ var prompt=promptBase+'\n任务模式：AI 生成\n'+(extra||'')+'\n'
+  +'【重要：以下要求覆盖前文关于外层 JSON 的输出格式】\n'
+  +'本次生成必须使用 OutputService 工具创建并返回 JSON 文件，不要把文章内容直接写在普通文本回复中。\n'
+  +'先调用 output_create 创建 format 为 json 的文件，再调用 output_append 追加内容，最后调用 output_finalize。\n'
+  +'文件内容采用 JSONL：每篇文章是一个独立 JSON 对象，对象之间以换行分隔，不要包裹 articles 数组。每个对象必须包含 title、content、source、questions 字段，字段结构遵循前述定义。source.kind 固定为 generated。\n'
+  +'至少生成一篇完整文章，默认生成一篇约 150-250 词的自然英语短文，并设置 8-10 个有代表性的语法空位。每个空位必须有四个选项、正确答案、考点、上下文解析和干扰项解析。\n'
   +'必须先准备完整 JSON 对象，再按原顺序追加文件内容；分片严格按顺序追加，不得重复或遗漏。完成所有追加后调用 output_finalize。最终普通文本回复只简短说明文件已生成。';
  var result=await window.miniapp.llm.execute({prompt:prompt});
  var file=(Array.isArray(result&&result.files)?result.files:[]).find(function(x){
@@ -90,7 +90,7 @@ async function run(mode,chosen,extra){
   var v;
   if(mode==='AI 生成')v=await generateArticles(extra);
   else{
-   var r=await window.miniapp.llm.execute({prompt:promptBase+'\\n任务模式：'+mode+'\\n'+(extra||''),input:chosen&&chosen.text?{text:chosen.text}:undefined,files:chosen&&chosen.files?chosen.files:[],pdfMode:chosen&&chosen.pdfMode==='images'?'images':'text',output:{format:'json'}});
+   var r=await window.miniapp.llm.execute({prompt:promptBase+'\n任务模式：'+mode+'\n'+(extra||''),input:chosen&&chosen.text?{text:chosen.text}:undefined,files:chosen&&chosen.files?chosen.files:[],pdfMode:chosen&&chosen.pdfMode==='images'?'images':'text',output:{format:'json'}});
    v=parse(r.data!==undefined?r.data:r.text);
   }
   if(v.error)throw Error(v.error);
