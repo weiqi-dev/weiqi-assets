@@ -290,7 +290,7 @@ function bindPractice(a){
  document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){selected=Number(b.dataset.q);render();};});
  var close=document.getElementById('close');if(close)close.onclick=function(){selected=null;render();};
  var mask=document.getElementById('mask');if(mask)mask.onclick=function(e){if(e.target===mask){selected=null;render();}};
- document.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=async function(){var q=a.questions.find(function(x){return x.number===selected;}),v=b.dataset.opt,ok=[q.answer].concat(q.acceptedAnswers||[]).some(function(x){return norm(x)===norm(v);});data.answers[a.id+':'+selected]={value:v,ok:ok};await save();render();};});
+ document.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=function(){var q=a.questions.find(function(x){return x.number===selected;}),v=b.dataset.opt,ok=[q.answer].concat(q.acceptedAnswers||[]).some(function(x){return norm(x)===norm(v);});data.answers[a.id+':'+selected]={value:v,ok:ok};render();save().catch(function(e){console.error('保存答题记录失败',e);});};});
 }
 window.addEventListener('DOMContentLoaded',async function(){try{var raw=await window.miniapp.storage.get(key),v=typeof raw==='string'?JSON.parse(raw):raw;if(v){data.articles=v.articles||[];data.answers=v.answers||{};}}catch(e){}render();});
 })();
