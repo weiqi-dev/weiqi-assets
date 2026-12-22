@@ -10,7 +10,7 @@ var promptBase=[
 '正文 content 使用 [[1]]、[[2]] 标记空位，除标记外逐字保留原文。number 是文章内连续的内部序号；sourceNumber 必须保留材料中的原题号，不能把跨文章或跨页的原题号丢掉。questions 与标记一一对应。',
 '输出 JSON：{"articles":[{"title":"标题","content":"带[[1]]标记的正文","source":{"kind":"import|generated","file":"","page":null},"questions":[{"number":1,"sourceNumber":"原题号","type":"multiple_choice|fill_blank|generated","options":["选项"],"originalOptions":["原题选项"],"answer":"答案","sourceAnswer":"材料原答案（没有则空字符串）","acceptedAnswers":[],"category":"语法考点","explanation":"结合上下文解释","example":{"english":"例句","chinese":"翻译"},"optionExplanations":{"干扰项":"原因"},"needsReview":false,"reviewReason":""}]}]}。',
 '如果材料提供参考答案，必须原样记录到 sourceAnswer；无参考答案则为空字符串。multiple_choice 的 options 原样保留，数量不必是四个；fill_blank/generated 必须恰好四个选项，包含正确答案和三个高质量语法干扰项。',
-'每题解释正确答案、具体语法考点和上下文推理；适合时给例句和翻译。多解填 acceptedAnswers。OCR 模糊、答案不确定、歧义或原选项疑似错误时 needsReview=true 并说明原因，不猜答案，不静默修正。',
+'每题解释正确答案、具体语法考点和上下文推理；解释控制在 1-2 句，干扰项解释简洁；适合时给例句和翻译。多解填 acceptedAnswers。OCR 模糊、答案不确定、歧义或原选项疑似错误时 needsReview=true 并说明原因，不猜答案，不静默修正。',
 '不得添加无关教材年级、考试名称或固定专项内容。'
 ].join('\n');
 function parse(v){if(v&&typeof v==='object')return v;var t=String(v||'').trim(),i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw Error('LLM 没有返回有效 JSON');return JSON.parse(t.slice(i,j+1));}
@@ -43,11 +43,19 @@ function render(){
  root.innerHTML='<main class="page"><header class="practice-head"><button id="back" class="ghost">‹ 文章列表</button><div class="head-actions"><button id="remove">删除文章</button></div></header><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">阅读文章，点击圆圈选择答案</p></div></header><h2 class="practice-title">'+esc(a.title)+'</h2><p class="practice-progress">已答 '+a.questions.filter(function(q){return data.answers[a.id+':'+q.number];}).length+' / '+a.questions.length+' 题</p><section class="card">'+text+'</section>'+(selected?questionHtml(a,selected):'')+'</main>';
  bindPractice(a);
 }
+function questionSentence(a,q){
+ var marker='[['+q.number+']]',index=a.content.indexOf(marker);
+ if(index<0)return '';
+ var start=0,end=a.content.length,boundary=/[.!?](?:["')\\]]*)?(?=\\s|$)|\\n+/g,m;
+ while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=index)start=after;else if(m.index>=index+marker.length){end=after;break;}}
+ var sentence=a.content.slice(start,end).trim();
+ return esc(sentence).replace(esc(marker),'<span class="sentence-blank">____</span>');
+}
 function questionHtml(a,n){
  var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
  var rec=data.answers[a.id+':'+n],opts=q.options.map(function(o){var cls='';if(rec&&norm(o)===norm(q.answer))cls='correct';if(rec&&norm(o)===norm(rec.value)&&norm(o)!==norm(q.answer))cls='wrong';return '<button class="option '+cls+'" data-opt="'+esc(o)+'" '+(q.needsReview?'disabled':'')+'>'+esc(o)+'</button>';}).join('');
  var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(q.answer)+'</p>'+(q.sourceAnswer&&norm(q.sourceAnswer)!==norm(q.answer)?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')+'<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
- return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
+ return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(questionSentence(a,q)?'<div class="question-sentence">'+questionSentence(a,q)+'</div>':'')+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
 }
 function setStatus(t){var e=document.getElementById('status');if(e)e.textContent=t;}
 function parseJsonRecords(source){
@@ -106,6 +114,7 @@ async function importOne(input,files,pdfMode,fileName,index,total){
   +'必须完整识别本输入单元中的全部文章和题目，不得只返回前几篇。'
   +'source.kind 固定为 import，source.file 填写来源文件名，能确定页码时填写 source.page，否则为 null。'
   +'文件中若有多篇文章，必须逐篇输出独立 JSON 对象；保留原题号、跨页题号和原文。'
+  +'已有选择题和已有填空题必须全部保留，不得减少题目；只有普通文章需要新挖空时，每篇控制在 5-6 题。解析每题用 1-2 句说明答案、考点和上下文依据，干扰项说明简洁，避免重复复述原文。'
   +'输出每篇文章的 JSON 对象时，必须使用 OutputService JSONL 文件输出，并按约 2000 字符分片追加。';
  var result=await window.miniapp.llm.execute({
   prompt:outputPrompt('导入材料识别',detail),
