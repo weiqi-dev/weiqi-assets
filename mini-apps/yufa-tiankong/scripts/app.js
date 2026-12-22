@@ -68,11 +68,22 @@ function validate(v,kind){
      if(letter){var byLetter=options.find(function(x){return new RegExp('^'+letter[1]+'(?:[.)、:：]|\\s)','i').test(x);});if(byLetter)answer=byLetter.replace(/^[A-D](?:[.)、:：]|\s)+/i,'').trim();}
     }
     var accepted=Array.isArray(q.acceptedAnswers)?q.acceptedAnswers.map(String):[];
-    var answerValid=!!answer&&options.some(function(x){return norm(x)===norm(answer);});
-    var review=q.needsReview===true||!answerValid||options.length<2;
     var type=['multiple_choice','fill_blank','generated'].includes(q.type)?q.type:(options.length?'multiple_choice':'fill_blank');
+    var validAnswers=[answer].concat(accepted).filter(Boolean);
+    var answerValid=validAnswers.some(function(v){return options.some(function(x){return norm(x)===norm(v);});});
+    var generated=kind==='generated'||(a.source&&a.source.kind==='generated');
+    // AI 生成时忽略模型没有给出具体原因的泛化 needsReview 标记；
+    // 只有答案无法匹配、选项不足或明确指出的歧义才进入待复核。
+    var explicitReview= q.needsReview===true && !!String(q.reviewReason||'').trim();
+    var review=!answerValid||options.length<2||(!generated&&q.needsReview===true)||explicitReview;
     if(type!=='multiple_choice'&&options.length!==4)review=true;
-    if(review)warnings.push('第 '+(ix+1)+' 篇第 '+(questions.length+1)+' 题：保留题目并标记待复核。');
+    var reason='';
+    if(!answerValid)reason='正确答案未能匹配任何选项';
+    else if(options.length<2)reason='可用选项不足';
+    else if(explicitReview)reason=String(q.reviewReason).trim();
+    else if(!generated&&q.needsReview===true)reason=String(q.reviewReason||'原题识别存在不确定性');
+    else if(type!=='multiple_choice'&&options.length!==4)reason='选项数量不是四个';
+    if(review)warnings.push('第 '+(ix+1)+' 篇第 '+(questions.length+1)+' 题：'+reason+'。');
     var number=questions.length+1;
     questions.push({
      number:number,
@@ -82,7 +93,7 @@ function validate(v,kind){
      acceptedAnswers:accepted,category:String(q.category||'语法考点'),
      explanation:String(q.explanation||''),example:q.example&&typeof q.example==='object'?q.example:null,
      optionExplanations:q.optionExplanations&&typeof q.optionExplanations==='object'?q.optionExplanations:{},
-     needsReview:review,reviewReason:String(q.reviewReason||(review?'答案或选项需要核对':'' ))
+     needsReview:review,reviewReason:review?reason:''
     });
     markIndex++;
     return '[['+number+']]';
@@ -127,7 +138,7 @@ function questionSentence(a,q){
 }
 function questionHtml(a,n){
  var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
- var rec=data.answers[a.id+':'+n],opts=q.options.map(function(o){var cls='';if(rec&&norm(o)===norm(q.answer))cls='correct';if(rec&&norm(o)===norm(rec.value)&&norm(o)!==norm(q.answer))cls='wrong';return '<button class="option '+cls+'" data-opt="'+esc(o)+'" '+(q.needsReview?'disabled':'')+'>'+esc(o)+'</button>';}).join('');
+ var rec=data.answers[a.id+':'+n],correctAnswers=[q.answer].concat(q.acceptedAnswers||[]),opts=q.options.map(function(o){var cls='';if(rec&&correctAnswers.some(function(x){return norm(x)===norm(o);}))cls='correct';if(rec&&norm(o)===norm(rec.value)&&!correctAnswers.some(function(x){return norm(x)===norm(o);}))cls='wrong';return '<button class="option '+cls+'" data-opt="'+esc(o)+'">'+esc(o)+'</button>';}).join('');
  var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(q.answer)+'</p>'+(q.sourceAnswer&&norm(q.sourceAnswer)!==norm(q.answer)?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')+'<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
  return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(questionSentence(a,q)?'<div class="question-sentence">'+questionSentence(a,q)+'</div>':'')+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
 }
