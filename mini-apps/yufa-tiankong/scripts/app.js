@@ -28,6 +28,8 @@ function validate(v,kind){
    }
    if(!marks.length)throw Error('没有识别到可对应题目的空位');
    var questions=[],markIndex=0;
+   // 原题“（1）”紧邻点击空位时，删除重复的原题号，保留后面的提示词。
+   content=content.replace(/[（(]\\s*(\\d+)\\s*[）)]\\s*(?=\\[\\[\\s*\\1\\s*\\]\\])/g,'');
    content=content.replace(/\[\[\s*([^\]]+?)\s*\]\]/g,function(all,rawNumber){
     var token=String(rawNumber).trim(),found=-1;
     for(var k=0;k<qs.length;k++){
@@ -71,7 +73,14 @@ function validate(v,kind){
    var unused=qs.filter(function(q,k){return !used[k];}).length;
    if(unused)warnings.push('第 '+(ix+1)+' 篇：有 '+unused+' 道题没有找到正文空位，已跳过未匹配题目。');
    if(!questions.length)throw Error('正文空位均无法与题目对应');
-   articles.push({id:'a'+Date.now()+'-'+(++idCounter),title:String(a.title||('导入文章 '+(ix+1))),content:content,source:a.source||{kind:kind},questions:questions});
+   var source=a.source&&typeof a.source==='object'?a.source:{kind:kind};
+   var title=String(a.title||'').trim();
+   if(!title){
+    var plain=content.replace(/\[\[\d+\]\]/g,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
+    var first=plain.split(/[。！？.!?；;\n]/)[0].trim();
+    title=(first||String(source.file||'').replace(/\.[^.]+$/,'')||('导入文章 '+(ix+1))).slice(0,36);
+   }
+   articles.push({id:'a'+Date.now()+'-'+(++idCounter),title:title,content:content,source:source,questions:questions});
   }catch(e){skipped.push('第 '+(ix+1)+' 篇：'+(e&&e.message?e.message:String(e)));}
  });
  return {articles:articles,skipped:skipped,warnings:warnings};
