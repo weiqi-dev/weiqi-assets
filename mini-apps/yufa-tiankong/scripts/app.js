@@ -28,7 +28,7 @@ var promptBase=[
 '答案必须结合完整句意和上下文判断。材料已有答案原样填入 sourceAnswer；无法确认、OCR 模糊或答案有歧义时不要猜，设置 needsReview=true 并说明原因。',
 '标题优先提取材料中该篇文章真实标题，不要把正文第一句话当标题；没有明确标题时，根据文章主旨拟一个简短准确的标题。',
 '每题填写 category（具体语法考点）、explanation（结合上下文解释答案，1-2句）和简洁的 optionExplanations；example 可选。原题选项及顺序必须保留。',
-'输出结构：{"articles":[{"title":"标题","content":"带[[1]]标记的正文","source":{"kind":"import|generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","sourceNumber":"原题号","type":"multiple_choice|fill_blank|generated","options":["A","B","C","D"],"originalOptions":[],"answer":"答案","sourceAnswer":"","acceptedAnswers":[],"category":"语法考点","explanation":"上下文解析","example":null,"optionExplanations":{},"needsReview":false,"reviewReason":""}]}]}。',
+"每篇文章输出一个独立对象，字段结构：{\"title\":\"标题\",\"content\":\"带[[1]]标记的正文\",\"source\":{\"kind\":\"import|generated\",\"file\":\"\",\"page\":null},\"questions\":[{\"number\":1,\"blankNumber\":\"1\",\"sourceNumber\":\"原题号\",\"type\":\"multiple_choice|fill_blank|generated\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"originalOptions\":[],\"answer\":\"答案\",\"sourceAnswer\":\"\",\"acceptedAnswers\":[],\"category\":\"语法考点\",\"explanation\":\"上下文解析\",\"example\":null,\"optionExplanations\":{},\"needsReview\":false,\"reviewReason\":\"\"}]}。",
 '只输出符合结构的数据，不添加无关年级、考试名称或固定专项内容。'
 ].join('\n');
 function parse(v){if(v&&typeof v==='object')return v;var t=String(v||'').trim(),i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw Error('LLM 没有返回有效 JSON');return JSON.parse(t.slice(i,j+1));}
