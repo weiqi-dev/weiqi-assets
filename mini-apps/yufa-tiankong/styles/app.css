@@ -157,3 +157,15 @@ button.ghost, #back, #close { background: #f5eee9; color: #b85b43; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.question-sentence {
+  margin: 10px 0 15px; padding: 13px 14px;
+  border: 1px solid #f0dfd7; border-radius: 12px;
+  background: #fcf7f4; color: #393a3c;
+  font-size: 15px; line-height: 1.85; overflow-wrap: anywhere;
+}
+.sentence-blank {
+  display: inline-block; min-width: 46px; margin: 0 3px; padding: 0 5px;
+  border-bottom: 2px solid #d66b4f; color: #bd5b42;
+  font-weight: 750; text-align: center; letter-spacing: 1px;
+}
