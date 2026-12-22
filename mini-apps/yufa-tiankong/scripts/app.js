@@ -108,7 +108,7 @@ function render(){
   bindHome();return;
  }
  var a=data.articles.find(function(x){return x.id===current;});if(!a){current=null;render();return;}
- var displayContent=a.content.replace(/[（(]\s*(\d+)\s*[）)]\s*(?=\[\[\s*\1\s*\]\])/g,'');var text=displayContent.split(/(\[\[\d+\]\])/g).map(function(part){var m=part.match(/^\[\[(\d+)\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
+ var displayContent=a.content.replace(/[（(]\s*(\d+)\s*[）)]\s*(?=\[\[\s*\1\s*\]\])/g,'');var text=displayContent.split(/(\[\[\s*\d+\s*\]\])/g).map(function(part){var m=part.match(/^\[\[\s*(\d+)\s*\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
  root.innerHTML='<main class="page"><header class="practice-head"><button id="back" class="ghost">‹ 文章列表</button><div class="head-actions"><button id="remove">删除文章</button></div></header><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">阅读文章，点击圆圈选择答案</p></div></header><h2 class="practice-title">'+esc(a.title)+'</h2><p class="practice-progress">已答 '+a.questions.filter(function(q){return data.answers[a.id+':'+q.number];}).length+' / '+a.questions.length+' 题</p><section class="card">'+text+'</section>'+(selected?questionHtml(a,selected):'')+'</main>';
  bindPractice(a);
 }
@@ -117,7 +117,7 @@ function questionSentence(a,q){
  var markers=Array.from(a.content.matchAll(markerPattern));
  var target=markers.find(function(m){return String(m[0]).replace(/[^\d]/g,'')===String(q.number);});
  if(!target)return '';
- var start=0,end=a.content.length,boundary=/[.!?](?:["')\]]*)?(?=\s|$)|\n+/g,m;
+ var start=0,end=a.content.length,boundary=/[.!?](?:["')\]]*)?(?=\s|[A-Z]|$)|\n+/g,m;
  while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=target.index)start=after;else if(m.index>=target.index+target[0].length){end=after;break;}}
  var sentence=a.content.slice(start,end).trim();
  sentence=sentence.replace(/[（(]\s*\d+\s*[）)]\s*(?=\[\[)/g,'');
