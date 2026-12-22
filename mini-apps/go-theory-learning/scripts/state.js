@@ -6,7 +6,7 @@
   const questionCount = document.getElementById('question-count');
   const G = {
     panel, historyEl, todoCount, learnedCount, questionCount,
-    STORAGE_KEY: 'learning-state', BATCH_SIZE: 3, activeBatchSize: 3, HISTORY_PAGE_SIZE: 10,
+    STORAGE_KEY: 'learning-state', BATCH_SIZE: 5, activeBatchSize: 5, HISTORY_PAGE_SIZE: 10,
     historyIds: [], attemptIds: [], historyLoaded: 0, historyLoading: false,
     state: { queue: [], learned: [], attempts: [], nextBatch: 1 },
     savedLearnedCount: 0, savedAttemptCount: 0, phase: 'loading',
@@ -48,7 +48,7 @@
     input.setAttribute('aria-label', '每批知识点数量');
     input.addEventListener('change', async () => {
       const parsed = Number.parseInt(input.value, 10);
-      G.BATCH_SIZE = Number.isFinite(parsed) ? Math.max(1, Math.min(20, parsed)) : 3;
+      G.BATCH_SIZE = Number.isFinite(parsed) ? Math.max(1, Math.min(20, parsed)) : 5;
       input.value = String(G.BATCH_SIZE);
       try { await G.save(); } catch (error) { console.error('保存批次设置失败', error); }
     });
