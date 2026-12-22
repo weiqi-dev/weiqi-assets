@@ -3,6 +3,22 @@
 var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false, removePending=null, idCounter=0;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function norm(v){return String(v||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function articleDate(a){
+ var value=Number(a&&a.createdAt)||0;
+ if(!value&&a&&a.id){var m=String(a.id).match(/^a(\d{10,})-/);if(m)value=Number(m[1]);}
+ if(!value)return '时间未知';
+ var d=new Date(value);
+ return isNaN(d.getTime())?'时间未知':d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function articleLength(a){
+ var plain=String(a&&a.content||'').replace(/\[\[\s*[^\]]+\s*\]\]/g,'').replace(/\s+/g,' ').trim();
+ var words=(plain.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)||[]).length;
+ var chinese=(plain.match(/[\u3400-\u9fff]/g)||[]).length;
+ var parts=[];
+ if(words)parts.push(words+' 词');
+ if(chinese)parts.push(chinese+' 字');
+ return parts.length?parts.join(' · '):plain.length+' 字';
+}
 async function save(){await window.miniapp.storage.set(key,data);}
 var promptBase=[
 '你是英语语法选填材料整理器，只输出 JSON。',
@@ -80,14 +96,14 @@ function validate(v,kind){
     var first=plain.split(/[。！？.!?；;\n]/)[0].trim();
     title=(first||String(source.file||'').replace(/\.[^.]+$/,'')||('导入文章 '+(ix+1))).slice(0,36);
    }
-   articles.push({id:'a'+Date.now()+'-'+(++idCounter),title:title,content:content,source:source,questions:questions});
+   articles.push({id:'a'+Date.now()+'-'+(++idCounter),createdAt:Date.now(),title:title,content:content,source:source,questions:questions});
   }catch(e){skipped.push('第 '+(ix+1)+' 篇：'+(e&&e.message?e.message:String(e)));}
  });
  return {articles:articles,skipped:skipped,warnings:warnings};
 }
 function render(){
  if(!current){
-  var rows=data.articles.map(function(a){return '<button class="article-item" data-id="'+esc(a.id)+'"><b>'+esc(a.title)+'</b><span>'+a.questions.length+' 题</span></button>';}).join('');
+  var rows=data.articles.map(function(a){return '<button class="article-item" data-id="'+esc(a.id)+'"><b>'+esc(a.title)+'</b><div class="article-meta"><span>'+esc(articleDate(a))+'</span><span>'+esc(articleLength(a))+'</span><span>'+a.questions.length+' 题</span></div></button>';}).join('');
   root.innerHTML='<main class="page"><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">文章练习 · 语法辨析 · 自动保存</p></div></header><section class="hero"><b>把语法放进真实语境里</b><p>AI 生成文章，或导入文本、PDF、图片。原有填空题和选项会优先保留。</p></section><div class="actions"><button id="generate" class="primary">AI 生成文章</button><button id="import">导入文章或题目</button></div><div id="generator" hidden><label for="article-count">生成篇数（1–20）</label><input id="article-count" type="number" min="1" max="20" value="5"><textarea id="topic" placeholder="输入文章主题或语法要求（可选）"></textarea><button id="create" class="primary">生成并开始练习</button></div><h2>我的文章</h2>'+(rows||'<p class="empty">还没有内容，先生成或导入一篇文章吧。</p>')+'<p id="status" role="status" aria-live="polite"></p></main>';
   bindHome();return;
  }
