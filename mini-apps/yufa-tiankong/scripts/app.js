@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false;
+var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false, idCounter=0;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function norm(v){return String(v||'').trim().toLowerCase().replace(/\s+/g,' ');}
 var promptBase=[
@@ -28,7 +28,7 @@ function validate(v,kind){
    if(!['multiple_choice','fill_blank','generated'].includes(q.type))throw Error('题目类型无效。');
    return {number:i+1,sourceNumber:q.sourceNumber==null?String(q.number):String(q.sourceNumber),type:q.type,options:options,answer:answer,sourceAnswer:String(q.sourceAnswer||''),originalOptions:Array.isArray(q.originalOptions)?q.originalOptions.map(String):[],acceptedAnswers:Array.isArray(q.acceptedAnswers)?q.acceptedAnswers:[],category:String(q.category||'语法考点'),explanation:String(q.explanation||''),example:q.example||null,optionExplanations:q.optionExplanations||{},needsReview:review,reviewReason:String(q.reviewReason||'需要核对答案')};
   });
-  return {id:'a'+Date.now()+ix,title:String(a.title||'未命名文章'),content:a.content,source:a.source||{kind:kind},questions:questions};
+  return {id:'a'+Date.now()+'-'+(++idCounter),title:String(a.title||'未命名文章'),content:a.content,source:a.source||{kind:kind},questions:questions};
  });
 }
 function save(){return window.miniapp.storage.set(key,JSON.stringify(data));}
@@ -55,7 +55,7 @@ function parseJsonRecords(source){
  for(var i=0;i<source.length;i++){
   var ch=source[i];
   if(start<0){if(ch==='{'){start=i;depth=1;inString=false;escaped=false;}continue;}
-  if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+  if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
   if(ch==='"')inString=true;
   else if(ch==='{')depth++;
   else if(ch==='}'&&--depth===0){
@@ -65,41 +65,98 @@ function parseJsonRecords(source){
  }
  return records;
 }
-async function generateArticles(extra){
- var prompt=promptBase+'\n任务模式：AI 生成\n'+(extra||'')+'\n'
-  +'【重要：以下要求覆盖前文关于外层 JSON 的输出格式】\n'
-  +'本次生成必须使用 OutputService 工具创建并返回 JSON 文件，不要把文章内容直接写在普通文本回复中。\n'
+function outputPrompt(mode,extra){
+ return promptBase+'\n任务模式：'+mode+'\n'+(extra||'')+'\n'
+  +'【文件输出要求】本次必须使用 OutputService 创建并返回 JSON 文件，不要在普通文本回复中输出文章内容。\n'
   +'先调用 output_create 创建 format 为 json 的文件，再调用 output_append 追加内容，最后调用 output_finalize。\n'
-  +'文件内容采用 JSONL：每篇文章是一个独立 JSON 对象，对象之间以换行分隔，不要包裹 articles 数组。每个对象必须包含 title、content、source、questions 字段，字段结构遵循前述定义。source.kind 固定为 generated。\n'
-  +'至少生成一篇完整文章，默认生成一篇约 150-250 词的自然英语短文，并设置 8-10 个有代表性的语法空位。每个空位必须有四个选项、正确答案、考点、上下文解析和干扰项解析。\n'
-  +'必须先准备完整 JSON 对象，再按原顺序追加文件内容；分片严格按顺序追加，不得重复或遗漏。完成所有追加后调用 output_finalize。最终普通文本回复只简短说明文件已生成。';
- var result=await window.miniapp.llm.execute({prompt:prompt});
+  +'文件内容采用 JSONL：每篇文章是一个独立、完整的 JSON 对象，对象之间以换行分隔，不要包裹 articles 数组。每个对象包含 title、content、source、questions 字段，字段结构遵循前述定义。\n'
+  +'先准备完整 JSON 对象，再按原顺序追加；每次 output_append 的 content 不超过约 2000 个字符，可以在 JSON 对象内部切分，但必须严格按顺序原样追加，不得重复或遗漏字符。全部追加后再调用 output_finalize。\n'
+  +'最终普通文本回复只简短说明文件已生成。';
+}
+function parseOutputFile(result){
  var file=(Array.isArray(result&&result.files)?result.files:[]).find(function(x){
   var name=String(x&&x.name||'').toLowerCase(),mime=String(x&&x.mimeType||'').toLowerCase();
   return (name.endsWith('.json')||name.endsWith('.jsonl')||mime.includes('json'))&&x.blob&&typeof x.blob.text==='function';
  });
- if(!file)throw Error('LLM 没有通过 OutputService 返回 JSON 文件。请检查生成过程是否完成文件创建、追加和 finalize，然后重试。');
- var source=(await file.blob.text()).replace(/^\\uFEFF/,'');
- var records=parseJsonRecords(source);
- if(!records.length)throw Error('生成文件中没有找到有效的文章 JSON 对象。');
- return {articles:records};
+ if(!file)throw Error('LLM 没有通过 OutputService 返回 JSON 文件；请确认已完成创建、追加和 finalize。');
+ return file.blob.text().then(function(source){
+  var records=parseJsonRecords(String(source||'').replace(/^\uFEFF/,''));
+  if(!records.length)throw Error('输出文件中没有找到有效的文章 JSON 对象。');
+  return records;
+ });
 }
-async function run(mode,chosen,extra){
- if(busy)return;busy=true;setStatus(mode==='AI 生成'?'正在生成文章并整理语法题目…':'正在识别所有文章和题目…');
+async function generateArticle(extra,batchIndex,total){
+ var context='本次是第 '+batchIndex+' / '+total+' 篇。只生成一篇完整文章。'
+  +'默认生成约 150-250 词的自然英语短文，设置 8-10 个有代表性的语法空位。'
+  +'source.kind 固定为 generated，source.file 为空字符串，source.page 为 null。'
+  +'每个空位必须有四个选项、正确答案、语法考点、结合上下文的解析和干扰项解析。';
+ var result=await window.miniapp.llm.execute({
+  prompt:outputPrompt('AI 生成',context+'\n主题或要求：'+(extra||'未指定，请自由选择适合学习的日常主题。')),
+  input:{requestedTotal:total,currentArticle:batchIndex,topic:extra||''}
+ });
+ var records=await parseOutputFile(result);
+ if(records.length!==1)throw Error('第 '+batchIndex+' 篇生成结果数量异常：期望 1 篇，实际 '+records.length+' 篇。');
+ return records;
+}
+async function importOne(input,files,pdfMode,fileName,index,total){
+ var detail='本次处理第 '+index+' / '+total+' 个输入单元，来源文件：'+(fileName||'粘贴文本')+'。'
+  +'必须完整识别本输入单元中的全部文章和题目，不得只返回前几篇。'
+  +'source.kind 固定为 import，source.file 填写来源文件名，能确定页码时填写 source.page，否则为 null。'
+  +'文件中若有多篇文章，必须逐篇输出独立 JSON 对象；保留原题号、跨页题号和原文。'
+  +'输出每篇文章的 JSON 对象时，必须使用 OutputService JSONL 文件输出，并按约 2000 字符分片追加。';
+ var result=await window.miniapp.llm.execute({
+  prompt:outputPrompt('导入材料识别',detail),
+  input:input,
+  files:files||[],
+  pdfMode:pdfMode==='images'?'images':'text'
+ });
+ return parseOutputFile(result);
+}
+async function run(mode,chosen,extra,count){
+ if(busy)return;
+ busy=true;
  try{
-  var v;
-  if(mode==='AI 生成')v=await generateArticles(extra);
-  else{
-   var r=await window.miniapp.llm.execute({prompt:promptBase+'\n任务模式：'+mode+'\n'+(extra||''),input:chosen&&chosen.text?{text:chosen.text}:undefined,files:chosen&&chosen.files?chosen.files:[],pdfMode:chosen&&chosen.pdfMode==='images'?'images':'text',output:{format:'json'}});
-   v=parse(r.data!==undefined?r.data:r.text);
+  if(mode==='AI 生成'){
+   var total=Math.max(1,Math.min(20,Number(count)||5)),created=0;
+   for(var i=1;i<=total;i++){
+    setStatus('正在生成第 '+i+' / '+total+' 篇文章…');
+    var records=await generateArticle(extra,i,total);
+    var items=validate({articles:records},'generated');
+    data.articles=data.articles.concat(items);
+    await save();
+    created+=items.length;
+   }
+   setStatus('已生成并保存 '+created+' 篇文章。');
+   current=null;selected=null;render();
+   return;
   }
-  if(v.error)throw Error(v.error);
-  var items=validate(v,mode==='AI 生成'?'generated':'import');data.articles=data.articles.concat(items);await save();current=items[0].id;selected=null;render();
- }catch(e){setStatus(e.message||String(e));}finally{busy=false;}
+  var units=[];
+  if(chosen&&typeof chosen.text==='string'&&chosen.text.trim()){
+   units.push({input:{text:chosen.text},files:[],name:'粘贴文本'});
+  }
+  var selectedFiles=chosen&&Array.isArray(chosen.files)?chosen.files:[];
+  selectedFiles.forEach(function(file,index){
+   units.push({input:undefined,files:[file],name:String(file&&file.name||('文件 '+(index+1)))});
+  });
+  if(!units.length)throw Error('没有收到可识别的文本或文件。');
+  var imported=0;
+  for(var u=0;u<units.length;u++){
+   setStatus('正在识别 '+(u+1)+' / '+units.length+'：'+units[u].name+'…');
+   var records=await importOne(units[u].input,units[u].files,chosen&&chosen.pdfMode,units[u].name,u+1,units.length);
+   var items=validate({articles:records},'import');
+   data.articles=data.articles.concat(items);
+   await save();
+   imported+=items.length;
+  }
+  setStatus('已识别并保存 '+imported+' 篇文章。');
+  current=null;selected=null;render();
+ }catch(e){
+  setStatus((e&&e.message?e.message:String(e))+'；此前已成功保存的文章不会丢失。');
+ }finally{busy=false;}
 }
 function bindHome(){
  document.getElementById('generate').onclick=function(){var p=document.getElementById('generator');p.hidden=!p.hidden;};
- document.getElementById('create').onclick=function(){run('AI 生成',null,document.getElementById('topic').value);};
+ document.getElementById('create').onclick=function(){run('AI 生成',null,document.getElementById('topic').value,document.getElementById('article-count').value);};
  document.getElementById('import').onclick=async function(){try{var v=await window.miniapp.input.request();if(v)await run('导入材料识别',v,'');}catch(e){setStatus(e.message||String(e));}};
  document.querySelectorAll('[data-id]').forEach(function(b){b.onclick=function(){current=b.dataset.id;selected=null;render();};});
 }
