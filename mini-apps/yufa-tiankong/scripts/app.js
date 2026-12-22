@@ -91,15 +91,15 @@ async function generateArticles(extra,total){
   +'每篇文章的 source.kind 固定为 generated，source.file 为空字符串，source.page 为 null。'
   +'每个空位必须有四个选项、正确答案、语法考点、结合上下文的解析和干扰项解析。'
   +'每篇文章都应有独立主题和标题，文章之间避免重复。'
-  +'必须恰好输出 '+total+' 篇文章，每篇对应 JSONL 中的一行完整 JSON 对象。';
+  +'必须恰好输出 '+total+' 篇文章，每篇对应 JSONL 中的一行完整 JSON 对象。文章数量只按顶层文章对象计数，不得把题目、段落或解析拆成文章。完成 '+total+' 篇后立即停止，不得追加其他文章。';
  var previousTitles=data.articles.filter(function(a){return a.source&&a.source.kind==='generated';}).map(function(a){return a.title;}).slice(-30);
  var result=await window.miniapp.llm.execute({
   prompt:outputPrompt('AI 批量生成',context+'\\n主题或要求：'+(extra||'未指定，请自由选择适合学习的日常主题。')+'\\n已生成标题（避免重复）：'+previousTitles.join('；')),
   input:{requestedTotal:total,topic:extra||'',previousGeneratedTitles:previousTitles}
  });
  var records=await parseOutputFile(result);
- if(records.length!==total)throw Error('批量生成结果数量异常：要求 '+total+' 篇，实际 '+records.length+' 篇；本批次未保存。');
- return records;
+ if(records.length<total)throw Error('批量生成结果数量不足：要求 '+total+' 篇，实际 '+records.length+' 篇；本批次未保存。');
+ return {articles:records.slice(0,total),ignored:records.length-total};
 }
 async function importOne(input,files,pdfMode,fileName,index,total){
  var detail='本次处理第 '+index+' / '+total+' 个输入单元，来源文件：'+(fileName||'粘贴文本')+'。'
@@ -122,12 +122,12 @@ async function run(mode,chosen,extra,count){
   if(mode==='AI 生成'){
    var total=Math.max(1,Math.min(20,Number(count)||5));
    setStatus('正在一次性生成 '+total+' 篇文章…');
-   var records=await generateArticles(extra,total);
-   var items=validate({articles:records},'generated');
+   var batch=await generateArticles(extra,total);
+   var items=validate({articles:batch.articles},'generated');
    data.articles=data.articles.concat(items);
    await save();
    current=null;selected=null;render();
-   setStatus('已一次性生成并保存 '+items.length+' 篇文章。');
+   setStatus('已一次性生成并保存 '+items.length+' 篇文章。'+(batch.ignored?'另有 '+batch.ignored+' 篇超出要求，已忽略。':''));
    return;
   }
   var units=[];
