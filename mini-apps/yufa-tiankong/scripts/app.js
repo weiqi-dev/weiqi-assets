@@ -74,7 +74,8 @@ function validate(v,kind){
     var generated=kind==='generated'||(a.source&&a.source.kind==='generated');
     // AI 生成时忽略模型没有给出具体原因的泛化 needsReview 标记；
     // 只有答案无法匹配、选项不足或明确指出的歧义才进入待复核。
-    var explicitReview= q.needsReview===true && !!String(q.reviewReason||'').trim();
+    var reviewText=String(q.reviewReason||'').trim();
+    var explicitReview=q.needsReview===true&&!!reviewText&&!['答案或选项需要核对','需要核对','待复核'].includes(reviewText);
     var review=!answerValid||options.length<2||(!generated&&q.needsReview===true)||explicitReview;
     if(type!=='multiple_choice'&&options.length!==4)review=true;
     var reason='';
