@@ -40,7 +40,7 @@
     return opts;
   }
   function articleHtml() {
-    var raw = TEXT[pid] || '', html = '', parts = raw.split(/[(\d+)]/);
+    var raw = TEXT[pid] || '', html = '', parts = raw.split(/\[(\d+)\]/);
     for (var i = 0; i < parts.length; i++) {
       if (i % 2 === 1) { var n = parseInt(parts[i], 10); var rec = S.done[pid + '-' + n]; var cls = 'blank' + (rec ? (rec.ok ? ' right' : ' wrong') : ''); html += '<button class="' + cls + '" data-no="' + n + '" type="button">' + (CIRCLED[n - 1] || n) + '</button>'; }
       else { html += esc(parts[i]); }
