@@ -20,7 +20,7 @@
           nextBatch: Number(saved.nextBatch) > 0 ? Number(saved.nextBatch) : 1
         };
         G.BATCH_SIZE = Number.isInteger(Number(saved.batchSize))
-          ? Math.max(1, Math.min(20, Number(saved.batchSize))) : 5;
+          ? Math.max(1, Math.min(20, Number(saved.batchSize))) : 3;
         G.activeBatchSize = Number.isInteger(Number(saved.activeBatchSize)) && Number(saved.activeBatchSize) > 0
           ? Number(saved.activeBatchSize) : Math.max(1, G.state.queue.length || G.BATCH_SIZE);
         G.historyLoaded = initialIds.length;
