@@ -144,7 +144,7 @@ function parseJsonRecords(source){
 }
 function outputPrompt(mode,extra){
  return promptBase+'\n任务模式：'+mode+'\n'+(extra||'')+'\n'
-  +'请一次性整理完本次输入中的全部文章，再输出文件。使用 OutputService：调用 output_create 创建 format=jsonl 的文件；将全部文章按材料顺序组成 JSONL（每篇一个完整 JSON 对象），一次调用 output_append 写入完整内容；最后调用 output_finalize。不要逐篇追加，不要拆分成多轮执行。最终回复只简短说明文件已生成。';
+  +'请一次性整理完本次输入中的全部文章，再输出文件。使用 OutputService：调用 output_create 创建 format=json 的文件（文件名使用 .jsonl）；将全部文章按材料顺序组成 JSONL（每篇一个完整 JSON 对象），一次调用 output_append 写入完整内容；最后调用 output_finalize。不要逐篇追加，不要拆分成多轮执行。最终回复只简短说明文件已生成。';
 }
 function parseOutputFile(result){
  var file=(Array.isArray(result&&result.files)?result.files:[]).find(function(x){
