@@ -108,17 +108,20 @@ function render(){
   bindHome();return;
  }
  var a=data.articles.find(function(x){return x.id===current;});if(!a){current=null;render();return;}
- var text=a.content.split(/(\[\[\d+\]\])/g).map(function(part){var m=part.match(/^\[\[(\d+)\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
+ var displayContent=a.content.replace(/[（(]\\s*(\\d+)\\s*[）)]\\s*(?=\\[\\[\\s*\\1\\s*\\]\\])/g,'');var text=displayContent.split(/(\\[\\[\\d+\\]\\])/g).map(function(part){var m=part.match(/^\[\[(\d+)\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
  root.innerHTML='<main class="page"><header class="practice-head"><button id="back" class="ghost">‹ 文章列表</button><div class="head-actions"><button id="remove">删除文章</button></div></header><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">阅读文章，点击圆圈选择答案</p></div></header><h2 class="practice-title">'+esc(a.title)+'</h2><p class="practice-progress">已答 '+a.questions.filter(function(q){return data.answers[a.id+':'+q.number];}).length+' / '+a.questions.length+' 题</p><section class="card">'+text+'</section>'+(selected?questionHtml(a,selected):'')+'</main>';
  bindPractice(a);
 }
 function questionSentence(a,q){
- var marker='[['+q.number+']]',index=a.content.indexOf(marker);
- if(index<0)return '';
- var start=0,end=a.content.length,boundary=/[.!?](?:["')\]]*)?(?=\s|$)|\n+/g,m;
- while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=index)start=after;else if(m.index>=index+marker.length){end=after;break;}}
+ var markerPattern=new RegExp('\\\\[\\\\[\\\\s*'+q.number+'\\\\s*\\\\]\\\\]');
+ var markerMatch=markerPattern.exec(a.content);
+ if(!markerMatch)return '';
+ var start=0,end=a.content.length,boundary=/[.!?](?:["')\\]]*)?(?=\\s|$)|\\n+/g,m;
+ while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=markerMatch.index)start=after;else if(m.index>=markerMatch.index+markerMatch[0].length){end=after;break;}}
  var sentence=a.content.slice(start,end).trim();
- return esc(sentence).replace(esc(marker),'<span class="sentence-blank">____</span>');
+ sentence=sentence.replace(new RegExp('[（(]\\\\s*'+q.number+'\\\\s*[）)]\\\\s*(?='+markerPattern.source+')','g'),'');
+ sentence=sentence.replace(markerPattern,'____');
+ return esc(sentence);
 }
 function questionHtml(a,n){
  var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
