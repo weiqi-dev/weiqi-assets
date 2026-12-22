@@ -75,6 +75,31 @@ function validate(v,kind){
  });
  return {articles:articles,skipped:skipped,warnings:warnings};
 }
+function render(){
+ if(!current){
+  var rows=data.articles.map(function(a){return '<button class="article-item" data-id="'+esc(a.id)+'"><b>'+esc(a.title)+'</b><span>'+a.questions.length+' 题</span></button>';}).join('');
+  root.innerHTML='<main class="page"><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">文章练习 · 语法辨析 · 自动保存</p></div></header><section class="hero"><b>把语法放进真实语境里</b><p>AI 生成文章，或导入文本、PDF、图片。原有填空题和选项会优先保留。</p></section><div class="actions"><button id="generate" class="primary">AI 生成文章</button><button id="import">导入文章或题目</button></div><div id="generator" hidden><label for="article-count">生成篇数（1–20）</label><input id="article-count" type="number" min="1" max="20" value="5"><textarea id="topic" placeholder="输入文章主题或语法要求（可选）"></textarea><button id="create" class="primary">生成并开始练习</button></div><h2>我的文章</h2>'+(rows||'<p class="empty">还没有内容，先生成或导入一篇文章吧。</p>')+'<p id="status" role="status" aria-live="polite"></p></main>';
+  bindHome();return;
+ }
+ var a=data.articles.find(function(x){return x.id===current;});if(!a){current=null;render();return;}
+ var text=a.content.split(/(\[\[\d+\]\])/g).map(function(part){var m=part.match(/^\[\[(\d+)\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
+ root.innerHTML='<main class="page"><header class="practice-head"><button id="back" class="ghost">‹ 文章列表</button><div class="head-actions"><button id="remove">删除文章</button></div></header><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">阅读文章，点击圆圈选择答案</p></div></header><h2 class="practice-title">'+esc(a.title)+'</h2><p class="practice-progress">已答 '+a.questions.filter(function(q){return data.answers[a.id+':'+q.number];}).length+' / '+a.questions.length+' 题</p><section class="card">'+text+'</section>'+(selected?questionHtml(a,selected):'')+'</main>';
+ bindPractice(a);
+}
+function questionSentence(a,q){
+ var marker='[['+q.number+']]',index=a.content.indexOf(marker);
+ if(index<0)return '';
+ var start=0,end=a.content.length,boundary=/[.!?](?:["')\]]*)?(?=\s|$)|\n+/g,m;
+ while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=index)start=after;else if(m.index>=index+marker.length){end=after;break;}}
+ var sentence=a.content.slice(start,end).trim();
+ return esc(sentence).replace(esc(marker),'<span class="sentence-blank">____</span>');
+}
+function questionHtml(a,n){
+ var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
+ var rec=data.answers[a.id+':'+n],opts=q.options.map(function(o){var cls='';if(rec&&norm(o)===norm(q.answer))cls='correct';if(rec&&norm(o)===norm(rec.value)&&norm(o)!==norm(q.answer))cls='wrong';return '<button class="option '+cls+'" data-opt="'+esc(o)+'" '+(q.needsReview?'disabled':'')+'>'+esc(o)+'</button>';}).join('');
+ var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(q.answer)+'</p>'+(q.sourceAnswer&&norm(q.sourceAnswer)!==norm(q.answer)?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')+'<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
+ return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(questionSentence(a,q)?'<div class="question-sentence">'+questionSentence(a,q)+'</div>':'')+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
+}
 function setStatus(t){var e=document.getElementById('status');if(e)e.textContent=t;}
 function parseJsonRecords(source){
  var records=[],start=-1,depth=0,inString=false,escaped=false;
