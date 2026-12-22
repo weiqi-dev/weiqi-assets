@@ -3,7 +3,7 @@
   "name": "语法选填",
   "description": "通用英语语法选填工具：支持 AI 生成或导入文本、PDF、图片，识别并保留原有填空题，生成语法干扰项、答案与详细解析。",
   "type": "miniapp",
-  "version": "2.0.17",
+  "version": "2.0.18",
   "entry": "index.html",
   "category": "教育",
   "files": [
