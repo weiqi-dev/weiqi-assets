@@ -113,13 +113,13 @@ function render(){
  bindPractice(a);
 }
 function questionSentence(a,q){
- var markerPattern=new RegExp('\\\\[\\\\[\\\\s*'+q.number+'\\\\s*\\\\]\\\\]');
+ var markerPattern=new RegExp('\\[\\[\\s*'+q.number+'\\s*\\]\\]');
  var markerMatch=markerPattern.exec(a.content);
  if(!markerMatch)return '';
- var start=0,end=a.content.length,boundary=/[.!?](?:["')\\]]*)?(?=\\s|$)|\\n+/g,m;
+ var start=0,end=a.content.length,boundary=/[.!?](?:["')\]]*)?(?=\s|$)|\n+/g,m;
  while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=markerMatch.index)start=after;else if(m.index>=markerMatch.index+markerMatch[0].length){end=after;break;}}
  var sentence=a.content.slice(start,end).trim();
- sentence=sentence.replace(new RegExp('[（(]\\\\s*'+q.number+'\\\\s*[）)]\\\\s*(?='+markerPattern.source+')','g'),'');
+ sentence=sentence.replace(new RegExp('[（(]\\s*'+q.number+'\\s*[）)]\\s*(?='+markerPattern.source+')','g'),'');
  sentence=sentence.replace(markerPattern,'____');
  return esc(sentence);
 }
