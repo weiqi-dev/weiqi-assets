@@ -46,8 +46,8 @@ function render(){
 function questionHtml(a,n){
  var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
  var rec=data.answers[a.id+':'+n],opts=q.options.map(function(o){var cls='';if(rec&&norm(o)===norm(q.answer))cls='correct';if(rec&&norm(o)===norm(rec.value)&&norm(o)!==norm(q.answer))cls='wrong';return '<button class="option '+cls+'" data-opt="'+esc(o)+'" '+(q.needsReview?'disabled':'')+'>'+esc(o)+'</button>';}).join('');
- var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(q.answer)+'</p><p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
- return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+n+' 题</h3>'+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
+ var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(q.answer)+'</p>'+(q.sourceAnswer&&norm(q.sourceAnswer)!==norm(q.answer)?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
+ return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
 }
 function setStatus(t){var e=document.getElementById('status');if(e)e.textContent=t;}
 async function run(mode,chosen,extra){
