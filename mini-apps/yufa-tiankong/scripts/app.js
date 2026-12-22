@@ -3,6 +3,7 @@
 var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false, removePending=null, idCounter=0;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function norm(v){return String(v||'').trim().toLowerCase().replace(/\s+/g,' ');}
+async function save(){await window.miniapp.storage.set(key,data);}
 var promptBase=[
 '你是英语语法选填材料整理器，只输出 JSON。',
 '完整识别所有文章和题目，尊重原始材料，不改写原文、不丢题。',
