@@ -67,7 +67,7 @@ function parseJsonRecords(source){
 }
 function outputPrompt(mode,extra){
  return promptBase+'\n任务模式：'+mode+'\n'+(extra||'')+'\n'
-  +'【文件输出要求】本次必须使用 OutputService 创建并返回 JSON 文件，不要在普通文本回复中输出文章内容。\n'
+  +'【重要：以下文件输出要求覆盖前文普通 JSON 回复格式】本次必须使用 OutputService 创建并返回 JSON 文件，不要在普通文本回复中输出文章内容。\n'
   +'先调用 output_create 创建 format 为 json 的文件，再调用 output_append 追加内容，最后调用 output_finalize。\n'
   +'文件内容采用 JSONL：每篇文章是一个独立、完整的 JSON 对象，对象之间以换行分隔，不要包裹 articles 数组。每个对象包含 title、content、source、questions 字段，字段结构遵循前述定义。\n'
   +'先准备完整 JSON 对象，再按原顺序追加；每次 output_append 的 content 不超过约 2000 个字符，可以在 JSON 对象内部切分，但必须严格按顺序原样追加，不得重复或遗漏字符。全部追加后再调用 output_finalize。\n'
@@ -90,9 +90,10 @@ async function generateArticle(extra,batchIndex,total){
   +'默认生成约 150-250 词的自然英语短文，设置 8-10 个有代表性的语法空位。'
   +'source.kind 固定为 generated，source.file 为空字符串，source.page 为 null。'
   +'每个空位必须有四个选项、正确答案、语法考点、结合上下文的解析和干扰项解析。';
+ var previousTitles=data.articles.filter(function(a){return a.source&&a.source.kind==='generated';}).map(function(a){return a.title;}).slice(-30);
  var result=await window.miniapp.llm.execute({
-  prompt:outputPrompt('AI 生成',context+'\n主题或要求：'+(extra||'未指定，请自由选择适合学习的日常主题。')),
-  input:{requestedTotal:total,currentArticle:batchIndex,topic:extra||''}
+  prompt:outputPrompt('AI 生成',context+'\n主题或要求：'+(extra||'未指定，请自由选择适合学习的日常主题。')+'\n已生成标题（避免重复）：'+previousTitles.join('；')),
+  input:{requestedTotal:total,currentArticle:batchIndex,topic:extra||'',previousGeneratedTitles:previousTitles}
  });
  var records=await parseOutputFile(result);
  if(records.length!==1)throw Error('第 '+batchIndex+' 篇生成结果数量异常：期望 1 篇，实际 '+records.length+' 篇。');
