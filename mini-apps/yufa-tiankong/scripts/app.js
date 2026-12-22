@@ -26,7 +26,7 @@ function validate(v,kind){
    if(!review&&!options.some(function(x){return norm(x)===norm(answer);}))throw Error('第 '+(ix+1)+' 篇第 '+(i+1)+' 题答案不在选项中。');
    if(q.type!=='multiple_choice'&&!review&&options.length!==4)throw Error('第 '+(ix+1)+' 篇第 '+(i+1)+' 题 AI 选项必须为四个。');
    if(!['multiple_choice','fill_blank','generated'].includes(q.type))throw Error('题目类型无效。');
-   return {number:i+1,sourceNumber:q.sourceNumber==null?String(q.number):String(q.sourceNumber),type:q.type,options:options,answer:answer,sourceAnswer:String(q.sourceAnswer||''),originalOptions:Array.isArray(q.originalOptions)?q.originalOptions.map(String):[],acceptedAnswers:Array.isArray(q.acceptedAnswers)?q.acceptedAnswers:[],originalOptions:Array.isArray(q.originalOptions)?q.originalOptions.map(String):[],category:String(q.category||'语法考点'),explanation:String(q.explanation||''),example:q.example||null,optionExplanations:q.optionExplanations||{},needsReview:review,reviewReason:String(q.reviewReason||'需要核对答案')};
+   return {number:i+1,sourceNumber:q.sourceNumber==null?String(q.number):String(q.sourceNumber),type:q.type,options:options,answer:answer,sourceAnswer:String(q.sourceAnswer||''),originalOptions:Array.isArray(q.originalOptions)?q.originalOptions.map(String):[],acceptedAnswers:Array.isArray(q.acceptedAnswers)?q.acceptedAnswers:[],category:String(q.category||'语法考点'),explanation:String(q.explanation||''),example:q.example||null,optionExplanations:q.optionExplanations||{},needsReview:review,reviewReason:String(q.reviewReason||'需要核对答案')};
   });
   return {id:'a'+Date.now()+ix,title:String(a.title||'未命名文章'),content:a.content,source:a.source||{kind:kind},questions:questions};
  });
