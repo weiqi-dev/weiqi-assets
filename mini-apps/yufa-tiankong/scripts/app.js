@@ -18,17 +18,18 @@ function validate(v,kind){
  if(!v||!Array.isArray(v.articles)||!v.articles.length)throw Error('没有识别到文章。');
  return v.articles.map(function(a,ix){
   if(!a||typeof a.content!=='string'||!Array.isArray(a.questions)||!a.questions.length)throw Error('第 '+(ix+1)+' 篇缺少正文或题目。');
-  var marks=(a.content.match(/\[\[\d+\]\]/g)||[]).map(function(x){return Number(x.slice(2,-2));});
-  var qs=a.questions.slice().sort(function(x,y){return Number(x.number)-Number(y.number);});
-  if(marks.length!==qs.length||marks.some(function(n,i){return n!==i+1;})||qs.some(function(q,i){return Number(q.number)!==i+1;}))throw Error('第 '+(ix+1)+' 篇空位、题号和题目数量不一致，已停止导入。');
+  var marks=[],content=a.content.replace(/\[\[\s*(\d+)\s*\]\]/g,function(_,n){marks.push(n);return '[['+marks.length+']]';});
+  var qs=a.questions;
+  if(marks.length!==qs.length)throw Error('第 '+(ix+1)+' 篇正文识别到 '+marks.length+' 处空位，但有 '+qs.length+' 道题，无法一一对应；本篇未保存。');
   var questions=qs.map(function(q,i){
+   if(!q||typeof q!=='object')throw Error('第 '+(ix+1)+' 篇第 '+(i+1)+' 题数据无效。');
    var options=Array.isArray(q.options)?q.options.map(String):[],answer=String(q.answer||''),review=q.needsReview===true||!answer;
    if(!review&&!options.some(function(x){return norm(x)===norm(answer);}))throw Error('第 '+(ix+1)+' 篇第 '+(i+1)+' 题答案不在选项中。');
    if(q.type!=='multiple_choice'&&!review&&options.length!==4)throw Error('第 '+(ix+1)+' 篇第 '+(i+1)+' 题 AI 选项必须为四个。');
    if(!['multiple_choice','fill_blank','generated'].includes(q.type))throw Error('题目类型无效。');
-   return {number:i+1,sourceNumber:q.sourceNumber==null?String(q.number):String(q.sourceNumber),type:q.type,options:options,answer:answer,sourceAnswer:String(q.sourceAnswer||''),originalOptions:Array.isArray(q.originalOptions)?q.originalOptions.map(String):[],acceptedAnswers:Array.isArray(q.acceptedAnswers)?q.acceptedAnswers:[],category:String(q.category||'语法考点'),explanation:String(q.explanation||''),example:q.example||null,optionExplanations:q.optionExplanations||{},needsReview:review,reviewReason:String(q.reviewReason||'需要核对答案')};
+   return {number:i+1,sourceNumber:q.sourceNumber==null?String(q.number==null?i+1:q.number):String(q.sourceNumber),type:q.type,options:options,answer:answer,sourceAnswer:String(q.sourceAnswer||''),originalOptions:Array.isArray(q.originalOptions)?q.originalOptions.map(String):[],acceptedAnswers:Array.isArray(q.acceptedAnswers)?q.acceptedAnswers:[],category:String(q.category||'语法考点'),explanation:String(q.explanation||''),example:q.example||null,optionExplanations:q.optionExplanations||{},needsReview:review,reviewReason:String(q.reviewReason||'需要核对答案')};
   });
-  return {id:'a'+Date.now()+'-'+(++idCounter),title:String(a.title||'未命名文章'),content:a.content,source:a.source||{kind:kind},questions:questions};
+  return {id:'a'+Date.now()+'-'+(++idCounter),title:String(a.title||'未命名文章'),content:content,source:a.source||{kind:kind},questions:questions};
  });
 }
 function save(){return window.miniapp.storage.set(key,JSON.stringify(data));}
