@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false, idCounter=0;
+var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, busy=false, removePending=null, idCounter=0;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function norm(v){return String(v||'').trim().toLowerCase().replace(/\s+/g,' ');}
 var promptBase=[
@@ -171,8 +171,8 @@ function bindHome(){
  document.querySelectorAll('[data-id]').forEach(function(b){b.onclick=function(){current=b.dataset.id;selected=null;render();};});
 }
 function bindPractice(a){
- document.getElementById('back').onclick=function(){current=null;selected=null;render();};
- document.getElementById('remove').onclick=async function(){if(!confirm('删除这篇文章及作答记录？'))return;data.articles=data.articles.filter(function(x){return x.id!==a.id;});Object.keys(data.answers).forEach(function(k){if(k.indexOf(a.id+':')===0)delete data.answers[k];});await save();current=null;render();};
+ document.getElementById('back').onclick=function(){current=null;selected=null;removePending=null;render();};
+ document.getElementById('remove').onclick=async function(){if(removePending!==a.id){removePending=a.id;this.textContent='再次点击确认删除';this.classList.add('delete-confirm');return;}data.articles=data.articles.filter(function(x){return x.id!==a.id;});Object.keys(data.answers).forEach(function(k){if(k.indexOf(a.id+':')===0)delete data.answers[k];});await save();current=null;selected=null;removePending=null;render();};
  document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){selected=Number(b.dataset.q);render();};});
  var close=document.getElementById('close');if(close)close.onclick=function(){selected=null;render();};
  var mask=document.getElementById('mask');if(mask)mask.onclick=function(e){if(e.target===mask){selected=null;render();}};
