@@ -127,8 +127,8 @@ async function run(mode,chosen,extra,count){
     await save();
     created+=items.length;
    }
-   setStatus('已生成并保存 '+created+' 篇文章。');
    current=null;selected=null;render();
+   setStatus('已生成并保存 '+created+' 篇文章。');
    return;
   }
   var units=[];
@@ -149,9 +149,10 @@ async function run(mode,chosen,extra,count){
    await save();
    imported+=items.length;
   }
-  setStatus('已识别并保存 '+imported+' 篇文章。');
   current=null;selected=null;render();
+  setStatus('已识别并保存 '+imported+' 篇文章。');
  }catch(e){
+  current=null;selected=null;render();
   setStatus((e&&e.message?e.message:String(e))+'；此前已成功保存的文章不会丢失。');
  }finally{busy=false;}
 }
