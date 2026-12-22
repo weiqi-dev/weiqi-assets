@@ -113,15 +113,17 @@ function render(){
  bindPractice(a);
 }
 function questionSentence(a,q){
- var markerPattern=new RegExp('\\[\\[\\s*'+q.number+'\\s*\\]\\]');
- var markerMatch=markerPattern.exec(a.content);
- if(!markerMatch)return '';
+ var markerPattern=/\[\[\s*[\s\S]*?\s*\]\]/g,markerMatch;
+ var markers=Array.from(a.content.matchAll(markerPattern));
+ var target=markers.find(function(m){return String(m[0]).replace(/[^\d]/g,'')===String(q.number);});
+ if(!target)return '';
  var start=0,end=a.content.length,boundary=/[.!?](?:["')\]]*)?(?=\s|$)|\n+/g,m;
- while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=markerMatch.index)start=after;else if(m.index>=markerMatch.index+markerMatch[0].length){end=after;break;}}
+ while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=target.index)start=after;else if(m.index>=target.index+target[0].length){end=after;break;}}
  var sentence=a.content.slice(start,end).trim();
- sentence=sentence.replace(new RegExp('[（(]\\s*'+q.number+'\\s*[）)]\\s*(?='+markerPattern.source+')','g'),'');
- sentence=sentence.replace(markerPattern,'____');
- return esc(sentence);
+ sentence=sentence.replace(/[（(]\s*\d+\s*[）)]\s*(?=\[\[)/g,'');
+ return sentence.split(/(\[\[\s*[\s\S]*?\s*\]\])/g).map(function(part){
+  return /^\[\[\s*[\s\S]*?\s*\]\]$/.test(part)?'<span class="sentence-blank">&nbsp;</span>':esc(part);
+ }).join('');
 }
 function questionHtml(a,n){
  var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
