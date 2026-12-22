@@ -70,7 +70,9 @@ function validate(v,kind){
     var accepted=Array.isArray(q.acceptedAnswers)?q.acceptedAnswers.map(String):[];
     var type=['multiple_choice','fill_blank','generated'].includes(q.type)?q.type:(options.length?'multiple_choice':'fill_blank');
     var validAnswers=[answer].concat(accepted).filter(Boolean);
-    var answerValid=validAnswers.some(function(v){return options.some(function(x){return norm(x)===norm(v);});});
+    var matchedAnswer=options.find(function(x){return validAnswers.some(function(v){return norm(x)===norm(v);});});
+    var answerValid=!!matchedAnswer;
+    if(answerValid&&!options.some(function(x){return norm(x)===norm(answer);}))answer=matchedAnswer;
     var generated=kind==='generated'||(a.source&&a.source.kind==='generated');
     // AI 生成时忽略模型没有给出具体原因的泛化 needsReview 标记；
     // 只有答案无法匹配、选项不足或明确指出的歧义才进入待复核。
