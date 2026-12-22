@@ -50,11 +50,50 @@ function questionHtml(a,n){
  return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
 }
 function setStatus(t){var e=document.getElementById('status');if(e)e.textContent=t;}
+function parseJsonRecords(source){
+ var records=[],start=-1,depth=0,inString=false,escaped=false;
+ for(var i=0;i<source.length;i++){
+  var ch=source[i];
+  if(start<0){if(ch==='{'){start=i;depth=1;inString=false;escaped=false;}continue;}
+  if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+  if(ch==='"')inString=true;
+  else if(ch==='{')depth++;
+  else if(ch==='}'&&--depth===0){
+   try{var item=JSON.parse(source.slice(start,i+1));if(item&&typeof item==='object'&&!Array.isArray(item))records.push(item);}catch(e){}
+   start=-1;
+  }
+ }
+ return records;
+}
+async function generateArticles(extra){
+ var prompt=promptBase+'\\n任务模式：AI 生成\\n'+(extra||'')+'\\n'
+  +'【重要：以下要求覆盖前文关于外层 JSON 的输出格式】\\n'
+  +'本次生成必须使用 OutputService 工具创建并返回 JSON 文件，不要把文章内容直接写在普通文本回复中。\\n'
+  +'先调用 output_create 创建 format 为 json 的文件，再调用 output_append 追加内容，最后调用 output_finalize。\\n'
+  +'文件内容采用 JSONL：每篇文章是一个独立 JSON 对象，对象之间以换行分隔，不要包裹 articles 数组。每个对象必须包含 title、content、source、questions 字段，字段结构遵循前述定义。source.kind 固定为 generated。\\n'
+  +'至少生成一篇完整文章，默认生成一篇约 150-250 词的自然英语短文，并设置 8-10 个有代表性的语法空位。每个空位必须有四个选项、正确答案、考点、上下文解析和干扰项解析。\\n'
+  +'必须先准备完整 JSON 对象，再按原顺序追加文件内容；分片严格按顺序追加，不得重复或遗漏。完成所有追加后调用 output_finalize。最终普通文本回复只简短说明文件已生成。';
+ var result=await window.miniapp.llm.execute({prompt:prompt});
+ var file=(Array.isArray(result&&result.files)?result.files:[]).find(function(x){
+  var name=String(x&&x.name||'').toLowerCase(),mime=String(x&&x.mimeType||'').toLowerCase();
+  return (name.endsWith('.json')||name.endsWith('.jsonl')||mime.includes('json'))&&x.blob&&typeof x.blob.text==='function';
+ });
+ if(!file)throw Error('LLM 没有通过 OutputService 返回 JSON 文件。请检查生成过程是否完成文件创建、追加和 finalize，然后重试。');
+ var source=(await file.blob.text()).replace(/^\\uFEFF/,'');
+ var records=parseJsonRecords(source);
+ if(!records.length)throw Error('生成文件中没有找到有效的文章 JSON 对象。');
+ return {articles:records};
+}
 async function run(mode,chosen,extra){
- if(busy)return;busy=true;setStatus('正在识别所有文章和题目…');
+ if(busy)return;busy=true;setStatus(mode==='AI 生成'?'正在生成文章并整理语法题目…':'正在识别所有文章和题目…');
  try{
-  var r=await window.miniapp.llm.execute({prompt:promptBase+'\n任务模式：'+mode+'\n'+(extra||''),input:chosen&&chosen.text?{text:chosen.text}:undefined,files:chosen&&chosen.files?chosen.files:[],pdfMode:chosen&&chosen.pdfMode==='images'?'images':'text',output:{format:'json'}});
-  var v=parse(r.data!==undefined?r.data:r.text);if(v.error)throw Error(v.error);
+  var v;
+  if(mode==='AI 生成')v=await generateArticles(extra);
+  else{
+   var r=await window.miniapp.llm.execute({prompt:promptBase+'\\n任务模式：'+mode+'\\n'+(extra||''),input:chosen&&chosen.text?{text:chosen.text}:undefined,files:chosen&&chosen.files?chosen.files:[],pdfMode:chosen&&chosen.pdfMode==='images'?'images':'text',output:{format:'json'}});
+   v=parse(r.data!==undefined?r.data:r.text);
+  }
+  if(v.error)throw Error(v.error);
   var items=validate(v,mode==='AI 生成'?'generated':'import');data.articles=data.articles.concat(items);await save();current=items[0].id;selected=null;render();
  }catch(e){setStatus(e.message||String(e));}finally{busy=false;}
 }
