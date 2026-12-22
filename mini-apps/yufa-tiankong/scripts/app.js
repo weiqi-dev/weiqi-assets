@@ -21,14 +21,15 @@ function articleLength(a){
 }
 async function save(){await window.miniapp.storage.set(key,data);}
 var promptBase=[
-'你是英语语法选填材料整理器，只输出 JSON。',
-'完整识别所有文章和题目，尊重原始材料，不改写原文、不丢题。',
-'逐篇逐空分类：multiple_choice 表示原题已有选项，原文、空位、选项文字和顺序原样保留；fill_blank 表示原题已有空位但无选项，保留空位和提示词，补答案并生成四个语法干扰项；generated 表示普通文章没有题目空位，才允许自行挖空并生成四选一。同一材料可混合分类。',
-'正文 content 使用 [[编号]] 标记可识别的空位，除标记外尽量逐字保留原文。number 是文章内连续的内部序号；sourceNumber 保留材料中的原题号；blankNumber 用于把题目对应到正文标记。题号可以不连续，题目与空位数量暂时不一致时不要放弃文章，尽力按原题号或出现顺序匹配，无法确认的标记待复核或保留为普通空白。',
-'输出 JSON：{"articles":[{"title":"标题","content":"带[[1]]标记的正文","source":{"kind":"import|generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"正文标记编号","sourceNumber":"原题号","type":"multiple_choice|fill_blank|generated","options":["选项"],"originalOptions":["原题选项"],"answer":"答案","sourceAnswer":"材料原答案（没有则空字符串）","acceptedAnswers":[],"category":"语法考点","explanation":"结合上下文解释","example":{"english":"例句","chinese":"翻译"},"optionExplanations":{"干扰项":"原因"},"needsReview":false,"reviewReason":""}]}]}。',
-'如果材料提供参考答案，必须原样记录到 sourceAnswer；无参考答案则为空字符串。multiple_choice 的 options 原样保留，数量不必是四个；fill_blank/generated 必须恰好四个选项，包含正确答案和三个高质量语法干扰项。',
-'每题解释正确答案、具体语法考点和上下文推理；解释控制在 1-2 句，干扰项解释简洁；适合时给例句和翻译。多解填 acceptedAnswers。OCR 模糊、答案不确定、歧义或原选项疑似错误时 needsReview=true 并说明原因，不猜答案，不静默修正。',
-'不得添加无关教材年级、考试名称或固定专项内容。'
+'你负责整理英语语法选填材料。完整识别材料中的文章、空位和题目，尽量保留原文，不改写、不漏题。',
+'逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
+'正文用 [[编号]] 标记空位。每题用 blankNumber 对应正文标记，number 在文章内连续编号，sourceNumber 保留原题号。题号不连续、分页或局部识别不清时，按上下文尽力匹配并标记 needsReview，不要因此丢弃整篇。',
+'补充选项必须围绕该空的语法考点、括号提示词/词性提示和上下文设计：先确定考点与正确形式，再生成三个有针对性的易混淆干扰项。提示词是动词时，按上下文考虑时态、语态、非谓语或词形；名词、形容词等按实际考点考虑单复数、比较级、词性变化等。不得随机拼凑无关选项。四个选项中必须只有一个最佳答案；若存在合理多解，填 acceptedAnswers 并标记待复核。',
+'答案必须结合完整句意和上下文判断。材料已有答案原样填入 sourceAnswer；无法确认、OCR 模糊或答案有歧义时不要猜，设置 needsReview=true 并说明原因。',
+'标题优先提取材料中该篇文章真实标题，不要把正文第一句话当标题；没有明确标题时，根据文章主旨拟一个简短准确的标题。',
+'每题填写 category（具体语法考点）、explanation（结合上下文解释答案，1-2句）和简洁的 optionExplanations；example 可选。原题选项及顺序必须保留。',
+'输出结构：{"articles":[{"title":"标题","content":"带[[1]]标记的正文","source":{"kind":"import|generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","sourceNumber":"原题号","type":"multiple_choice|fill_blank|generated","options":["A","B","C","D"],"originalOptions":[],"answer":"答案","sourceAnswer":"","acceptedAnswers":[],"category":"语法考点","explanation":"上下文解析","example":null,"optionExplanations":{},"needsReview":false,"reviewReason":""}]}]}。',
+'只输出符合结构的数据，不添加无关年级、考试名称或固定专项内容。'
 ].join('\n');
 function parse(v){if(v&&typeof v==='object')return v;var t=String(v||'').trim(),i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw Error('LLM 没有返回有效 JSON');return JSON.parse(t.slice(i,j+1));}
 function validate(v,kind){
@@ -92,9 +93,8 @@ function validate(v,kind){
    var source=a.source&&typeof a.source==='object'?a.source:{kind:kind};
    var title=String(a.title||'').trim();
    if(!title){
-    var plain=content.replace(/\[\[\d+\]\]/g,'').replace(/[*_#]/g,'').replace(/\s+/g,' ').trim();
-    var first=plain.split(/[。！？.!?；;\n]/)[0].trim();
-    title=(first||String(source.file||'').replace(/\.[^.]+$/,'')||('导入文章 '+(ix+1))).slice(0,36);
+    var fileTitle=String(source.file||'').replace(/\.[^.]+$/,'').trim();
+    title=(fileTitle&&raw.length===1?fileTitle:'导入文章 '+(ix+1)).slice(0,36);
    }
    articles.push({id:'a'+Date.now()+'-'+(++idCounter),createdAt:Date.now(),title:title,content:content,source:source,questions:questions});
   }catch(e){skipped.push('第 '+(ix+1)+' 篇：'+(e&&e.message?e.message:String(e)));}
@@ -144,11 +144,7 @@ function parseJsonRecords(source){
 }
 function outputPrompt(mode,extra){
  return promptBase+'\n任务模式：'+mode+'\n'+(extra||'')+'\n'
-  +'【重要：以下文件输出要求覆盖前文普通 JSON 回复格式】本次必须使用 OutputService 创建并返回 JSON 文件，不要在普通文本回复中输出文章内容。\n'
-  +'先调用 output_create 创建 format 为 json 的文件，再调用 output_append 追加内容，最后调用 output_finalize。\n'
-  +'文件内容采用 JSONL：每篇文章是一个独立、完整的 JSON 对象，对象之间以换行分隔，不要包裹 articles 数组。每个对象包含 title、content、source、questions 字段，字段结构遵循前述定义。\n'
-  +'先准备完整 JSON 对象，再按原顺序追加；每次 output_append 的 content 不超过约 2000 个字符，可以在 JSON 对象内部切分，但必须严格按顺序原样追加，不得重复或遗漏字符。全部追加后再调用 output_finalize。\n'
-  +'最终普通文本回复只简短说明文件已生成。';
+  +'请一次性整理完本次输入中的全部文章，再输出文件。使用 OutputService：调用 output_create 创建 format=jsonl 的文件；将全部文章按材料顺序组成 JSONL（每篇一个完整 JSON 对象），一次调用 output_append 写入完整内容；最后调用 output_finalize。不要逐篇追加，不要拆分成多轮执行。最终回复只简短说明文件已生成。';
 }
 function parseOutputFile(result){
  var file=(Array.isArray(result&&result.files)?result.files:[]).find(function(x){
@@ -185,15 +181,11 @@ async function generateArticles(extra,total){
  return {articles:records.slice(0,total),ignored:records.length-total};
 }
 async function importOne(input,files,pdfMode,fileName,index,total){
- var detail='本次处理第 '+index+' / '+total+' 个输入单元，来源文件：'+(fileName||'粘贴文本')+'。'
-  +'请尽最大努力识别本输入单元中的每一篇文章和每一道题。不要因为 OCR 模糊、分页、题号不连续、空位数量暂时不一致、选项格式不统一或某一处内容损坏而放弃整份材料。'
-  +'按文章分别输出：每篇文章一个独立、完整的 JSON 对象，按材料顺序输出。先输出已成功识别的完整文章，再继续下一篇；某篇确实无法还原时跳过该篇并继续后面的文章。不要把全部文章包成一个大对象。'
-  +'source.kind 固定为 import，source.file 填写来源文件名，能确定页码时填写 source.page，否则为 null。尽可能保留原文、段落顺序、原题号、跨页题号、提示词、原选项和参考答案。不要为了符合格式而改写原文或删掉可识别的题目。'
-  +'逐篇识别题型：已有选择题保留原文空位和原选项；已有纯填空题保留空位和提示词，补充答案与语法干扰项；普通文章才自行挖空。混合题型按每题实际情况处理。'
-  +'正文用 [[编号]] 标记可对应的空位；questions 中用 blankNumber 对应正文标记，并保留 sourceNumber 原题号。内部 number 可以重新连续编号。若原题号或空位无法可靠辨认，仍尽可能按出现顺序对应，并将 needsReview 设为 true，说明原因。'
-  +'只有能确认答案时才填写 answer；不确定、OCR 模糊、多解或材料答案矛盾时，不要猜，标记 needsReview=true，填写 reviewReason。选项无法完整识别时保留能识别的选项，不要编造原选项；新生成的题目尽量提供四个选项。'
-  +'每题解析简洁说明正确答案、语法考点和上下文依据；材料中已有参考答案填写 sourceAnswer。文章内容局部不可读时，保留其余可读部分，不要因此丢弃整篇。'
-  +'必须使用 OutputService 创建 JSON 文件，format 为 jsonl；每完成一篇文章，就将该篇完整 JSON 对象作为一条 JSONL 记录追加到文件，再继续下一篇。不要先在内存中拼接整份文件后才写入。每次 output_append 的 content 不超过约 2000 个字符；单篇对象较长时可以分片，但按原顺序追加。最后调用 output_finalize。若处理到一半失败，已追加的完整文章必须保留。';
+ var detail='处理输入单元 '+index+' / '+total+'，来源文件：'+(fileName||'粘贴文本')+'。'
+  +'一次性识别本输入中的全部文章和题目，按原顺序输出。文章逐篇独立，某篇局部无法识别时保留可读内容并标记待复核，不要影响其他文章。'
+  +'source.kind 固定为 import，source.file 填来源文件名，能确定页码时填写 source.page，否则为 null。'
+  +'已有选择题：原样保留正文空位、原选项文字及顺序，不重挖、不改写。已有纯填空题：保留空位和括号提示，结合提示词、语法考点及上下文补答案和三个针对性干扰项，组成四选一。普通文章：才自行挖空并出题。混合材料逐题判断。'
+  +'答案不确定、题号/空位无法可靠对应、OCR 模糊或存在多解时，尽量保留题目并标记 needsReview，不猜答案、不静默修正。每题解析简洁说明语法考点和上下文依据；材料参考答案原样填写 sourceAnswer。';
  var result=await window.miniapp.llm.execute({
   prompt:outputPrompt('容错导入材料识别',detail),
   input:input,
