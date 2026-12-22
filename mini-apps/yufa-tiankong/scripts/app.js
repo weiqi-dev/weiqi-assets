@@ -143,26 +143,42 @@ function parseJsonRecords(source){
  return records;
 }
 function outputPrompt(mode,extra){
- return promptBase+'\n任务模式：'+mode+'\n'+(extra||'')+'\n'
-  +'请一次性整理完本次输入中的全部文章，再输出文件。使用 OutputService：调用 output_create 创建 format=json 的文件（文件名使用 .jsonl）；将全部文章按材料顺序组成 JSONL（每篇一个完整 JSON 对象），一次调用 output_append 写入完整内容；最后调用 output_finalize。不要逐篇追加，不要拆分成多轮执行。最终回复只简短说明文件已生成。';
+ return promptBase+'\\n任务模式：'+mode+'\\n'+(extra||'')+'\\n'
+  +'【必须完成文件输出】本次结果较长，必须使用 OutputService，不能只在普通回复中说已完成。'
+  +'第一步调用 output_create，filename 使用 grammar-articles，format 必须为 json。'
+  +'第二步将全部文章按材料顺序序列化为 JSONL：每篇文章一个完整 JSON 对象，每个对象独占一行；不要外层 articles 数组，不要 Markdown 代码围栏。'
+  +'第三步必须分片调用 output_append，严禁一次性追加全部内容。每个分片控制在约 10000 个字符以内，按原始字符顺序连续切分；相邻分片直接拼接后必须得到完整 JSONL，不能插入、删除、重复或改动任何字符。每片都使用第一步返回的同一个 taskId，逐片等待成功后再追加下一片。'
+  +'第四步所有分片成功追加后，必须调用 output_finalize，等待成功。不得遗漏 create、任一 append 或 finalize。'
+  +'最终回复只简短说明文件已生成。';
 }
 function parseOutputFile(result){
+ function normalizeRecords(value){
+  if(value&&Array.isArray(value.articles))return value.articles;
+  if(value&&value.article&&typeof value.article==='object')return [value.article];
+  if(Array.isArray(value))return value;
+  return [];
+ }
  var file=(Array.isArray(result&&result.files)?result.files:[]).find(function(x){
   var name=String(x&&x.name||'').toLowerCase(),mime=String(x&&x.mimeType||'').toLowerCase();
   return (name.endsWith('.json')||name.endsWith('.jsonl')||mime.includes('json'))&&x.blob&&typeof x.blob.text==='function';
  });
- if(!file)throw Error('LLM 没有通过 OutputService 返回 JSON 文件；请确认已完成创建、追加和 finalize。');
- return file.blob.text().then(function(source){
-  var records=parseJsonRecords(String(source||'').replace(/^\uFEFF/,''));
-  if(!records.length)throw Error('输出文件中没有找到完整的文章 JSON 对象；已完成的文章内容可能未写入文件。');
+ if(file)return file.blob.text().then(function(source){
+  var records=parseJsonRecords(String(source||'').replace(/^\\uFEFF/,''));
+  if(!records.length)throw Error('OutputService 文件已返回，但没有解析到完整文章对象。');
   var articles=[];
-  records.forEach(function(record){
-   if(record&&Array.isArray(record.articles))articles=articles.concat(record.articles);
-   else if(record&&record.article&&typeof record.article==='object')articles.push(record.article);
-   else articles.push(record);
-  });
+  records.forEach(function(record){articles=articles.concat(normalizeRecords(record).length?normalizeRecords(record):[record]);});
   return articles;
  });
+ var direct=normalizeRecords(result&&result.data);
+ if(direct.length)return Promise.resolve(direct);
+ var textValue=String(result&&result.text||'').trim();
+ var textRecords=parseJsonRecords(textValue);
+ if(textRecords.length){
+  var parsed=[];
+  textRecords.forEach(function(record){parsed=parsed.concat(normalizeRecords(record).length?normalizeRecords(record):[record]);});
+  if(parsed.length)return Promise.resolve(parsed);
+ }
+ return Promise.reject(Error('LLM 未返回已完成的 OutputService JSON 文件，也没有可恢复的结构化文章结果。模型回复：'+textValue.slice(0,240)));
 }
 async function generateArticles(extra,total){
  var context='一次性生成 '+total+' 篇完整文章。必须在本次执行中一次性完成全部文章，不得拆分成多轮请求，也不得只返回一篇。'
