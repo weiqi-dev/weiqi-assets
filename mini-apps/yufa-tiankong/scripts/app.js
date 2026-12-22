@@ -20,6 +20,41 @@ function articleLength(a){
  return parts.length?parts.join(' · '):plain.length+' 字';
 }
 async function save(){await window.miniapp.storage.set(key,data);}
+var generationThemes=[
+ 'a school science fair','a community garden','an unexpected train journey','a young inventor solving a daily problem',
+ 'a wildlife rescue','a family-run bakery','a museum mystery','a coastal cleanup',
+ 'a school exchange trip','a neighborhood festival','a robotics club project','a mountain hiking adventure',
+ 'a small-town library','a school sports day','an old family photograph','a volunteer project',
+ 'a space research mission','a traditional craft workshop','a city cycling challenge','a friendship across cultures',
+ 'a cooking competition','a music performance','a local history discovery','a student starting a small business'
+];
+var generationAngles=[
+ '从一次意外事件展开，突出人物如何解决问题',
+ '围绕一个真实生活中的小目标展开，采用轻松叙事',
+ '以两个人物的合作为主线，加入自然的对话',
+ '从过去的一段经历切入，呈现前后变化',
+ '以一次计划之外的挑战为主线，结尾积极但不说教',
+ '采用观察者视角，描述一个有细节的日常场景',
+ '围绕一个误会及其澄清展开，情节自然可信',
+ '以一次选择为中心，展示选择带来的结果',
+ '围绕一个新发现展开，穿插人物的反应和思考',
+ '用书信或日记的叙事方式讲述，但正文仍保持连贯文章',
+ '以准备、过程、结果三个阶段组织情节',
+ '从一个具体物件引出故事，避免模板化开头'
+];
+function chooseGenerationTheme(){
+ var counts={};
+ data.articles.forEach(function(a){
+  if(a.source&&a.source.kind==='generated'&&a.source.theme)counts[a.source.theme]=(counts[a.source.theme]||0)+1;
+ });
+ var min=Math.min.apply(null,generationThemes.map(function(t){return counts[t]||0;}));
+ var choices=generationThemes.filter(function(t){return (counts[t]||0)===min;});
+ return choices[Math.floor(Math.random()*choices.length)];
+}
+function generationContentKey(article){
+ return String(article&&article.content||'').replace(/\\[\\[\\s*[^\\]]+\\s*\\]\\]/g,' ')
+  .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
 var promptBase=[
 '你负责整理英语语法选填材料。完整识别材料中的文章、空位和题目，尽量保留原文，不改写、不漏题。',
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
@@ -200,20 +235,42 @@ function parseOutputFile(result){
  return Promise.reject(Error('LLM 未返回已完成的 OutputService JSON 文件，也没有可恢复的结构化文章结果。模型回复：'+textValue.slice(0,240)));
 }
 async function generateArticles(extra,total){
+ var requestedTopic=String(extra||'').trim();
+ var generationTheme=requestedTopic||chooseGenerationTheme();
+ var angle=generationAngles[Math.floor(Math.random()*generationAngles.length)];
+ var seed=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
  var context='一次性生成 '+total+' 篇完整文章。必须在本次执行中一次性完成全部文章，不得拆分成多轮请求，也不得只返回一篇。'
   +'每篇文章约 150-250 词，设置 8-10 个有代表性的语法空位。'
+  +'本次创作主题/范围：'+generationTheme+'。叙事角度：'+angle+'。本次创作标识：'+seed+'。'
+  +'本次必须创作全新的文章，不得复用、改写或套用历史文章的标题、开头句、人物、情节、段落和题目组合；不能仅替换人名或少量词语。'
+  +'如果用户指定了主题，保持主题范围，但必须更换具体场景、人物关系、事件和叙事结构；如果用户未指定主题，严格围绕本次分配的主题创作。'
+  +'不要使用固定的“某天/有一天/某个学生”模板开头，不要每次都采用相同的故事结构。'
   +'每篇文章的 source.kind 固定为 generated，source.file 为空字符串，source.page 为 null。'
   +'每个空位必须有四个选项、正确答案、语法考点、结合上下文的解析和干扰项解析。'
   +'每篇文章都应有独立主题和标题，文章之间避免重复。'
   +'必须恰好输出 '+total+' 篇文章，每篇对应 JSONL 中的一行完整 JSON 对象。文章数量只按顶层文章对象计数，不得把题目、段落或解析拆成文章。完成 '+total+' 篇后立即停止，不得追加其他文章。';
- var previousTitles=data.articles.filter(function(a){return a.source&&a.source.kind==='generated';}).map(function(a){return a.title;}).slice(-30);
+ var previous=data.articles.filter(function(a){return a.source&&a.source.kind==='generated';}).slice(-30);
+ var previousTitles=previous.map(function(a){return a.title;});
+ var previousThemes=previous.map(function(a){return a.source&&a.source.theme;}).filter(Boolean);
  var result=await window.miniapp.llm.execute({
-  prompt:outputPrompt('AI 批量生成',context+'\\n主题或要求：'+(extra||'未指定，请自由选择适合学习的日常主题。')+'\\n已生成标题（避免重复）：'+previousTitles.join('；')),
-  input:{requestedTotal:total,topic:extra||'',previousGeneratedTitles:previousTitles}
+  prompt:outputPrompt('AI 批量生成',context+'\\n主题或要求：'+(requestedTopic||'由本次主题分配决定')+'\\n已生成标题（严禁重复）：'+previousTitles.join('；')+'\\n已使用主题：'+previousThemes.join('；')),
+  input:{requestedTotal:total,topic:requestedTopic,generationTheme:generationTheme,variationAngle:angle,generationSeed:seed,previousGeneratedTitles:previousTitles,previousGeneratedThemes:previousThemes}
  });
  var records=await parseOutputFile(result);
  if(records.length<total)throw Error('批量生成结果数量不足：要求 '+total+' 篇，实际 '+records.length+' 篇；本批次未保存。');
- return {articles:records.slice(0,total),ignored:records.length-total};
+ records=records.slice(0,total);
+ var seen={};
+ var previousKeys=data.articles.filter(function(a){return a.source&&a.source.kind==='generated';}).map(generationContentKey).filter(Boolean);
+ records.forEach(function(article,index){
+  var source=article.source&&typeof article.source==='object'?article.source:{};
+  article.source=Object.assign({},source,{kind:'generated',theme:generationTheme});
+  var contentKey=generationContentKey(article);
+  if(contentKey&&(seen[contentKey]||previousKeys.indexOf(contentKey)>=0)){
+   throw Error('第 '+(index+1)+' 篇与已有 AI 生成文章内容完全重复，本批次未保存。请重新生成。');
+  }
+  if(contentKey)seen[contentKey]=true;
+ });
+ return {articles:records,ignored:Math.max(0,(Array.isArray(result&&result.data&&result.data.articles)?result.data.articles.length:records.length)-total)};
 }
 async function importOne(input,files,pdfMode,fileName,index,total){
  var detail='处理输入单元 '+index+' / '+total+'，来源文件：'+(fileName||'粘贴文本')+'。'
