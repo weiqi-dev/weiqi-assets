@@ -46,7 +46,7 @@ function render(){
 function questionSentence(a,q){
  var marker='[['+q.number+']]',index=a.content.indexOf(marker);
  if(index<0)return '';
- var start=0,end=a.content.length,boundary=/[.!?](?:["')\\]]*)?(?=\\s|$)|\\n+/g,m;
+ var start=0,end=a.content.length,boundary=/[.!?](?:["')\]]*)?(?=\s|$)|\n+/g,m;
  while((m=boundary.exec(a.content))){var after=m.index+m[0].length;if(after<=index)start=after;else if(m.index>=index+marker.length){end=after;break;}}
  var sentence=a.content.slice(start,end).trim();
  return esc(sentence).replace(esc(marker),'<span class="sentence-blank">____</span>');
