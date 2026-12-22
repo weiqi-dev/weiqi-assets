@@ -8,8 +8,8 @@ var promptBase=[
 '完整识别所有文章和题目，尊重原始材料，不改写原文、不丢题。',
 '逐篇逐空分类：multiple_choice 表示原题已有选项，原文、空位、选项文字和顺序原样保留；fill_blank 表示原题已有空位但无选项，保留空位和提示词，补答案并生成四个语法干扰项；generated 表示普通文章没有题目空位，才允许自行挖空并生成四选一。同一材料可混合分类。',
 '正文 content 使用 [[1]]、[[2]] 标记空位，除标记外逐字保留原文。题号连续，questions 与标记一一对应。',
-'输出 JSON：{"articles":[{"title":"标题","content":"带[[1]]标记的正文","source":{"kind":"import|generated","file":"","page":null},"questions":[{"number":1,"type":"multiple_choice|fill_blank|generated","options":["选项"],"answer":"答案","acceptedAnswers":[],"category":"语法考点","explanation":"结合上下文解释","example":{"english":"例句","chinese":"翻译"},"optionExplanations":{"干扰项":"原因"},"needsReview":false,"reviewReason":""}]}]}。',
-'multiple_choice 的 options 原样保留，数量不必是四个；fill_blank/generated 必须恰好四个选项，包含正确答案和三个高质量语法干扰项。',
+'输出 JSON：{"articles":[{"title":"标题","content":"带[[1]]标记的正文","source":{"kind":"import|generated","file":"","page":null},"questions":[{"number":1,"type":"multiple_choice|fill_blank|generated","options":["选项"],"answer":"答案","sourceAnswer":"材料原答案（没有则空字符串）","acceptedAnswers":[],"category":"语法考点","explanation":"结合上下文解释","example":{"english":"例句","chinese":"翻译"},"optionExplanations":{"干扰项":"原因"},"needsReview":false,"reviewReason":""}]}]}。',
+'如果材料提供参考答案，必须原样记录到 sourceAnswer；无参考答案则为空字符串。multiple_choice 的 options 原样保留，数量不必是四个；fill_blank/generated 必须恰好四个选项，包含正确答案和三个高质量语法干扰项。',
 '每题解释正确答案、具体语法考点和上下文推理；适合时给例句和翻译。多解填 acceptedAnswers。OCR 模糊、答案不确定、歧义或原选项疑似错误时 needsReview=true 并说明原因，不猜答案，不静默修正。',
 '不得添加无关教材年级、考试名称或固定专项内容。'
 ].join('\n');
