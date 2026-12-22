@@ -101,7 +101,7 @@ button.ghost, #back, #close { background: #f5eee9; color: #b85b43; }
 }
 .blank {
   display: inline-flex; align-items: center; justify-content: center;
-  vertical-align: middle; flex: none; width: 25px; min-width: 25px; height: 25px;
+  vertical-align: middle; flex: none; width: 21px; min-width: 21px; height: 21px;
   margin: 0 3px; padding: 0; border: 1.5px solid #df927c; border-radius: 50%;
   background: #fff5f1; color: #bd5b42; font-size: 11px; font-weight: 750; text-decoration: none; position: relative;
   line-height: 1; text-align: center; font-variant-numeric: tabular-nums;
@@ -109,7 +109,7 @@ button.ghost, #back, #close { background: #f5eee9; color: #b85b43; }
 }
 .blank::after {
   content: ""; position: absolute; left: 50%; bottom: -5px;
-  width: 10px; height: 1.5px; border-radius: 2px;
+  width: 16px; height: 1.5px; border-radius: 2px;
   background: currentColor; transform: translateX(-50%);
 }
 .blank.right { border-color: #8db59d; background: var(--ok-bg); color: var(--ok); }
@@ -155,7 +155,7 @@ button.ghost, #back, #close { background: #f5eee9; color: #b85b43; }
   }
   .hero { padding: 15px; }
   .card { padding: 16px 14px; font-size: 16px; line-height: 2.1; }
-  .blank { width: 23px; min-width: 23px; height: 23px; margin: 0 2px; }
+  .blank { width: 20px; min-width: 20px; height: 20px; margin: 0 2px; }
   .sheet { padding: 16px 14px max(20px, env(safe-area-inset-bottom)); }
   .options { grid-template-columns: 1fr; }
 }
