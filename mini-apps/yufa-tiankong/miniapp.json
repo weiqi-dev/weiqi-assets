@@ -1,0 +1,29 @@
+{
+  "id": "yufa-tiankong",
+  "name": "语法填空",
+  "description": "八上英语语法填空专项：15篇完整短文、150空全文挖空圈号四选一练习，即时显示对错、考点和解析，自动保存作答进度。",
+  "type": "miniapp",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "category": "教育",
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/app.js",
+    "data/p1.js",
+    "data/p2.js",
+    "data/p3.js",
+    "data/p4.js",
+    "data/p5.js",
+    "data/p6.js",
+    "data/p7.js",
+    "data/p8.js",
+    "data/p9.js",
+    "data/p10.js",
+    "data/p11.js",
+    "data/p12.js",
+    "data/p13.js",
+    "data/p14.js",
+    "data/p15.js"
+  ]
+}
