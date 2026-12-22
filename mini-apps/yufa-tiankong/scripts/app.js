@@ -52,7 +52,7 @@ function chooseGenerationTheme(){
  return choices[Math.floor(Math.random()*choices.length)];
 }
 function generationContentKey(article){
- return String(article&&article.content||'').replace(/\\[\\[\\s*[^\\]]+\\s*\\]\\]/g,' ')
+ return String(article&&article.content||'').replace(/\[\[\s*[^\]]+\s*\]\]/g,' ')
   .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 }
 var promptBase=[
