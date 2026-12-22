@@ -35,7 +35,7 @@ function save(){return window.miniapp.storage.set(key,JSON.stringify(data));}
 function render(){
  if(!current){
   var rows=data.articles.map(function(a){return '<button class="article-item" data-id="'+esc(a.id)+'"><b>'+esc(a.title)+'</b><span>'+a.questions.length+' 题</span></button>';}).join('');
-  root.innerHTML='<main class="page"><header class="hero"><h1>语法选填</h1><p>AI 生成文章，或导入文本、PDF、图片。原有填空题和选项会优先保留。</p></header><div class="actions"><button id="generate" class="primary">AI 生成文章</button><button id="import">导入文章或题目</button></div><div id="generator" hidden><textarea id="topic" placeholder="输入文章主题或语法要求（可选）"></textarea><button id="create" class="primary">生成并开始练习</button></div><h2>我的文章</h2>'+(rows||'<p class="empty">还没有内容，先生成或导入一篇文章吧。</p>')+'<p id="status"></p></main>';
+  root.innerHTML='<main class="page"><header class="hero"><h1>语法选填</h1><p>AI 生成文章，或导入文本、PDF、图片。原有填空题和选项会优先保留。</p></header><div class="actions"><button id="generate" class="primary">AI 生成文章</button><button id="import">导入文章或题目</button></div><div id="generator" hidden><label for="article-count">生成篇数（1–20）</label><input id="article-count" type="number" min="1" max="20" value="5"><textarea id="topic" placeholder="输入文章主题或语法要求（可选）"></textarea><button id="create" class="primary">生成并开始练习</button></div><h2>我的文章</h2>'+(rows||'<p class="empty">还没有内容，先生成或导入一篇文章吧。</p>')+'<p id="status"></p></main>';
   bindHome();return;
  }
  var a=data.articles.find(function(x){return x.id===current;});if(!a){current=null;render();return;}
