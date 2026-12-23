@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, formatDuration, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, formatSize, errorText } = window.P2PMessengerShared;
+  const { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, formatDuration, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, errorText } = window.P2PMessengerShared;
   const { createTransferUi } = window.P2PMessengerTransfers;
   const { createVoiceController } = window.P2PMessengerVoice;
   const { createMessageController } = window.P2PMessengerMessages;
@@ -9,7 +9,7 @@
   const { createExternalFileController } = window.P2PMessengerExternalFiles;
 
   const { clearTransferProgress, renderTransfer } = createTransferUi({ state, $, showToast, errorText });
-  const externalFiles = createExternalFileController({ state, $, formatSize, showToast, setStatus, errorText, sendFile: (file) => sendFile(file) });
+  const externalFiles = createExternalFileController({ state, showToast, errorText, sendFile: (file) => sendFile(file) });
   let historyController;
   const messageController = createMessageController({
     state, $, showToast, errorText, formatSize, formatDuration,
@@ -114,7 +114,7 @@
     $('action').disabled = !state.connected || state.busy || recording || state.recordingStarting;
     // Keep the microphone control clickable on mobile WebViews; explain unavailable states on tap.
     $('record').disabled = false;
-    externalFiles.render();
+    externalFiles.onReady();
   }
 
 
@@ -292,7 +292,7 @@
       // 房间历史属于本地房间状态，不依赖对端或 DataChannel；进入成功后立即恢复。
       await restoreRoomHistory(roomId);
       showChat();
-      externalFiles.render();
+
       setConnectionLabel(joinedExistingRoom ? '已加入房间，等待创建方连接…' : '房间已创建，等待对方加入…');
     } catch (error) {
       state.sessionId = '';
@@ -328,26 +328,22 @@
   }
 
   async function sendFile(file) {
-    if (!file || !state.sessionId || !state.connected || state.busy || state.recordingStartedAt || state.recordingStarting) return;
+    if (!file || !state.sessionId || !state.connected || state.busy || state.recordingStartedAt || state.recordingStarting) return false;
     if (state.activeTransfer?.direction === 'send' && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status)) {
-      showToast('当前已有文件正在发送，请完成或取消后再发送。', true);
+      showToast('当前已有文件正在发送，请完成后再发送。', true);
       $('file').value = '';
-      return;
+      return false;
     }
     if (file.size > 100 * 1024 * 1024) {
       const message = '文件不能超过 100 MB。';
       showToast(message, true);
       $('file').value = '';
-      return;
+      return false;
     }
     state.pendingFile = { name: file.name, size: file.size };
     setConnectionLabel('正在准备发送：' + file.name);
     try {
       const transferId = await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
-      if (state.pendingExternalFile === file) {
-        state.pendingExternalFile = null;
-        externalFiles.render();
-      }
       if (state.activeTransfer && state.activeTransfer.direction === 'send') {
         state.activeTransfer.id = transferId;
         state.activeTransfer.name = file.name;
@@ -355,11 +351,13 @@
         renderTransfer();
       }
       setConnectionLabel(state.connected ? '正在发送文件：' + file.name : '连接恢复后自动发送：' + file.name);
+      return true;
     } catch (error) {
       const message = errorText(error);
       state.pendingFile = null;
       showToast(message, true);
       showToast('文件发送失败：' + message, true);
+      return false;
     } finally {
       $('file').value = '';
     }
