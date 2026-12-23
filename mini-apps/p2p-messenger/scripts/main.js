@@ -112,6 +112,7 @@
     $('action').disabled = !state.connected || state.busy || recording || state.recordingStarting;
     // Keep the microphone control clickable on mobile WebViews; explain unavailable states on tap.
     $('record').disabled = false;
+    renderExternalFile();
   }
 
 
