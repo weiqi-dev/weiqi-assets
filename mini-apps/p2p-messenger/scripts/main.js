@@ -228,6 +228,7 @@
           state.transferHideTimer = window.setTimeout(clearTransferProgress, 2500);
         }
       }
+      externalFiles.onReady();
       return;
     }
     if (event.type === 'file-progress') {
