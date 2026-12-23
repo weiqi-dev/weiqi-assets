@@ -106,7 +106,7 @@ function validate(v,kind){
     if(found<0){warnings.push('第 '+(ix+1)+' 篇：空位 '+token+' 没有对应题目，保留为空白。');return '____';}
     used[found]=true;
     var q=qs[found],letters=['A','B','C','D'];
-    var rawOptions=q.options&&typeof q.options==='object'&&!Array.isArray(q.options)?q.options:(Array.isArray(q.options)?q.options.reduce(function(out,value,index){if(index<4)out[letters[index]]=String(value==null?'':value).replace(/^\s*[A-D](?:[.)、:：]|\s)+/i,'').trim();return out;},{}):{});
+    var rawOptions=q.options&&typeof q.options==='object'&&!Array.isArray(q.options)?q.options:{};
     var options={};
     letters.forEach(function(letter){options[letter]=String(rawOptions[letter]==null?'':rawOptions[letter]).trim();});
     var answer=String(q.answer==null?'':q.answer).trim().toUpperCase(),sourceAnswer=String(q.sourceAnswer==null?'':q.sourceAnswer).trim();
