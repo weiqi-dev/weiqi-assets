@@ -141,7 +141,8 @@
       "name": "赛事对阵表导入",
       "summary": "复用宿主通用输入组件接收文本、微信链接、PDF、图片和 CSV / TSV；提交后自动由 AI 识别，并直接交给云比赛页面预览和确认导入。",
       "path": "mini-apps/event-importer/miniapp.json",
-      "category": "围棋"
+      "category": "围棋",
+      "version": "1.0.14"
     },
     {
       "id": "games-today",
