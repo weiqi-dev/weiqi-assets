@@ -183,7 +183,7 @@
       "summary": "通过宿主 WebRTC 基础设施建立点对点连接，双方可互发文字消息和文件，支持传输进度与接收文件下载。",
       "path": "mini-apps/p2p-messenger/miniapp.json",
       "category": "生活",
-      "version": "1.1.7"
+      "version": "1.1.8"
     },
     {
       "id": "yufa-tiankong",
