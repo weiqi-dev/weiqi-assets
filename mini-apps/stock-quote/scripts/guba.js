@@ -1,5 +1,5 @@
 (() => {
-  const CACHE_KEY = 'stock-guba-analysis-cache-v4';
+  const CACHE_KEY = 'stock-guba-analysis-cache-v5';
   const CACHE_TTL = 30 * 60 * 1000;
 
   function el(tag, className, text) {
@@ -95,7 +95,7 @@
       if (dialog) dialog.remove();
     }
 
-    function showDialog({ title, subtitle, content, refreshable = false, onRefresh }) {
+    function showDialog({ title, subtitle, content, refreshable = false, onRefresh, chatContext }) {
       closeDialog();
       const overlay = el('div', 'guba-dialog-backdrop');
       overlay.id = 'guba-dialog';
@@ -111,6 +111,49 @@
       titleNode.id = 'guba-dialog-title';
       heading.append(titleNode, el('p', 'guba-dialog-subtitle', subtitle));
       const actions = el('div', 'guba-dialog-actions');
+      if (chatContext && Array.isArray(chatContext.posts) && chatContext.posts.length) {
+        const chat = el('button', 'guba-dialog-chat');
+        chat.type = 'button';
+        chat.setAttribute('aria-label', '在 Chat 中继续追问');
+        chat.title = '在 Chat 中继续追问';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '19');
+        svg.setAttribute('height', '19');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.8');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z');
+        svg.append(path);
+        chat.append(svg);
+        chat.addEventListener('click', async () => {
+          chat.disabled = true;
+          try {
+            await window.miniapp.navigation.open({
+              path: '/assistant/chat.html',
+              label: '继续分析股吧言论',
+              handoff: {
+                type: 'stock-guba-analysis',
+                title: chatContext.stockName + ' · 股吧深度分析',
+                context: {
+                  stock: { name: chatContext.stockName, code: chatContext.code },
+                  source: '东方财富股吧',
+                  analyzedAt: new Date(chatContext.updatedAt).toISOString(),
+                  analysis: chatContext.content,
+                  posts: chatContext.posts
+                }
+              }
+            });
+          } catch (error) {
+            chat.disabled = false;
+            chat.title = '打开 Chat 失败：' + (error instanceof Error ? error.message : String(error));
+          }
+        });
+        actions.append(chat);
+      }
       if (refreshable) {
         const refresh = el('button', 'guba-dialog-refresh', '刷新分析');
         refresh.type = 'button';
@@ -178,6 +221,7 @@
             title: stockName + ' · 股吧看点',
             subtitle: code.toUpperCase() + ' · 缓存结果 · ' + new Date(cached.updatedAt).toLocaleString(),
             content: cached.content,
+            chatContext: { stockName, code, content: cached.content, posts: cached.posts, updatedAt: cached.updatedAt },
             refreshable: true,
             onRefresh: () => analyze(code, { forceRefresh: true })
           });
@@ -214,12 +258,14 @@
         const content = characters.length > 800
           ? characters.slice(0, 780).join('').replace(/\s+$/, '') + '\n\n（内容已按800字上限截断）'
           : characters.join('');
-        cache[code] = { content, updatedAt: Date.now(), expiresAt: Date.now() + CACHE_TTL };
+        const updatedAt = Date.now();
+        cache[code] = { content, posts, stockName, code, updatedAt, expiresAt: updatedAt + CACHE_TTL };
         await writeCache(cache);
         showDialog({
           title: stockName + ' · 股吧看点',
           subtitle: code.toUpperCase() + (forceRefresh ? ' · 已重新分析' : ' · 东方财富股吧 · ' + posts.length + '条帖子'),
           content,
+          chatContext: { stockName, code, content, posts, updatedAt },
           refreshable: true,
           onRefresh: () => analyze(code, { forceRefresh: true })
         });
