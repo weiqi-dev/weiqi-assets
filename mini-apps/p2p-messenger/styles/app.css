@@ -341,11 +341,6 @@ h1, h2, p { margin: 0; }
   color: #397653;
   font-size: 11px;
 }
-.external-file { display:flex; flex:none; align-items:center; justify-content:space-between; gap:10px; margin:8px 13px 0; padding:9px 10px; border:1px solid #cfe8d8; border-radius:9px; background:#f4fbf6; color:#397653; font-size:12px; }
-.external-file > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.external-file > div { display:flex; flex:none; gap:6px; }
-.external-file button { padding:6px 10px; border:1px solid #cfe8d8; border-radius:7px; background:#fff; color:#397653; font-size:12px; }
-.external-file button:disabled { opacity:.45; }
 .transfer progress {
   display: block;
   width: 100%;
