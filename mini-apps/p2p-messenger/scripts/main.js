@@ -289,6 +289,7 @@
       // 房间历史属于本地房间状态，不依赖对端或 DataChannel；进入成功后立即恢复。
       await restoreRoomHistory(roomId);
       showChat();
+      renderExternalFile();
       setConnectionLabel(joinedExistingRoom ? '已加入房间，等待创建方连接…' : '房间已创建，等待对方加入…');
     } catch (error) {
       state.sessionId = '';
@@ -323,9 +324,8 @@
     }
   }
 
-  async function sendSelectedFile() {
-    const file = $('file').files && $('file').files[0];
-    if (!file || !state.sessionId || state.busy || state.recordingStartedAt || state.recordingStarting) return;
+  async function sendFile(file) {
+    if (!file || !state.sessionId || !state.connected || state.busy || state.recordingStartedAt || state.recordingStarting) return;
     if (state.activeTransfer?.direction === 'send' && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status)) {
       showToast('当前已有文件正在发送，请完成或取消后再发送。', true);
       $('file').value = '';
@@ -341,6 +341,10 @@
     setConnectionLabel('正在准备发送：' + file.name);
     try {
       const transferId = await window.miniapp.p2p.sendFile(state.sessionId, file, file.name);
+      if (state.pendingExternalFile === file) {
+        state.pendingExternalFile = null;
+        renderExternalFile();
+      }
       if (state.activeTransfer && state.activeTransfer.direction === 'send') {
         state.activeTransfer.id = transferId;
         state.activeTransfer.name = file.name;
@@ -355,6 +359,45 @@
       showToast('文件发送失败：' + message, true);
     } finally {
       $('file').value = '';
+    }
+  }
+
+  async function sendSelectedFile() {
+    const file = $('file').files && $('file').files[0];
+    await sendFile(file);
+  }
+
+  function renderExternalFile() {
+    const file = state.pendingExternalFile;
+    const panel = $('external-file');
+    panel.classList.toggle('hidden', !file);
+    $('external-file-name').textContent = file ? `${file.name} · ${formatSize(file.size)}` : '';
+    $('send-external-file').disabled = !state.connected || state.busy || !!state.activeTransfer && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status);
+  }
+
+  async function receiveExternalFile() {
+    if (state.externalFileRequesting) return;
+    state.externalFileRequesting = true;
+    try {
+      const result = await window.miniapp.input.request();
+      const file = result?.files?.[0];
+      if (!file) return;
+      if (file.size > 100 * 1024 * 1024) {
+        showToast('文件不能超过 100 MB。', true);
+        return;
+      }
+      if (state.pendingExternalFile) {
+        showToast('已有待发送文件，请先发送或取消。', true);
+        return;
+      }
+      state.pendingExternalFile = file;
+      renderExternalFile();
+      showToast(state.sessionId ? '文件已准备好，确认后发送。' : '文件已准备好，请先进入房间。');
+      if (!state.sessionId) setStatus('外部文件已准备好；进入房间后可确认发送。');
+    } catch (error) {
+      showToast('读取外部文件失败：' + errorText(error), true);
+    } finally {
+      state.externalFileRequesting = false;
     }
   }
 
@@ -375,6 +418,8 @@
     showEntry();
     $('chat-panel').classList.add('hidden');
     $('disconnect').classList.add('hidden');
+    state.pendingExternalFile = null;
+    renderExternalFile();
     updateAction();
     setConnectionLabel('已断开连接。');
   }
@@ -425,6 +470,13 @@
       else if (state.connected && !state.busy) $('file').click();
     });
     $('file').addEventListener('change', () => { void sendSelectedFile(); });
+    $('send-external-file').addEventListener('click', () => { void sendFile(state.pendingExternalFile); });
+    $('cancel-external-file').addEventListener('click', () => {
+      state.pendingExternalFile = null;
+      renderExternalFile();
+      showToast('已取消待发送文件。');
+    });
+    window.addEventListener('weiqi-miniapp-external-file', () => { void receiveExternalFile(); });
     // 与 ChatPage 一样：点到当前消息之外时，收起已显示的消息操作图标。
     document.addEventListener('pointerdown', event => {
       const target = event.target;
