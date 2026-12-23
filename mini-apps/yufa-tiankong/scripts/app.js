@@ -4,7 +4,7 @@ var root=document.getElementById('app'), key='grammar-choice-v2', data={articles
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function displayQuestionNumber(value,fallback){
  var text=String(value==null?'':value).trim();
- var wrapped=text.match(/^[（(]\\s*(.*?)\\s*[）)]$/);
+ var wrapped=text.match(/^[（(]\s*(.*?)\s*[）)]$/);
  if(wrapped)text=wrapped[1].trim();
  return text||String(fallback==null?'':fallback);
 }
