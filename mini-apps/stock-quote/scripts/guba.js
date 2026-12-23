@@ -155,17 +155,46 @@
         actions.append(chat);
       }
       if (refreshable) {
-        const refresh = el('button', 'guba-dialog-refresh', '刷新分析');
+        const refresh = el('button', 'guba-dialog-refresh');
         refresh.type = 'button';
+        refresh.setAttribute('aria-label', '刷新分析');
+        refresh.title = '刷新分析';
+        const refreshSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        refreshSvg.setAttribute('viewBox', '0 0 24 24');
+        refreshSvg.setAttribute('width', '18');
+        refreshSvg.setAttribute('height', '18');
+        refreshSvg.setAttribute('fill', 'none');
+        refreshSvg.setAttribute('stroke', 'currentColor');
+        refreshSvg.setAttribute('stroke-width', '1.8');
+        refreshSvg.setAttribute('stroke-linecap', 'round');
+        refreshSvg.setAttribute('stroke-linejoin', 'round');
+        const refreshPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        refreshPath.setAttribute('d', 'M20 7v5h-5 M4 17v-5h5 M5.6 9a7 7 0 0 1 11.6-2L20 12 M4 12l2.8 5a7 7 0 0 0 11.6-2');
+        refreshSvg.append(refreshPath);
+        refresh.append(refreshSvg);
         refresh.addEventListener('click', () => {
           closeDialog();
           if (typeof onRefresh === 'function') onRefresh();
         });
         actions.append(refresh);
       }
-      const close = el('button', 'guba-dialog-close', '关闭');
+      const close = el('button', 'guba-dialog-close');
       close.type = 'button';
-      close.setAttribute('aria-label', '关闭股吧分析');
+      close.setAttribute('aria-label', '关闭弹层');
+      close.title = '关闭';
+      const closeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      closeSvg.setAttribute('viewBox', '0 0 24 24');
+      closeSvg.setAttribute('width', '18');
+      closeSvg.setAttribute('height', '18');
+      closeSvg.setAttribute('fill', 'none');
+      closeSvg.setAttribute('stroke', 'currentColor');
+      closeSvg.setAttribute('stroke-width', '1.8');
+      closeSvg.setAttribute('stroke-linecap', 'round');
+      closeSvg.setAttribute('stroke-linejoin', 'round');
+      const closePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      closePath.setAttribute('d', 'M18 6 6 18 M6 6l12 12');
+      closeSvg.append(closePath);
+      close.append(closeSvg);
       close.addEventListener('click', closeDialog);
       actions.append(close);
       header.append(heading, actions);
