@@ -387,8 +387,7 @@
     showEntry();
     $('chat-panel').classList.add('hidden');
     $('disconnect').classList.add('hidden');
-    state.pendingExternalFile = null;
-    externalFiles.render();
+    externalFiles.clear();
     updateAction();
     setConnectionLabel('已断开连接。');
   }
