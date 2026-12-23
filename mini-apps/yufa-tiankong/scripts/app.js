@@ -71,10 +71,10 @@ var promptBase=[
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
 '正文用 [[编号]] 标记空位。每题用 blankNumber 对应正文标记，number 在文章内连续编号，sourceNumber 保留原题号。题号不连续、分页或局部识别不清时，按上下文尽力匹配并标记 needsReview，不要因此丢弃整篇。',
 '补充选项必须围绕该空的语法考点、括号提示词/词性提示和上下文设计：先确定考点与正确形式，再生成三个有针对性的易混淆干扰项。提示词是动词时，按上下文考虑时态、语态、非谓语或词形；名词、形容词等按实际考点考虑单复数、比较级、词性变化等。不得随机拼凑无关选项。四个选项中必须只有一个最佳答案；若存在合理多解，填 acceptedAnswers 并标记待复核。',
-'答案必须结合完整句意和上下文判断。材料已有答案原样填入 sourceAnswer；无法确认、OCR 模糊或答案有歧义时不要猜，设置 needsReview=true 并说明原因。',
+'答案必须结合完整句意和上下文判断。answer 只能填写正确选项编号 A、B、C、D 之一，不能填写答案单词或句子。options 必须是包含 A、B、C、D 四个键的对象，每个键对应选项文本。sourceAnswer 可保存材料原始答案文本，仅供展示，不参与判题。无法确认答案编号、选项不完整或答案有歧义时标记 needsReview=true，不要猜。',
 '标题优先提取材料中该篇文章真实标题，不要把正文第一句话当标题；没有明确标题时，根据文章主旨拟一个简短准确的标题。',
-'每题填写 category（具体语法考点）、explanation（结合上下文解释答案，1-2句）和简洁的 optionExplanations；example 可选。原题选项及顺序必须保留。',
-"每篇文章输出一个独立对象，字段结构：{\"title\":\"标题\",\"content\":\"带[[1]]标记的正文\",\"source\":{\"kind\":\"import|generated\",\"file\":\"\",\"page\":null},\"questions\":[{\"number\":1,\"blankNumber\":\"1\",\"sourceNumber\":\"原题号\",\"type\":\"multiple_choice|fill_blank|generated\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"originalOptions\":[],\"answer\":\"答案\",\"sourceAnswer\":\"\",\"acceptedAnswers\":[],\"category\":\"语法考点\",\"explanation\":\"上下文解析\",\"example\":null,\"optionExplanations\":{},\"needsReview\":false,\"reviewReason\":\"\"}]}。",
+'每题填写 category（具体语法考点）、explanation（结合上下文解释答案，1-2句）和简洁的 optionExplanations；example 可选。原题选项及顺序必须保留，依次放入 A、B、C、D。',
+"每篇文章输出一个独立对象，字段结构：{\"title\":\"标题\",\"content\":\"带[[1]]标记的正文\",\"source\":{\"kind\":\"import|generated\",\"file\":\"\",\"page\":null},\"questions\":[{\"number\":1,\"blankNumber\":\"1\",\"sourceNumber\":\"原题号\",\"type\":\"multiple_choice|fill_blank|generated\",\"options\":{\"A\":\"选项文本\",\"B\":\"选项文本\",\"C\":\"选项文本\",\"D\":\"选项文本\"},\"originalOptions\":[],\"answer\":\"B\",\"sourceAnswer\":\"原始答案文本，可为空\",\"category\":\"语法考点\",\"explanation\":\"上下文解析\",\"example\":null,\"optionExplanations\":{},\"needsReview\":false,\"reviewReason\":\"\"}]}。",
 '只输出符合结构的数据，不添加无关年级、考试名称或固定专项内容。'
 ].join('\n');
 function parse(v){if(v&&typeof v==='object')return v;var t=String(v||'').trim(),i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw Error('LLM 没有返回有效 JSON');return JSON.parse(t.slice(i,j+1));}
@@ -105,33 +105,25 @@ function validate(v,kind){
     }
     if(found<0){warnings.push('第 '+(ix+1)+' 篇：空位 '+token+' 没有对应题目，保留为空白。');return '____';}
     used[found]=true;
-    var q=qs[found],options=Array.isArray(q.options)?q.options.filter(function(x){return x!=null&&String(x).trim()!=='';}).map(String):[];
-    var answer=String(q.answer==null?'':q.answer).trim(),sourceAnswer=String(q.sourceAnswer==null?'':q.sourceAnswer).trim();
-    if(!answer&&sourceAnswer)answer=sourceAnswer;
-    if(answer&&!options.some(function(x){return norm(x)===norm(answer);})&&sourceAnswer&&options.some(function(x){return norm(x)===norm(sourceAnswer);}))answer=sourceAnswer;
-    if(answer&&!options.some(function(x){return norm(x)===norm(answer);})){
-     var letter=answer.match(/^([A-D])(?:[.)、:：]|\s)/i)||answer.match(/^([A-D])$/i);
-     if(letter){var byLetter=options.find(function(x){return new RegExp('^'+letter[1]+'(?:[.)、:：]|\\s)','i').test(x);});if(byLetter)answer=byLetter.replace(/^[A-D](?:[.)、:：]|\s)+/i,'').trim();}
-    }
-    var accepted=Array.isArray(q.acceptedAnswers)?q.acceptedAnswers.map(String):[];
-    var type=['multiple_choice','fill_blank','generated'].includes(q.type)?q.type:(options.length?'multiple_choice':'fill_blank');
-    var validAnswers=[answer].concat(accepted).filter(Boolean);
-    var matchedAnswer=options.find(function(x){return validAnswers.some(function(v){return norm(x)===norm(v);});});
-    var answerValid=!!matchedAnswer;
-    if(answerValid&&!options.some(function(x){return norm(x)===norm(answer);}))answer=matchedAnswer;
+    var q=qs[found],letters=['A','B','C','D'];
+    var rawOptions=q.options&&typeof q.options==='object'&&!Array.isArray(q.options)?q.options:(Array.isArray(q.options)?q.options.reduce(function(out,value,index){if(index<4)out[letters[index]]=String(value==null?'':value).replace(/^\\s*[A-D](?:[.)、:：]|\\s)+/i,'').trim();return out;},{}):{});
+    var options={};
+    letters.forEach(function(letter){options[letter]=String(rawOptions[letter]==null?'':rawOptions[letter]).trim();});
+    var answer=String(q.answer==null?'':q.answer).trim().toUpperCase(),sourceAnswer=String(q.sourceAnswer==null?'':q.sourceAnswer).trim();
+    var answerValid=letters.indexOf(answer)>=0;
+    var optionsValid=Object.keys(rawOptions).length===4&&letters.every(function(letter){return !!options[letter];});
+    var type=['multiple_choice','fill_blank','generated'].includes(q.type)?q.type:(optionsValid?'multiple_choice':'fill_blank');
     var generated=kind==='generated'||(a.source&&a.source.kind==='generated');
     // AI 生成时忽略模型没有给出具体原因的泛化 needsReview 标记；
     // 只有答案无法匹配、选项不足或明确指出的歧义才进入待复核。
     var reviewText=String(q.reviewReason||'').trim();
     var explicitReview=q.needsReview===true&&!!reviewText&&!['答案或选项需要核对','需要核对','待复核'].includes(reviewText);
-    var review=!answerValid||options.length<2||(!generated&&q.needsReview===true)||explicitReview;
-    if(type!=='multiple_choice'&&options.length!==4)review=true;
+    var review=!answerValid||!optionsValid||(!generated&&q.needsReview===true)||explicitReview;
     var reason='';
-    if(!answerValid)reason='正确答案未能匹配任何选项';
-    else if(options.length<2)reason='可用选项不足';
+    if(!answerValid)reason='正确答案必须是 A、B、C、D 之一';
+    else if(!optionsValid)reason='四个选项必须完整提供 A、B、C、D';
     else if(explicitReview)reason=String(q.reviewReason).trim();
     else if(!generated&&q.needsReview===true)reason=String(q.reviewReason||'原题识别存在不确定性');
-    else if(type!=='multiple_choice'&&options.length!==4)reason='选项数量不是四个';
     if(review)warnings.push('第 '+(ix+1)+' 篇第 '+(questions.length+1)+' 题：'+reason+'。');
     var number=questions.length+1;
     questions.push({
@@ -139,7 +131,7 @@ function validate(v,kind){
      sourceNumber:String(q.sourceNumber==null?(q.number==null?token:q.number):q.sourceNumber),
      type:type,options:options,answer:answer,sourceAnswer:sourceAnswer,
      originalOptions:Array.isArray(q.originalOptions)?q.originalOptions.map(String):[],
-     acceptedAnswers:accepted,category:String(q.category||'语法考点'),
+     category:String(q.category||'语法考点'),
      explanation:String(q.explanation||''),example:q.example&&typeof q.example==='object'?q.example:null,
      optionExplanations:q.optionExplanations&&typeof q.optionExplanations==='object'?q.optionExplanations:{},
      needsReview:review,reviewReason:review?reason:''
@@ -187,8 +179,10 @@ function questionSentence(a,q){
 }
 function questionHtml(a,n){
  var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
- var rec=data.answers[a.id+':'+n],correctAnswers=[q.answer].concat(q.acceptedAnswers||[]),opts=q.options.map(function(o){var cls='';if(rec&&correctAnswers.some(function(x){return norm(x)===norm(o);}))cls='correct';if(rec&&norm(o)===norm(rec.value)&&!correctAnswers.some(function(x){return norm(x)===norm(o);}))cls='wrong';return '<button class="option '+cls+'" data-opt="'+esc(o)+'">'+esc(o)+'</button>';}).join('');
- var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(q.answer)+'</p>'+(q.sourceAnswer&&norm(q.sourceAnswer)!==norm(q.answer)?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')+'<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
+ var rec=data.answers[a.id+':'+n],letters=['A','B','C','D'],optionText=function(letter,index){return q.options&&!Array.isArray(q.options)?String(q.options[letter]||''):String((q.options||[])[index]||'');};
+ var opts=letters.map(function(letter,index){var cls='';if(rec&&letter===q.answer)cls='correct';if(rec&&letter===rec.value&&letter!==q.answer)cls='wrong';return '<button class="option '+cls+'" data-opt="'+letter+'"><b>'+letter+'.</b> '+esc(optionText(letter,index))+'</button>';}).join('');
+ var correctText=letters.indexOf(q.answer)>=0?q.answer+'. '+optionText(q.answer,letters.indexOf(q.answer)):String(q.answer||'未提供');
+ var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(correctText)+'</p>'+(q.sourceAnswer?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')+'<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
  return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(questionSentence(a,q)?'<div class="question-sentence">'+questionSentence(a,q)+'</div>':'')+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
 }
 function setStatus(t){var e=document.getElementById('status');if(e)e.textContent=t;}
@@ -359,7 +353,7 @@ function bindPractice(a){
  function closeQuestion(){if(selected!=null&&data.answers[a.id+':'+selected])focused=selected;selected=null;render();if(focused!=null){var target=document.querySelector('[data-q="'+focused+'"]');if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true});}}}
  var close=document.getElementById('close');if(close)close.onclick=closeQuestion;
  var mask=document.getElementById('mask');if(mask)mask.onclick=function(e){if(e.target===mask)closeQuestion();};
- document.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=function(){var q=a.questions.find(function(x){return x.number===selected;}),v=b.dataset.opt,ok=[q.answer].concat(q.acceptedAnswers||[]).some(function(x){return norm(x)===norm(v);});data.answers[a.id+':'+selected]={value:v,ok:ok};render();save().catch(function(e){console.error('保存答题记录失败',e);});};});
+ document.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=function(){var q=a.questions.find(function(x){return x.number===selected;}),v=b.dataset.opt,ok=v===q.answer;data.answers[a.id+':'+selected]={value:v,ok:ok};render();save().catch(function(e){console.error('保存答题记录失败',e);});};});
 }
 window.addEventListener('DOMContentLoaded',async function(){try{var raw=await window.miniapp.storage.get(key),v=typeof raw==='string'?JSON.parse(raw):raw;if(v){data.articles=v.articles||[];data.answers=v.answers||{};}}catch(e){}render();});
 })();
