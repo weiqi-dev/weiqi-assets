@@ -512,9 +512,9 @@ function validateMiniApp(manifestPath, entry) {
     const formats = m.fileInput && typeof m.fileInput === 'object' && !Array.isArray(m.fileInput)
       ? m.fileInput.formats : undefined;
     if (!Array.isArray(formats) || formats.length === 0
-        || formats.some((format) => !['pdf', 'image', 'text'].includes(format))
+        || formats.some((format) => !['pdf', 'image', 'text', '*'].includes(format))
         || new Set(formats).size !== formats.length) {
-      fail(ctx + '.fileInput.formats 必须是 pdf、image、text 中不重复的非空数组');
+      fail(ctx + '.fileInput.formats 必须是 pdf、image、text 或 * 中不重复的非空数组');
     }
   }
   if (m.entry !== 'index.html') {
