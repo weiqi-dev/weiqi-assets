@@ -70,7 +70,7 @@ var promptBase=[
 '你负责整理英语语法选填材料。完整识别材料中的文章、空位和题目，尽量保留原文，不改写、不漏题。',
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
 '正文用 [[编号]] 标记空位。每题用 blankNumber 对应正文标记，number 在文章内连续编号，sourceNumber 保留原题号。题号不连续、分页或局部识别不清时，按上下文尽力匹配并标记 needsReview，不要因此丢弃整篇。',
-'补充选项必须围绕该空的语法考点、括号提示词/词性提示和上下文设计：先确定考点与正确形式，再生成三个有针对性的易混淆干扰项。提示词是动词时，按上下文考虑时态、语态、非谓语或词形；名词、形容词等按实际考点考虑单复数、比较级、词性变化等。不得随机拼凑无关选项。四个选项中必须只有一个最佳答案；若存在合理多解，填 acceptedAnswers 并标记待复核。',
+'补充选项必须围绕该空的语法考点、括号提示词/词性提示和上下文设计：先确定考点与正确形式，再生成三个有针对性的易混淆干扰项。提示词是动词时，按上下文考虑时态、语态、非谓语或词形；名词、形容词等按实际考点考虑单复数、比较级、词性变化等。不得随机拼凑无关选项。四个选项中必须只有一个最佳答案；若存在合理多解，标记 needsReview=true 并说明原因。',
 '答案必须结合完整句意和上下文判断。answer 只能填写正确选项编号 A、B、C、D 之一，不能填写答案单词或句子。options 必须是包含 A、B、C、D 四个键的对象，每个键对应选项文本。sourceAnswer 可保存材料原始答案文本，仅供展示，不参与判题。无法确认答案编号、选项不完整或答案有歧义时标记 needsReview=true，不要猜。',
 '标题优先提取材料中该篇文章真实标题，不要把正文第一句话当标题；没有明确标题时，根据文章主旨拟一个简短准确的标题。',
 '每题填写 category（具体语法考点）、explanation（结合上下文解释答案，1-2句）和简洁的 optionExplanations；example 可选。原题选项及顺序必须保留，依次放入 A、B、C、D。',
@@ -106,7 +106,7 @@ function validate(v,kind){
     if(found<0){warnings.push('第 '+(ix+1)+' 篇：空位 '+token+' 没有对应题目，保留为空白。');return '____';}
     used[found]=true;
     var q=qs[found],letters=['A','B','C','D'];
-    var rawOptions=q.options&&typeof q.options==='object'&&!Array.isArray(q.options)?q.options:(Array.isArray(q.options)?q.options.reduce(function(out,value,index){if(index<4)out[letters[index]]=String(value==null?'':value).replace(/^\\s*[A-D](?:[.)、:：]|\\s)+/i,'').trim();return out;},{}):{});
+    var rawOptions=q.options&&typeof q.options==='object'&&!Array.isArray(q.options)?q.options:(Array.isArray(q.options)?q.options.reduce(function(out,value,index){if(index<4)out[letters[index]]=String(value==null?'':value).replace(/^\s*[A-D](?:[.)、:：]|\s)+/i,'').trim();return out;},{}):{});
     var options={};
     letters.forEach(function(letter){options[letter]=String(rawOptions[letter]==null?'':rawOptions[letter]).trim();});
     var answer=String(q.answer==null?'':q.answer).trim().toUpperCase(),sourceAnswer=String(q.sourceAnswer==null?'':q.sourceAnswer).trim();
@@ -179,7 +179,7 @@ function questionSentence(a,q){
 }
 function questionHtml(a,n){
  var q=a.questions.find(function(x){return x.number===n;});if(!q)return '';
- var rec=data.answers[a.id+':'+n],letters=['A','B','C','D'],optionText=function(letter,index){return q.options&&!Array.isArray(q.options)?String(q.options[letter]||''):String((q.options||[])[index]||'');};
+ var rec=data.answers[a.id+':'+n],letters=['A','B','C','D'],optionText=function(letter,index){return q.options&&!Array.isArray(q.options)?String(q.options[letter]||''):String((q.options||[])[index]||'').replace(/^\s*[A-D](?:[.)、:：]|\s)+/i,'').trim();};
  var opts=letters.map(function(letter,index){var cls='';if(rec&&letter===q.answer)cls='correct';if(rec&&letter===rec.value&&letter!==q.answer)cls='wrong';return '<button class="option '+cls+'" data-opt="'+letter+'"><b>'+letter+'.</b> '+esc(optionText(letter,index))+'</button>';}).join('');
  var correctText=letters.indexOf(q.answer)>=0?q.answer+'. '+optionText(q.answer,letters.indexOf(q.answer)):String(q.answer||'未提供');
  var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(correctText)+'</p>'+(q.sourceAnswer?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')+'<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
