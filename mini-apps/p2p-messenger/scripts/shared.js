@@ -8,7 +8,7 @@
   const ROOM_PATTERN = /^[a-z0-9]{4}$/;
   const state = {
     sessionId: '', roomId: '', connected: false, busy: false,
-    selectedFile: null, unsubscribe: null, messages: new Map(), roomReady: false,
+    selectedFile: null, pendingExternalFile: null, externalFileRequesting: false, unsubscribe: null, messages: new Map(), roomReady: false,
     historyRoom: '', historyRecords: [], historyWrite: Promise.resolve(),
     busyOperation: 0, transferHideTimer: null, activeTransfer: null, terminalTransferIds: new Set(), pendingFile: null,
     recordingStartedAt: 0, recordingStarting: false, recordingTimer: null,
