@@ -355,5 +355,11 @@ function bindPractice(a){
  var mask=document.getElementById('mask');if(mask)mask.onclick=function(e){if(e.target===mask)closeQuestion();};
  document.querySelectorAll('[data-opt]').forEach(function(b){b.onclick=function(){var q=a.questions.find(function(x){return x.number===selected;}),v=b.dataset.opt,ok=v===q.answer;data.answers[a.id+':'+selected]={value:v,ok:ok};render();save().catch(function(e){console.error('保存答题记录失败',e);});};});
 }
+var externalImportStarted=false;
+window.addEventListener('weiqi-miniapp-external-file',async function(){
+ if(externalImportStarted)return;externalImportStarted=true;
+ try{var chosen=await window.miniapp.input.request();if(chosen)await run('导入材料识别',chosen,'');else setStatus('已取消文件导入。');}
+ catch(e){setStatus((e&&e.message?e.message:String(e))+'；此前已保存的文章不会丢失。');}
+});
 window.addEventListener('DOMContentLoaded',async function(){try{var raw=await window.miniapp.storage.get(key),v=typeof raw==='string'?JSON.parse(raw):raw;if(v){data.articles=v.articles||[];data.answers=v.answers||{};}}catch(e){}render();});
 })();
