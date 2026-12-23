@@ -505,6 +505,15 @@ function validateMiniApp(manifestPath, entry) {
   if (typeof m.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/.test(m.version)) {
     fail(ctx + '.version 必须符合 x.y.z 格式');
   }
+  if (m.fileInput !== undefined) {
+    const formats = m.fileInput && typeof m.fileInput === 'object' && !Array.isArray(m.fileInput)
+      ? m.fileInput.formats : undefined;
+    if (!Array.isArray(formats) || formats.length === 0
+        || formats.some((format) => !['pdf', 'image', 'text'].includes(format))
+        || new Set(formats).size !== formats.length) {
+      fail(ctx + '.fileInput.formats 必须是 pdf、image、text 中不重复的非空数组');
+    }
+  }
   if (m.entry !== 'index.html') {
     fail(ctx + '.entry 必须是 index.html');
     return;
