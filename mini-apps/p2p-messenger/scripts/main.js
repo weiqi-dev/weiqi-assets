@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, formatDuration, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, errorText } = window.P2PMessengerShared;
+  const { $, state, STORAGE_KEY, LAST_JOINED_ROOM_KEY, ROOM_PATTERN, formatDuration, formatSize, setStatus, setConnectionLabel, showToast, normalizeRoom, randomRoom, errorText } = window.P2PMessengerShared;
   const { createTransferUi } = window.P2PMessengerTransfers;
   const { createVoiceController } = window.P2PMessengerVoice;
   const { createMessageController } = window.P2PMessengerMessages;
