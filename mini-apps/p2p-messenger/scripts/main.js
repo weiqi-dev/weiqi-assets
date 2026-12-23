@@ -9,6 +9,7 @@
   const { createExternalFileController } = window.P2PMessengerExternalFiles;
 
   const { clearTransferProgress, renderTransfer } = createTransferUi({ state, $, showToast, errorText });
+  const externalFiles = createExternalFileController({ state, $, formatSize, showToast, setStatus, errorText, sendFile: (file) => sendFile(file) });
   let historyController;
   const messageController = createMessageController({
     state, $, showToast, errorText, formatSize, formatDuration,
@@ -21,7 +22,6 @@
     state, $, updateAction: () => updateAction(), renderTransfer, setConnectionLabel, showToast, errorText, formatDuration,
   });
   const { cancelVoiceRecording, toggleVoiceRecording } = voiceController;
-  const externalFiles = createExternalFileController({ state, $, formatSize, showToast, setStatus, errorText, sendFile: (file) => sendFile(file) });
 
   let lastErrorToastMessage = '';
   let lastErrorToastAt = 0;
