@@ -495,6 +495,9 @@ function validateMiniApp(manifestPath, entry) {
   const ctx = manifestPath;
   if (m.type !== 'miniapp') fail(ctx + '.type 必须是 "miniapp"');
   if (m.id !== entry.id) fail(ctx + '.id (' + m.id + ') 与 registry 条目 (' + entry.id + ') 不一致');
+  if (entry.version !== undefined && entry.version !== m.version) {
+    fail(ctx + '.version (' + m.version + ') 与 registry 条目 (' + entry.version + ') 不一致');
+  }
   if (typeof m.id !== 'string' || !/^[a-z][a-z0-9-]{1,47}$/.test(m.id)) {
     fail(ctx + '.id 格式不合法');
   }
