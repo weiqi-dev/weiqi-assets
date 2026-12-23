@@ -117,6 +117,9 @@
   }
 
   $('choose-source').addEventListener('click', chooseSource);
+  // 宿主收到 Android 外部文件后会先将文件预置到 input.request()，
+  // 再向小程序发送通知；自动打开同一输入流程，沿用既有识别/导入逻辑。
+  window.addEventListener('weiqi-miniapp-external-file', chooseSource);
   $('clear').addEventListener('click', () => {
     sourceText = '';
     sourceFiles = [];
