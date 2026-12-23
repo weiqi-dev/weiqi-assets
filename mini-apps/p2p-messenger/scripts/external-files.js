@@ -5,7 +5,7 @@
     let sending = false;
     async function trySend() {
       const file = state.pendingExternalFile;
-      if (!file || sending || !state.sessionId || !state.connected || state.busy) return;
+      if (!file || sending || !state.sessionId || !state.connected || state.busy || state.recordingStartedAt || state.recordingStarting) return;
       if (state.activeTransfer?.direction === 'send'
         && !['completed', 'failed', 'cancelled'].includes(state.activeTransfer.status)) return;
       sending = true;
@@ -15,6 +15,8 @@
           state.pendingExternalFile = null;
           showToast('已确认的文件已自动加入发送。');
         }
+      } catch (error) {
+        showToast('文件自动发送失败：' + errorText(error), true);
       } finally { sending = false; }
     }
     async function receive() {
