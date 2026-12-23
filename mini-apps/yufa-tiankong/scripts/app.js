@@ -2,7 +2,18 @@
 'use strict';
 var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, focused=null, busy=false, removePending=null, idCounter=0;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function norm(v){return String(v||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function norm(v){
+ return String(v==null?'':v)
+  .replace(/&nbsp;|&#160;|&#xA0;/gi,' ')
+  .replace(/&#(x[0-9a-f]+|[0-9]+);/gi,function(all,code){
+   var n=code.charAt(0).toLowerCase()==='x'?parseInt(code.slice(1),16):parseInt(code,10);
+   try{return Number.isFinite(n)?String.fromCodePoint(n):all;}catch(e){return all;}
+  })
+  .replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'")
+  .replace(/\*\*/g,'')
+  .trim().replace(/^(?:\(?[a-d]\)?[.)、:：-]\s*|[a-d]\s+)\s*/i,'')
+  .toLowerCase().replace(/[\u00a0\u2007\u202f\s]+/g,' ').trim();
+}
 function articleDate(a){
  var value=Number(a&&a.createdAt)||0;
  if(!value&&a&&a.id){var m=String(a.id).match(/^a(\d{10,})-/);if(m)value=Number(m[1]);}
