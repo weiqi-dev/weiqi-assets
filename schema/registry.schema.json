@@ -77,6 +77,11 @@
           "minLength": 1,
           "description": "可选：面板筛选用的中文分类标签（纯展示）。取值见 docs/contributing.md 的分类表；宿主不认识的值会按 pointId / id 命名空间兜底推导，不影响安装。"
         },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "可选：小程序资源版本，与 miniapp.json 中的 version 保持一致。"
+        },
         "pointId": {
           "type": "string"
         },
