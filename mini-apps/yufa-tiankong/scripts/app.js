@@ -2,6 +2,12 @@
 'use strict';
 var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, focused=null, busy=false, removePending=null, idCounter=0;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function displayQuestionNumber(value,fallback){
+ var text=String(value==null?'':value).trim();
+ var wrapped=text.match(/^[（(]\\s*(.*?)\\s*[）)]$/);
+ if(wrapped)text=wrapped[1].trim();
+ return text||String(fallback==null?'':fallback);
+}
 function norm(v){
  return String(v==null?'':v)
   .replace(/&nbsp;|&#160;|&#xA0;/gi,' ')
@@ -160,7 +166,7 @@ function render(){
   bindHome();return;
  }
  var a=data.articles.find(function(x){return x.id===current;});if(!a){current=null;render();return;}
- var displayContent=a.content.replace(/[（(]\s*(\d+)\s*[）)]\s*(?=\[\[\s*\1\s*\]\])/g,'');var text=displayContent.split(/(\[\[\s*\d+\s*\]\])/g).map(function(part){var m=part.match(/^\[\[\s*(\d+)\s*\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+(focused===n&&!selected?' focused':'')+'" data-q="'+n+'">'+esc(q&&q.sourceNumber?q.sourceNumber:n)+'</button>';}).join('');
+ var displayContent=a.content.replace(/[（(]\s*(\d+)\s*[）)]\s*(?=\[\[\s*\1\s*\]\])/g,'');var text=displayContent.split(/(\[\[\s*\d+\s*\]\])/g).map(function(part){var m=part.match(/^\[\[\s*(\d+)\s*\]\]$/);if(!m)return esc(part).replace(/\n/g,'<br>');var n=Number(m[1]),r=data.answers[a.id+':'+n];var q=a.questions.find(function(x){return x.number===n;});return '<button class="blank '+(r?(r.ok?'right':'wrong'):'')+(focused===n&&!selected?' focused':'')+'" data-q="'+n+'">'+esc(displayQuestionNumber(q&&q.sourceNumber,n))+'</button>';}).join('');
  root.innerHTML='<main class="page"><header class="practice-head"><button id="back" class="ghost">‹ 文章列表</button><div class="head-actions"><button id="remove">删除文章</button></div></header><header class="topbar"><span class="brand-mark">Aa</span><div class="brand-copy"><h1>语法选填</h1><p class="subtitle">阅读文章，点击圆圈选择答案</p></div></header><h2 class="practice-title">'+esc(a.title)+'</h2><p class="practice-progress">已答 '+a.questions.filter(function(q){return data.answers[a.id+':'+q.number];}).length+' / '+a.questions.length+' 题</p><section class="card">'+text+'</section>'+(selected?questionHtml(a,selected):'')+'</main>';
  bindPractice(a);
 }
@@ -183,7 +189,7 @@ function questionHtml(a,n){
  var opts=letters.map(function(letter,index){var cls='';if(rec&&letter===q.answer)cls='correct';if(rec&&letter===rec.value&&letter!==q.answer)cls='wrong';return '<button class="option '+cls+'" data-opt="'+letter+'"><b>'+letter+'.</b> '+esc(optionText(letter,index))+'</button>';}).join('');
  var correctText=letters.indexOf(q.answer)>=0?q.answer+'. '+optionText(q.answer,letters.indexOf(q.answer)):String(q.answer||'未提供');
  var feedback='';if(rec)feedback='<div class="explanation"><b>'+(rec.ok?'回答正确':'再看一下')+'</b><p>正确答案：'+esc(correctText)+'</p>'+(q.sourceAnswer?'<p>材料参考答案：'+esc(q.sourceAnswer)+'</p>':'')+'<p>语法考点：'+esc(q.category)+'</p><p>'+esc(q.explanation)+'</p>'+(q.example&&q.example.english?'<p>例句：'+esc(q.example.english)+'<br>'+esc(q.example.chinese||'')+'</p>':'')+Object.keys(q.optionExplanations||{}).map(function(k){return '<p>'+esc(k)+'：'+esc(q.optionExplanations[k])+'</p>';}).join('')+'</div>';
- return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(q.sourceNumber||n)+' 题</h3>'+(questionSentence(a,q)?'<div class="question-sentence">'+questionSentence(a,q)+'</div>':'')+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
+ return '<div class="mask" id="mask"><section class="sheet"><button id="close">关闭</button><h3>第 '+esc(displayQuestionNumber(q.sourceNumber,n))+' 题</h3>'+(questionSentence(a,q)?'<div class="question-sentence">'+questionSentence(a,q)+'</div>':'')+(q.needsReview?'<p class="review">需要核对：'+esc(q.reviewReason)+'</p>':'')+'<div class="options">'+opts+'</div>'+feedback+'</section></div>';
 }
 function setStatus(t){var e=document.getElementById('status');if(e)e.textContent=t;}
 function parseJsonRecords(source){
