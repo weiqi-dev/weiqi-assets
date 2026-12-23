@@ -85,7 +85,7 @@
       "summary": "支持股票代码与自然语言识别查询沪深、港股和美股行情，管理本地自选股，查看沪深 A 股融资融券余额，并分析东方财富股吧言论动向。",
       "path": "mini-apps/stock-quote/miniapp.json",
       "category": "财经",
-      "version": "1.1.19"
+      "version": "1.1.20"
     },
     {
       "id": "weather",
