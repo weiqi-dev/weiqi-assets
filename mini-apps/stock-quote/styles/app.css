@@ -216,6 +216,8 @@ footer { padding: 17px 3px 0; color: #aaaaaa; font-size: 10px; line-height: 1.7;
 .guba-dialog-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
 .guba-dialog-actions button { min-height: 33px; padding: 5px 9px; font-size: 11px; }
 .guba-dialog-refresh { background: #f5faff; color: #1677d2; }
+.guba-dialog-chat { display: grid; place-items: center; width: 34px; min-width: 34px; min-height: 33px; padding: 5px; border: 1px solid #dceaf7 !important; background: #f5faff; color: #1677d2; }
+.guba-dialog-chat:hover { background: #edf7ff; }
 .guba-dialog-close { background: #f5f5f5; color: #777777; }
 .guba-dialog-content { min-height: 0; overflow: auto; padding: 17px; white-space: pre-wrap; overflow-wrap: anywhere; color: #555555; font-size: 13px; line-height: 1.85; overscroll-behavior: contain; }
 @media (max-width: 480px) {
