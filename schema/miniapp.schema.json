@@ -46,7 +46,7 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "enum": ["pdf", "image", "text"] }
+          "items": { "enum": ["pdf", "image", "text", "*"] }
         }
       }
     },
