@@ -9,6 +9,7 @@
   "files": [
     "index.html",
     "styles/app.css",
+    "scripts/external-files.js",
     "scripts/main.js",
     "scripts/shared.js",
     "scripts/transfers.js",
