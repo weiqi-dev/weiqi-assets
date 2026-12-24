@@ -65,7 +65,7 @@ var generationPrompt=[
  '只输出 JSONL，每行一篇文章，格式：{"title":"标题","content":"含[[1]]空位的正文","source":{"kind":"generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","type":"generated","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","category":"语法考点","explanation":"简短解析"}]}。答案必须与选项对应，正文空位与题目一一对应。'
 ].join('\n');
 var promptBase=[
-'你负责整理英语语法选填材料。完整识别材料中的文章、空位和题目，尽量保留原文，不改写、不漏题。',
+'你负责整理英语语法选填材料。优先遵守用户补充说明指定的文章范围和数量；未指定范围时才识别材料中的全部文章。尽量保留原文，不改写。',
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
 '正文用 [[编号]] 标记空位。每题用 blankNumber 对应正文标记，number 在文章内连续编号，sourceNumber 保留原题号。题号不连续、分页或局部识别不清时，按上下文尽力匹配并标记 needsReview，不要因此丢弃整篇。',
 '补充选项必须围绕该空的语法考点、括号提示词/词性提示和上下文设计：先确定考点与正确形式，再生成三个有针对性的易混淆干扰项。提示词是动词时，按上下文考虑时态、语态、非谓语或词形；名词、形容词等按实际考点考虑单复数、比较级、词性变化等。不得随机拼凑无关选项。四个选项中必须只有一个最佳答案；若存在合理多解，标记 needsReview=true 并说明原因。',
@@ -237,7 +237,7 @@ function outputPrompt(mode,extra){
  return (mode==='AI 批量生成'?generationPrompt:promptBase)+'\n任务模式：'+mode+'\n'+(extra||'')+'\n'
   +'【必须完成文件输出】本次结果较长，必须使用 OutputService，不能只在普通回复中说已完成。'
   +'第一步调用 output_create，filename 使用 grammar-articles，format 必须为 json。'
-  +'第二步将全部文章按材料顺序序列化为 JSONL：每篇文章一个完整 JSON 对象，每个对象独占一行；不要外层 articles 数组，不要 Markdown 代码围栏。'
+  +'第二步仅将本次用户要求范围内的文章按材料顺序序列化为 JSONL：每篇文章一个完整 JSON 对象，每个对象独占一行；不得擅自扩展到未要求的文章；不要外层 articles 数组，不要 Markdown 代码围栏。'
   +'第三步必须分片调用 output_append，严禁一次性追加全部内容。每个分片控制在约 10000 个字符以内，按原始字符顺序连续切分；相邻分片直接拼接后必须得到完整 JSONL，不能插入、删除、重复或改动任何字符。每片都使用第一步返回的同一个 taskId，逐片等待成功后再追加下一片。'
   +'第四步所有分片成功追加后，必须调用 output_finalize，等待成功。不得遗漏 create、任一 append 或 finalize。'
   +'最终回复只简短说明文件已生成。';
@@ -300,7 +300,7 @@ async function generateArticles(extra,total){
 }
 async function importOne(input,files,pdfMode,fileName,index,total){
  var detail='处理输入单元 '+index+' / '+total+'，来源文件：'+(fileName||'粘贴文本')+'。'
-  +'一次性识别本输入中的全部文章和题目，按原顺序输出。文章逐篇独立，某篇局部无法识别时保留可读内容并标记待复核，不要影响其他文章。'
+  +'严格遵守用户补充说明中的范围和数量；若明确要求只导入第一篇/指定篇目，只输出对应文章，不得输出其他文章。未指定范围时才识别本附件中的全部文章和题目。按原顺序输出。文章逐篇独立，某篇局部无法识别时保留可读内容并标记待复核，不要影响其他文章。'
   +'source.kind 固定为 import，source.file 填来源文件名，能确定页码时填写 source.page，否则为 null。'
   +'已有选择题：原样保留正文空位、原选项文字及顺序，不重挖、不改写。已有纯填空题：保留空位和括号提示，结合提示词、语法考点及上下文补答案和三个针对性干扰项，组成四选一。普通文章：才自行挖空并出题。混合材料逐题判断。'
   +'答案不确定、题号/空位无法可靠对应、OCR 模糊或存在多解时，尽量保留题目并标记 needsReview，不猜答案、不静默修正。每题解析简洁说明语法考点和上下文依据；材料参考答案原样填写 sourceAnswer。';
@@ -329,9 +329,13 @@ async function run(mode,chosen,extra,count){
    return;
   }
   var units=[];
-  if(chosen&&typeof chosen.text==='string'&&chosen.text.trim())units.push({input:{text:chosen.text},files:[],name:'粘贴文本'});
   var selectedFiles=chosen&&Array.isArray(chosen.files)?chosen.files:[];
-  selectedFiles.forEach(function(file,index){units.push({input:undefined,files:[file],name:String(file&&file.name||('文件 '+(index+1)))});});
+  var supplementaryInstruction=String(chosen&&chosen.text||'').trim();
+  if(selectedFiles.length){
+   units.push({input:supplementaryInstruction?{supplementaryInstruction:supplementaryInstruction}:undefined,files:selectedFiles,name:selectedFiles.length===1?String(selectedFiles[0].name||'附件文件'):'附件文件（'+selectedFiles.length+' 个）'});
+  }else if(supplementaryInstruction){
+   units.push({input:{text:supplementaryInstruction},files:[],name:'粘贴文本'});
+  }
   if(!units.length)throw Error('没有收到可识别的文本或文件。');
   var imported=0,skipped=[],warnings=[],failed=[];
   for(var u=0;u<units.length;u++){
