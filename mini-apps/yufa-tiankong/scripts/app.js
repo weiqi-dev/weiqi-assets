@@ -62,7 +62,7 @@ var generationPrompt=[
  '根据给定主题创作指定数量的英语短文，语言自然，适合英语学习者。', 
  '在每篇文章中自然设置若干语法空位，用 [[1]]、[[2]] 标记；每个空位配一道四选一题，提供 A、B、C、D 四个选项、正确答案字母、语法考点和简短解析。',
  '只输出 JSONL，每行一篇文章，格式：{"title":"标题","content":"含[[1]]空位的正文","source":{"kind":"generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","type":"generated","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","category":"语法考点","explanation":"简短解析"}]}。答案必须与选项对应，正文空位与题目一一对应。'
-].join('\\n');
+].join('\n');
 var promptBase=[
 '你负责整理英语语法选填材料。完整识别材料中的文章、空位和题目，尽量保留原文，不改写、不漏题。',
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
