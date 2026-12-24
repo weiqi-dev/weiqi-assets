@@ -119,7 +119,7 @@ function validate(v,kind){
       // 按完整英文词/短语匹配，避免 for 命中 therefore 等单词内部的字符。
      letters.forEach(function(letter){
       var optionText=norm(options[letter]);
-      var escapedOption=optionText.replace(/[-/\\^$*+?.()|[\]{}]/g,'\\$&');
+      var escapedOption=optionText.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\var escapedOption=optionText.replace(/[-/\\^$*+?.()|[\]{}]/g,'\\$&');');
       var isMentioned=!!optionText&&(
        /^[a-z0-9][a-z0-9 '\\-]*$/i.test(optionText)
         ? new RegExp('(^|[^a-z0-9])'+escapedOption+'($|[^a-z0-9])','i').test(explanationText)
