@@ -201,7 +201,7 @@
       "summary": "AI 创作原创儿童绘本；支持删除绘本、逐字指读、录音一键开始/停止、最新录音播放及绘本卡片右上角的历史录音管理。",
       "path": "mini-apps/picture-book-reading/miniapp.json",
       "category": "教育",
-      "version": "1.0.9"
+      "version": "1.1.0"
     }
   ]
 }
