@@ -67,7 +67,7 @@ var generationPrompt=[
  '文章之间主题、人物或情节尽量不同；标题简短准确。不要重复同一故事模板。',
  '只输出 JSONL，每行一篇文章，不要 Markdown 或额外说明。每行结构：{"title":"标题","content":"带[[1]]标记的英文正文","source":{"kind":"generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","type":"generated","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"B","category":"语法考点","explanation":"简短解析"}]}。',
  '必须恰好输出指定篇数；确保每个正文空位都有且只有一道对应题目，所有题目都有四个非空选项和有效答案。'
-].join('\\n');
+].join('\n');
 var promptBase=[
 '你负责整理英语语法选填材料。完整识别材料中的文章、空位和题目，尽量保留原文，不改写、不漏题。',
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
@@ -204,7 +204,7 @@ function parseJsonRecords(source){
  return records;
 }
 function outputPrompt(mode,extra){
- return (mode==='AI 批量生成'?generationPrompt:promptBase)+'\\n任务模式：'+mode+'\\n'+(extra||'')+'\\n'
+ return (mode==='AI 批量生成'?generationPrompt:promptBase)+'\n任务模式：'+mode+'\n'+(extra||'')+'\n'
   +'【必须完成文件输出】本次结果较长，必须使用 OutputService，不能只在普通回复中说已完成。'
   +'第一步调用 output_create，filename 使用 grammar-articles，format 必须为 json。'
   +'第二步将全部文章按材料顺序序列化为 JSONL：每篇文章一个完整 JSON 对象，每个对象独占一行；不要外层 articles 数组，不要 Markdown 代码围栏。'
