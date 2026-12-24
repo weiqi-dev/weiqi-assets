@@ -1,9 +1,9 @@
 {
   "id": "picture-book-reading",
   "name": "绘本指读",
-  "description": "AI 创作原创儿童绘本，先确认故事文字，再生成简洁插画；支持逐字指读、录音保存和指读回放。",
+  "description": "AI 创作原创儿童绘本，支持删除绘本、逐字指读、录音一键开始/停止、最新录音播放及历史录音管理。",
   "type": "miniapp",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "entry": "index.html",
   "category": "教育",
   "files": [
