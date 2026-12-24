@@ -59,15 +59,10 @@ function generationContentKey(article){
   .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 }
 var generationPrompt=[
- '你是一名英语语法练习编写者。根据主题创作指定数量的原创英语短文，语言自然、情节清楚，适合英语学习者阅读。',
- '每篇约 150–220 词，设置 6–8 个有代表性的语法空位。空位应分布自然，覆盖不同语法点，不要为了凑题而出题。',
- '正文用 [[1]]、[[2]] 等标记空位，编号从 1 开始连续。每个空位必须对应一道题。',
- '每题提供 A、B、C、D 四个简短且有迷惑性的选项，只能有一个符合上下文的正确答案。干扰项应围绕该题语法点设计。',
- '答案 answer 只填写 A、B、C、D，必须指向实际正确选项；explanation 要明确写出正确答案文本，并与 answer 和 options 一致。',
- '文章之间主题、人物或情节尽量不同；标题简短准确。不要重复同一故事模板。',
- '只输出 JSONL，每行一篇文章，不要 Markdown 或额外说明。每行结构：{"title":"标题","content":"带[[1]]标记的英文正文","source":{"kind":"generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","type":"generated","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"B","category":"语法考点","explanation":"简短解析"}]}。',
- '必须恰好输出指定篇数；确保每个正文空位都有且只有一道对应题目，所有题目都有四个非空选项和有效答案。'
-].join('\n');
+ '根据给定主题创作指定数量的英语短文，语言自然，适合英语学习者。', 
+ '在每篇文章中自然设置若干语法空位，用 [[1]]、[[2]] 标记；每个空位配一道四选一题，提供 A、B、C、D 四个选项、正确答案字母、语法考点和简短解析。',
+ '只输出 JSONL，每行一篇文章，格式：{"title":"标题","content":"含[[1]]空位的正文","source":{"kind":"generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","type":"generated","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","category":"语法考点","explanation":"简短解析"}]}。答案必须与选项对应，正文空位与题目一一对应。'
+].join('\\n');
 var promptBase=[
 '你负责整理英语语法选填材料。完整识别材料中的文章、空位和题目，尽量保留原文，不改写、不漏题。',
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
