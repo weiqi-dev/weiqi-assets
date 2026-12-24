@@ -192,7 +192,7 @@
       "summary": "通用英语语法选填工具：支持 AI 生成或导入文本、PDF、图片；识别并保留已有填空题，补充语法干扰项、正确答案、考点和详细解析。",
       "path": "mini-apps/yufa-tiankong/miniapp.json",
       "category": "教育",
-      "version": "2.1.6"
+      "version": "2.1.7"
     }
   ]
 }
