@@ -193,6 +193,15 @@
       "path": "mini-apps/yufa-tiankong/miniapp.json",
       "category": "教育",
       "version": "2.1.15"
+    },
+    {
+      "id": "picture-book-reading",
+      "type": "miniapp",
+      "name": "绘本指读",
+      "summary": "AI 原创或参考已有绘本创作儿童绘本，先确认故事文字，再生成简洁插画；支持逐字指读、录音保存和指读时间轴回放。",
+      "path": "mini-apps/picture-book-reading/miniapp.json",
+      "category": "教育",
+      "version": "1.0.0"
     }
   ]
 }
