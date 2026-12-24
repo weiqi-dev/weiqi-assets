@@ -3,7 +3,7 @@
   "name": "绘本指读",
   "description": "AI 原创或参考已有绘本创作儿童绘本，先确认故事文字，再生成简洁插画；支持逐字指读、录音保存和指读回放。",
   "type": "miniapp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "entry": "index.html",
   "category": "教育",
   "files": [
