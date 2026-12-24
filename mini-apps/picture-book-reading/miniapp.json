@@ -3,7 +3,7 @@
   "name": "绘本指读",
   "description": "AI 创作原创儿童绘本，支持删除绘本、逐字指读、录音一键开始/停止、最新录音播放及历史录音管理。",
   "type": "miniapp",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "entry": "index.html",
   "category": "教育",
   "files": [
