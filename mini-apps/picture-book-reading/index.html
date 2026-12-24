@@ -135,6 +135,44 @@ textarea{background:#fffefa;border-color:#dce7dc}textarea:focus{outline-color:#b
 .reader-mode .reader-actions button{min-height:46px;border-radius:14px}
 @media(max-width:520px){.reader-mode .bookpage{padding:5px;border-radius:16px}.reader-mode .words{font-size:clamp(24px,6.2vw,31px);padding:8px 1px 3px}.reader-mode .char{min-width:40px;min-height:46px;margin:3px 2px}.reader-mode .reader-actions{margin-top:6px}.reader-mode .reader-actions button{min-height:44px}}
 
+
+/* Dreamy sky palette + icon-led labeled controls */
+:root{color-scheme:light;--bg:#f4f6ff;--ink:#46516d;--muted:#8791aa;--line:#e1e5f4;--green:#8298cc;--orange:#e9a18f}
+body{background:radial-gradient(ellipse at 8% 0%,#e5edff 0,transparent 38%),radial-gradient(ellipse at 100% 20%,#f0e8ff 0,transparent 36%),radial-gradient(ellipse at 50% 100%,#fff0eb 0,transparent 32%),#f6f7ff;color:#46516d}
+.logo{background:#e8eaff;border:1px solid #fff;box-shadow:0 4px 14px #7f8db51c}
+.brand h1{color:#59678e}.brand p{color:#8d96ad}
+.tabs{background:#ecebfa;border-color:#e0e1f2}.tab{color:#858ba8}.tab.active{background:#fff;color:#59658c;box-shadow:0 2px 8px #777eaa16}
+.panel{background:#fff;border-color:#e3e6f4;box-shadow:0 5px 18px #65739c0c}
+.intro{background:linear-gradient(135deg,#eaf0ff 0%,#f2edff 62%,#fff0ed 100%);border-color:#e3e5f5}.intro strong{color:#6678a8}.intro p,.hint{color:#8791aa}
+textarea{background:#fcfcff;border-color:#e0e4f3}textarea:focus{outline-color:#d1d7f2;border-color:#aab8e2}
+.user{background:#e8efff;color:#5a6e9d}.assistant{background:#f1edff;color:#71678f}
+.primary,.confirm{background:linear-gradient(135deg,#899ed3,#7889c3);box-shadow:0 4px 12px #7889c329}
+.secondary{background:#f0edfb;color:#6d7196}
+.proposal,.record-list-modal{background:#fff;border-color:#e2e5f3}.proposal h2{color:#5d6e9a}.story{border-color:#e9e7f4}.story b{color:#8793c0}
+.book{background:#fff;border-color:#e1e5f3;box-shadow:0 5px 15px #65739c0d}.cover{background:#edf1ff}.book strong{color:#536487}
+.book-delete{background:#fff0ee;color:#bd766e}
+.reader-head{color:#596b92}.reader-head button{color:#8793b1}
+.bookpage{background:#fff;border-color:#e1e5f3;box-shadow:0 8px 24px #65739c12}
+.art{background:#edf2ff;border-color:#e0e6f6}
+.page-history{background:#fff;border-color:#e1e5f3;color:#7a83b1}
+.words{color:#4d5b79}
+.char{background:#f0edff;border-color:#dcdaf3;color:#5c628b;box-shadow:0 2px 0 #e4e0f6}
+.char.active{background:#ffe3dc;border-color:#eba996;color:#a35d50;box-shadow:0 2px 0 #f3c4b8,0 0 0 1px #eba996}
+.read-hint{color:#7889b8}
+.reader-actions button{background:#f0effa;color:#697493;box-shadow:0 2px 7px #65739c0c}
+.reader-actions .read{background:#e9edff;color:#657db5}
+.reader-actions .listen{background:#fff0eb;color:#b87565}
+.record-option{background:#fff;border-color:#e1e5f3}.record-delete{background:#fff0ee;color:#bd766e}
+.modal-close{background:#f0effa;color:#707da4}
+.button-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:25px;height:25px;margin-right:8px;border-radius:9px;background:#ffffffa8;box-shadow:inset 0 0 0 1px #ffffffb8;font-size:15px;line-height:1}
+.reader-actions button{display:flex;align-items:center;justify-content:center;gap:0;padding:7px 10px}
+.reader-actions .button-icon{width:29px;height:29px;margin-right:9px;border-radius:10px;background:#ffffffc9;font-size:16px}
+.reader-actions .read .button-icon{background:#fff9}
+.reader-actions .listen .button-icon{background:#fff9}
+.primary .button-icon,.confirm .button-icon{background:#ffffff30;box-shadow:inset 0 0 0 1px #ffffff30}
+.book-delete .button-icon,.record-delete .button-icon{background:#fff9}
+@media(max-width:390px){.reader-actions button{padding:6px 7px}.reader-actions .button-icon{width:26px;height:26px;margin-right:7px}}
+
 </style></head><body><main class="app">
 <header><div class="logo">📖</div><div class="brand"><h1>绘本指读</h1><p>一起听故事，一字一字读出来</p></div></header>
 <nav class="tabs"><button class="tab active" data-tab="create">✨ AI生成</button><button class="tab" data-tab="library">📚 已生成</button></nav>
@@ -157,7 +195,7 @@ function messagesText(){return messages.map(function(m){return (m.role==='user'?
 function chatPrompt(){return '你是儿童原创绘本策划编辑。本小程序只创作原创故事，不引用、参考、复述或改编任何已有绘本、书籍、影视作品及其角色、情节或独特表达。用户给出简单故事想法后，直接生成完整原创绘本方案供用户审核，不要先追问年龄、页数、主题细节或其他要求；缺少的信息自行采用合理默认值（适读年龄约4-7岁、8页）。这是给孩子逐字指读的绘本，文字必须短小、简单、好读：每页通常1句，约8-18个汉字，尽量不超过25个汉字；使用孩子日常熟悉的词语和常见汉字，避免生僻字、难字、成语、复杂句式和抽象表达；句子自然、有画面感，适合孩子跟读和大声朗读。宁可简洁，也不要堆砌描述。如果用户只给出现有作品名称或要求参考/改编已有作品，简短说明目前只支持AI原创，请用户给一个自己的故事想法；不要据此生成方案。用户明确点击确认后程序才生成插画。故事角色、世界观、情节和文字都应原创，适合儿童朗读；插画统一使用简洁准确的简笔画，不展示或询问绘画细节。只返回JSON：{"reply":"简短自然回复","proposal":{"title":"书名","age":"适读年龄","pageCount":8,"summary":"故事简介","pages":[{"text":"每页完整文字"}]}}。只有用户输入完全没有故事方向时，才用一句简短问题询问；用户提出修改时返回完整更新方案。对话历史：'+messagesText();}
 async function send(){if(busy)return;var t=$('message').value.trim();if(!t)return;$('message').value='';messages.push({role:'user',text:t});bubble('user',t);busy=true;$('send').disabled=true;say('busy','AI 正在整理故事方案…');try{var r=await window.miniapp.llm.execute({prompt:chatPrompt(),input:{mode:'auto',messages:messages,proposal:plan}});var v=r&&r.data&&typeof r.data==='object'?r.data:parse(r&&r.text);var reply=String(v.reply||'我整理了一下。');messages.push({role:'assistant',text:reply});bubble('assistant',reply);if(v.proposal&&Array.isArray(v.proposal.pages)){plan=v.proposal;showPlan()}else{plan=null;$('proposal').replaceChildren()} }catch(e){bubble('assistant','没有成功整理方案：'+(e.message||'请重试'))}finally{busy=false;$('send').disabled=false;say('busy','')}}
 function bubble(role,text){var d=document.createElement('div');d.className='bubble '+role;d.textContent=text;$('chat').append(d);$('chat').scrollTop=$('chat').scrollHeight}
-function showPlan(){var root=$('proposal');root.replaceChildren();if(!plan)return;var shade=document.createElement('div');shade.className='modal-shade';shade.onclick=function(e){if(e.target===shade)closePlan()};var box=document.createElement('div');box.className='proposal';var top=document.createElement('div');top.className='modal-head';var h=document.createElement('h2');h.textContent=plan.title||'绘本方案';h.style.margin='0';var close=button('✕',closePlan);close.className='modal-close';top.append(h,close);box.append(top);var meta=document.createElement('div');meta.className='meta';meta.textContent=(plan.age||'适读年龄约4-7岁')+' · '+plan.pages.length+'页 · 原创故事';var desc=document.createElement('p');desc.className='hint';desc.textContent=plan.summary||'';box.append(meta,desc);plan.pages.forEach(function(p,i){var row=document.createElement('div');row.className='story';var label=document.createElement('b');label.textContent='第 '+(i+1)+' 页';var txt=document.createElement('p');txt.textContent=p.text||'';row.append(label,txt);box.append(row)});var ok=document.createElement('button');ok.className='confirm';ok.textContent='✓ 确认方案，生成绘本';ok.onclick=generate;box.append(ok);shade.append(box);root.append(shade)}
+function showPlan(){var root=$('proposal');root.replaceChildren();if(!plan)return;var shade=document.createElement('div');shade.className='modal-shade';shade.onclick=function(e){if(e.target===shade)closePlan()};var box=document.createElement('div');box.className='proposal';var top=document.createElement('div');top.className='modal-head';var h=document.createElement('h2');h.textContent=plan.title||'绘本方案';h.style.margin='0';var close=button('✕',closePlan);close.className='modal-close';top.append(h,close);box.append(top);var meta=document.createElement('div');meta.className='meta';meta.textContent=(plan.age||'适读年龄约4-7岁')+' · '+plan.pages.length+'页 · 原创故事';var desc=document.createElement('p');desc.className='hint';desc.textContent=plan.summary||'';box.append(meta,desc);plan.pages.forEach(function(p,i){var row=document.createElement('div');row.className='story';var label=document.createElement('b');label.textContent='第 '+(i+1)+' 页';var txt=document.createElement('p');txt.textContent=p.text||'';row.append(label,txt);box.append(row)});var ok=document.createElement('button');ok.className='confirm';setButtonLabel(ok,'✓ 确认方案，生成绘本');ok.onclick=generate;box.append(ok);shade.append(box);root.append(shade)}
 function closePlan(){if(busy)return;$('proposal').replaceChildren();setTimeout(function(){$('message').focus()},50)}
 function svgFallback(){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450"><rect width="600" height="450" rx="20" fill="#fff8eb"/><circle cx="300" cy="205" r="72" fill="#f3dfc3" stroke="#76604b" stroke-width="5"/><circle cx="275" cy="190" r="6" fill="#463c32"/><circle cx="325" cy="190" r="6" fill="#463c32"/><path d="M280 225 Q300 245 320 225" fill="none" stroke="#76604b" stroke-width="5" stroke-linecap="round"/></svg>'}
 var tags={svg:1,g:1,path:1,circle:1,ellipse:1,rect:1,line:1,polyline:1,polygon:1},attrs={viewBox:1,width:1,height:1,xmlns:1,d:1,cx:1,cy:1,r:1,rx:1,ry:1,x:1,y:1,x1:1,x2:1,y1:1,y2:1,points:1,fill:1,stroke:1,'stroke-width':1,'stroke-linecap':1,'stroke-linejoin':1,opacity:1,transform:1};
@@ -169,7 +207,7 @@ function current(){return db.books.find(function(b){return b.id===bookId})}
 function recordsFor(b,p){return (b.recordings||[]).filter(function(r){return r.page===p}).sort(function(a,b){return b.createdAt-a.createdAt})}
 function openBook(id){bookId=id;pageIndex=0;active=-1;tab('reader');renderReader()}
 function renderReader(){var b=current();if(!b){tab('library');return}var p=b.pages[pageIndex],root=$('reader');root.hidden=false;root.replaceChildren();var head=document.createElement('div');head.className='reader-head';var back=button('‹ 已生成',function(){stopReplay();tab('library')});var title=document.createElement('strong');title.textContent=b.title;var count=document.createElement('span');count.textContent=(pageIndex+1)+' / '+b.pages.length;head.append(back,title,count);var panel=document.createElement('div');panel.className='bookpage';var art=document.createElement('div');art.className='art';art.innerHTML=cleanSvg(p.svg);var history=button('🕘',function(){showRecordingHistory(b,pageIndex)});history.className='page-history';history.setAttribute('aria-label','本页历史录音');art.append(history);var hint=document.createElement('div');hint.className='read-hint';hint.textContent=recording?'请按顺序点击文字，读出每一个字':replay?'正在按录音时的顺序逐字回放':'';var words=document.createElement('div');words.className='words';Array.from(p.text).forEach(function(ch,i){var s=document.createElement('span');s.className='char'+(active===i?' active':'');s.textContent=ch;if(!punct.test(ch))s.onclick=function(){if(recording)events.push({charIndex:i,time:Math.max(0,Date.now()-startedAt)});active=i;renderReader()};words.append(s)});panel.append(art,hint,words);var actions=document.createElement('div');actions.className='reader-actions';var prev=button('← 上一页',function(){change(-1)}),next=button('下一页 →',function(){change(1)}),read=button(recording?'⏹ 停一停':'🎙 我来念',toggleRecord),listen=button(replay?'⏹ 停止':'🔊 听我念',togglePlayback);prev.disabled=pageIndex===0||recording;next.disabled=pageIndex===b.pages.length-1||recording;read.className='read';listen.className='listen';listen.disabled=recording||(!replay&&!recordsFor(b,pageIndex).length);actions.append(prev,next,read,listen);root.append(head,panel,actions)}
-function button(text,fn){var b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+function setButtonLabel(b,text){var m=String(text).match(/^([^\\p{L}\\p{N}\\s]{1,3})\\s+(.+)$/u);b.replaceChildren();if(m){var icon=document.createElement('span');icon.className='button-icon';icon.textContent=m[1];var label=document.createElement('span');label.className='button-label';label.textContent=m[2];b.append(icon,label)}else b.textContent=text;return b}function button(text,fn){var b=document.createElement('button');setButtonLabel(b,text);b.onclick=fn;return b}
 function change(n){stopReplay();pageIndex=Math.max(0,Math.min(current().pages.length-1,pageIndex+n));active=-1;renderReader()}
 function elapsedRecordingMs(){return Math.max(0,Date.now()-startedAt-pausedTotal-(recordPaused?Date.now()-pauseStartedAt:0))}
 async function toggleRecord(){if(recording){await stopRecord();return}try{var r=await window.miniapp.audio.record.start();recording=true;startedAt=Number(r.startedAt)||Date.now();events=[];active=-1;renderReader()}catch(e){say('busy','无法录音：'+(e.message||'请检查麦克风权限'))}}
@@ -183,7 +221,7 @@ function stopReplay(){if(replayTimer)clearTimeout(replayTimer);replayTimer=null;
 async function deleteBook(b){if(!window.confirm('确定删除绘本《'+b.title+'》及其全部录音吗？'))return;try{if(bookId===b.id&&recording)await stopRecord();if(bookId===b.id&&replay)stopReplay();for(var i=0;i<(b.recordings||[]).length;i++){try{await window.miniapp.audio.delete(b.recordings[i].audioId)}catch(e){}}if(bookId===b.id){bookId=null;$('reader').replaceChildren()}db.books=db.books.filter(function(x){return x.id!==b.id});await save();renderBooks();say('busy','绘本已删除。')}catch(e){say('busy','删除绘本失败：'+(e.message||'请重试'))}}
 document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){tab(b.dataset.tab)}});
 
-$('send').textContent='➤ 发送';$('send').onclick=send;$('message').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+setButtonLabel($('send'),'➤ 发送');$('send').onclick=send;$('message').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
 async function init(){try{var v=await window.miniapp.storage.get(KEY);if(v&&Array.isArray(v.books))db=v}catch(e){}renderBooks()}
 init();
 })();
