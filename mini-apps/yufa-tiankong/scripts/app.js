@@ -116,7 +116,20 @@ function validate(v,kind){
      var explanationText=norm(q.explanation||''),matched=[],bestLength=0;
      letters.forEach(function(letter){
       var optionText=norm(options[letter]);
+      // 按完整英文词/短语匹配，避免 for 命中 therefore 等单词内部的字符。
+      var escapedOption=optionText.replace(/[.*+?^${}()|[\]\\]/g,'\\     letters.forEach(function(letter){
+      var optionText=norm(options[letter]);
       if(optionText&&explanationText.indexOf(optionText)>=0){
+       if(optionText.length>bestLength){matched=[letter];bestLength=optionText.length;}
+       else if(optionText.length===bestLength)matched.push(letter);
+      }
+     });');
+      var isMentioned=!!optionText&&(
+       /^[a-z0-9][a-z0-9 '\\-]*$/i.test(optionText)
+        ? new RegExp('(^|[^a-z0-9])'+escapedOption+'($|[^a-z0-9])','i').test(explanationText)
+        : explanationText.indexOf(optionText)>=0
+      );
+      if(isMentioned){
        if(optionText.length>bestLength){matched=[letter];bestLength=optionText.length;}
        else if(optionText.length===bestLength)matched.push(letter);
       }
