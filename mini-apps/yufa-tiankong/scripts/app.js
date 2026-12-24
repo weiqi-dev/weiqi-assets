@@ -114,9 +114,7 @@ function validate(v,kind){
     // 原材料已有选择题保留原始选项与答案顺序，不做自动改写。
     if(type!=='multiple_choice'&&answerValid&&optionsValid){
      var explanationText=norm(q.explanation||''),matched=[],bestLength=0;
-     letters.forEach(function(letter){
-      var optionText=norm(options[letter]);
-      // 按完整英文词/短语匹配，避免 for 命中 therefore 等单词内部的字符。
+     // 按完整英文词/短语匹配，避免 for 命中 therefore 等单词内部的字符。
      letters.forEach(function(letter){
       var optionText=norm(options[letter]);
       var isMentioned=false;
