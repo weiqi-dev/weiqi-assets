@@ -115,6 +115,17 @@ function validate(v,kind){
     var answerValid=letters.indexOf(answer)>=0;
     var optionsValid=Object.keys(rawOptions).length===4&&letters.every(function(letter){return !!options[letter];});
     var type=['multiple_choice','fill_blank','generated'].includes(q.type)?q.type:(optionsValid?'multiple_choice':'fill_blank');
+    // 原材料已有选择题必须保留原选项顺序；补选项的填空题则打乱位置，并同步修正答案字母。
+    if(type!=='multiple_choice'&&answerValid&&optionsValid){
+     var shuffled=['A','B','C','D'];
+     for(var si=shuffled.length-1;si>0;si--){
+      var sj=Math.floor(Math.random()*(si+1)),tmp=shuffled[si];
+      shuffled[si]=shuffled[sj];shuffled[sj]=tmp;
+     }
+     var reordered={};
+     shuffled.forEach(function(oldLetter,index){reordered[letters[index]]=options[oldLetter];if(oldLetter===answer)answer=letters[index];});
+     options=reordered;
+    }
     var generated=kind==='generated'||(a.source&&a.source.kind==='generated');
     // AI 生成时忽略模型没有给出具体原因的泛化 needsReview 标记；
     // 只有答案无法匹配、选项不足或明确指出的歧义才进入待复核。
