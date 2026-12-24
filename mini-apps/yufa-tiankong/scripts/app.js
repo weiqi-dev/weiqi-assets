@@ -1,6 +1,7 @@
 (function(){
 'use strict';
 var root=document.getElementById('app'), key='grammar-choice-v2', data={articles:[],answers:{}}, current=null, selected=null, focused=null, busy=false, removePending=null, idCounter=0;
+var articleInputOptions={title:'导入文章',hint:'导入英语文章或已有语法填空题。可以直接粘贴内容，也可以添加 PDF、图片或文本文件；原有空位和选项会尽量保留。',placeholder:'粘贴英语文章或语法填空题内容，也可填写补充说明……',attachText:'📎 添加文章文件',submitText:'识别并导入'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function displayQuestionNumber(value,fallback){
  var text=String(value==null?'':value).trim();
@@ -363,7 +364,7 @@ async function run(mode,chosen,extra,count){
 function bindHome(){
  document.getElementById('generate').onclick=function(){var p=document.getElementById('generator');p.hidden=!p.hidden;};
  document.getElementById('create').onclick=function(){run('AI 生成',null,document.getElementById('topic').value,document.getElementById('article-count').value);};
- document.getElementById('import').onclick=async function(){try{var v=await window.miniapp.input.request();if(v)await run('导入材料识别',v,'');}catch(e){setStatus(e.message||String(e));}};
+ document.getElementById('import').onclick=async function(){try{var v=await window.miniapp.input.request(articleInputOptions);if(v)await run('导入材料识别',v,'');}catch(e){setStatus(e.message||String(e));}};
  document.querySelectorAll('[data-id]').forEach(function(b){b.onclick=function(){current=b.dataset.id;selected=null;render();};});
 }
 function bindPractice(a){
@@ -378,7 +379,7 @@ function bindPractice(a){
 var externalImportStarted=false,appInitialized=false,externalImportPending=false;
 async function startExternalImport(){
  if(externalImportStarted||!appInitialized)return;externalImportStarted=true;
- try{var chosen=await window.miniapp.input.request();if(chosen)await run('导入材料识别',chosen,'');else setStatus('已取消文件导入。');}
+ try{var chosen=await window.miniapp.input.request(articleInputOptions);if(chosen)await run('导入材料识别',chosen,'');else setStatus('已取消文件导入。');}
  catch(e){setStatus((e&&e.message?e.message:String(e))+'；此前已保存的文章不会丢失。');}
 }
 window.addEventListener('weiqi-miniapp-external-file',function(){externalImportPending=true;void startExternalImport();});
