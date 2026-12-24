@@ -209,6 +209,37 @@ textarea{background:#fffef9;border-color:#dce3d5}textarea:focus{outline-color:#c
 .book-delete .button-icon,.record-delete .button-icon{background:#ffffffb8}
 @media(max-width:390px){.reader-actions button{padding:6px 7px}.reader-actions .button-icon{width:27px;height:27px;margin-right:7px}}
 
+
+/* Reader refinements: transparent icons and artwork-sized page layout */
+.button-icon,.reader-actions .button-icon,.primary .button-icon,.confirm .button-icon,.book-delete .button-icon,.record-delete .button-icon{
+  background:transparent!important;
+  box-shadow:none!important;
+  border:0!important;
+}
+.reader-mode .bookpage{
+  flex:0 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+.reader-mode .art{
+  flex:0 1 auto;
+  width:100%;
+  height:auto;
+  min-height:0;
+  aspect-ratio:auto;
+  padding:0;
+  overflow:visible;
+}
+.reader-mode .art svg{
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:min(58vh,620px);
+  object-fit:contain;
+}
+.reader-mode .words{padding-top:clamp(8px,1.5vh,14px)}
+
 </style></head><body><main class="app">
 <header><div class="logo">📖</div><div class="brand"><h1>绘本指读</h1><p>一起听故事，一字一字读出来</p></div></header>
 <nav class="tabs"><button class="tab active" data-tab="create">✨ AI生成</button><button class="tab" data-tab="library">📚 已生成</button></nav>
