@@ -63,7 +63,7 @@ var generationPrompt=[
  '每篇约 150–220 词，设置 6–8 个有代表性的语法空位。空位应分布自然，覆盖不同语法点，不要为了凑题而出题。',
  '正文用 [[1]]、[[2]] 等标记空位，编号从 1 开始连续。每个空位必须对应一道题。',
  '每题提供 A、B、C、D 四个简短且有迷惑性的选项，只能有一个符合上下文的正确答案。干扰项应围绕该题语法点设计。',
- '答案 answer 只填写 A、B、C、D。每题提供简短的 category 和 explanation，说明考点及判断依据。',
+ '答案 answer 只填写 A、B、C、D，必须指向实际正确选项；explanation 要明确写出正确答案文本，并与 answer 和 options 一致。',
  '文章之间主题、人物或情节尽量不同；标题简短准确。不要重复同一故事模板。',
  '只输出 JSONL，每行一篇文章，不要 Markdown 或额外说明。每行结构：{"title":"标题","content":"带[[1]]标记的英文正文","source":{"kind":"generated","file":"","page":null},"questions":[{"number":1,"blankNumber":"1","type":"generated","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"B","category":"语法考点","explanation":"简短解析"}]}。',
  '必须恰好输出指定篇数；确保每个正文空位都有且只有一道对应题目，所有题目都有四个非空选项和有效答案。'
@@ -73,7 +73,7 @@ var promptBase=[
 '逐题判断类型：multiple_choice=原题已有选项，原文空位和选项原样保留；fill_blank=原题已有空位但没有选项，保留空位及括号提示，补答案并生成四选一；generated=普通文章原本没有空位，才自行设题。',
 '正文用 [[编号]] 标记空位。每题用 blankNumber 对应正文标记，number 在文章内连续编号，sourceNumber 保留原题号。题号不连续、分页或局部识别不清时，按上下文尽力匹配并标记 needsReview，不要因此丢弃整篇。',
 '补充选项必须围绕该空的语法考点、括号提示词/词性提示和上下文设计：先确定考点与正确形式，再生成三个有针对性的易混淆干扰项。提示词是动词时，按上下文考虑时态、语态、非谓语或词形；名词、形容词等按实际考点考虑单复数、比较级、词性变化等。不得随机拼凑无关选项。四个选项中必须只有一个最佳答案；若存在合理多解，标记 needsReview=true 并说明原因。',
-'答案必须结合完整句意和上下文判断。answer 只能填写正确选项编号 A、B、C、D 之一，不能填写答案单词或句子。options 必须是包含 A、B、C、D 四个键的对象，每个键对应选项文本。sourceAnswer 可保存材料原始答案文本，仅供展示，不参与判题。无法确认答案编号、选项不完整或答案有歧义时标记 needsReview=true，不要猜。',
+'答案必须结合完整句意和上下文判断。answer 只能填写正确选项编号 A、B、C、D 之一，不能填写答案单词或句子。explanation 必须明确写出正确选项对应的答案文本，且 answer 字母必须指向该选项；提交前逐题核对 answer、options 和 explanation 三者一致。options 必须是包含 A、B、C、D 四个键的对象，每个键对应选项文本。sourceAnswer 可保存材料原始答案文本，仅供展示，不参与判题。无法确认答案编号、选项不完整或答案有歧义时标记 needsReview=true，不要猜。',
 '标题优先提取材料中该篇文章真实标题，不要把正文第一句话当标题；没有明确标题时，根据文章主旨拟一个简短准确的标题。',
 '每题填写 category（具体语法考点）、explanation（结合上下文解释答案，1-2句）和简洁的 optionExplanations；example 可选。原题选项及顺序必须保留，依次放入 A、B、C、D。',
 "每篇文章输出一个独立对象，字段结构：{\"title\":\"标题\",\"content\":\"带[[1]]标记的正文\",\"source\":{\"kind\":\"import|generated\",\"file\":\"\",\"page\":null},\"questions\":[{\"number\":1,\"blankNumber\":\"1\",\"sourceNumber\":\"原题号\",\"type\":\"multiple_choice|fill_blank|generated\",\"options\":{\"A\":\"选项文本\",\"B\":\"选项文本\",\"C\":\"选项文本\",\"D\":\"选项文本\"},\"originalOptions\":[],\"answer\":\"B\",\"sourceAnswer\":\"原始答案文本，可为空\",\"category\":\"语法考点\",\"explanation\":\"上下文解析\",\"example\":null,\"optionExplanations\":{},\"needsReview\":false,\"reviewReason\":\"\"}]}。",
@@ -115,6 +115,19 @@ function validate(v,kind){
     var answerValid=letters.indexOf(answer)>=0;
     var optionsValid=Object.keys(rawOptions).length===4&&letters.every(function(letter){return !!options[letter];});
     var type=['multiple_choice','fill_blank','generated'].includes(q.type)?q.type:(optionsValid?'multiple_choice':'fill_blank');
+    // 补选项题先用解析核对模型答案：若解析明确包含某个选项文本，以解析指向的选项为准。
+    // 原材料已有选择题保留原始选项与答案顺序，不做自动改写。
+    if(type!=='multiple_choice'&&answerValid&&optionsValid){
+     var explanationText=norm(q.explanation||''),matched=[],bestLength=0;
+     letters.forEach(function(letter){
+      var optionText=norm(options[letter]);
+      if(optionText&&explanationText.indexOf(optionText)>=0){
+       if(optionText.length>bestLength){matched=[letter];bestLength=optionText.length;}
+       else if(optionText.length===bestLength)matched.push(letter);
+      }
+     });
+     if(matched.length===1)answer=matched[0];
+    }
     // 原材料已有选择题必须保留原选项顺序；补选项的填空题则打乱位置，并同步修正答案字母。
     if(type!=='multiple_choice'&&answerValid&&optionsValid){
      var shuffled=['A','B','C','D'];
