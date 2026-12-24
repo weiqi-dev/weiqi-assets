@@ -119,12 +119,15 @@ function validate(v,kind){
       // 按完整英文词/短语匹配，避免 for 命中 therefore 等单词内部的字符。
      letters.forEach(function(letter){
       var optionText=norm(options[letter]);
-      var escapedOption=optionText.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\var escapedOption=optionText.replace(/[-/\\^$*+?.()|[\]{}]/g,'\\$&');');
-      var isMentioned=!!optionText&&(
-       /^[a-z0-9][a-z0-9 '\\-]*$/i.test(optionText)
-        ? new RegExp('(^|[^a-z0-9])'+escapedOption+'($|[^a-z0-9])','i').test(explanationText)
-        : explanationText.indexOf(optionText)>=0
-      );
+      var isMentioned=false;
+      if(optionText&&/^[a-z0-9][a-z0-9 '\\-]*$/i.test(optionText)){
+       var pos=explanationText.indexOf(optionText);
+       while(pos>=0){
+        var before=pos>0?explanationText.charAt(pos-1):'',after=explanationText.charAt(pos+optionText.length)||'';
+        if(!/[a-z0-9]/i.test(before)&&!/[a-z0-9]/i.test(after)){isMentioned=true;break;}
+        pos=explanationText.indexOf(optionText,pos+1);
+       }
+      }else if(optionText){isMentioned=explanationText.indexOf(optionText)>=0;}
       if(isMentioned){
        if(optionText.length>bestLength){matched=[letter];bestLength=optionText.length;}
        else if(optionText.length===bestLength)matched.push(letter);
