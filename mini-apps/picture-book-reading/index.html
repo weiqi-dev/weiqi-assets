@@ -173,6 +173,42 @@ textarea{background:#fcfcff;border-color:#e0e4f3}textarea:focus{outline-color:#d
 .book-delete .button-icon,.record-delete .button-icon{background:#fff9}
 @media(max-width:390px){.reader-actions button{padding:6px 7px}.reader-actions .button-icon{width:26px;height:26px;margin-right:7px}}
 
+
+/* Forest nature palette */
+:root{--bg:#f4f1e6;--ink:#344b3b;--muted:#7f8c78;--line:#dfe3d2;--green:#315f45;--orange:#c39a35}
+body{background:radial-gradient(ellipse at 8% 0%,#e7edda 0,transparent 38%),radial-gradient(ellipse at 100% 24%,#f3ead2 0,transparent 35%),#f4f1e6;color:#344b3b}
+.logo{background:#e2ead8;box-shadow:0 4px 14px #315f451c}
+.brand h1{color:#365b43}.brand p{color:#84917c}
+.tabs{background:#e7e9dc;border-color:#d9dfcf}.tab{color:#7b8877}.tab.active{color:#355b42}
+.panel{background:#fffdf6;border-color:#e1e4d7}
+.intro{background:linear-gradient(135deg,#e7efdf 0%,#f6f0dc 100%);border-color:#dce5d5}.intro strong{color:#3e6649}
+textarea{background:#fffef9;border-color:#dce3d5}textarea:focus{outline-color:#c5d3b9;border-color:#91ad91}
+.user{background:#e4eddf;color:#3f6448}.assistant{background:#f4efdf;color:#665d42}
+.primary,.confirm{background:linear-gradient(135deg,#477a55,#315f45);box-shadow:0 4px 12px #315f4528}
+.secondary{background:#e9ecdf;color:#52684e}
+.proposal,.record-list-modal{background:#fffdf6;border-color:#dfe4d5}.proposal h2{color:#3f6548}.story b{color:#668b52}
+.book{background:#fffdf6;border-color:#dfe4d5}.cover{background:#e8efdf}.book strong{color:#3d5d43}
+.reader-head{color:#3f6348}.reader-head button{color:#728b72}
+.bookpage{background:#fffdf7;border-color:#dfe4d5}
+.art{background:#f1eddd;border-color:#e4e1ce}
+.page-history{background:#fffdf7;border-color:#dce3d4;color:#557a56}
+.words{color:#3b5842}
+.char{background:#e8efdf;border-color:#cbd9c4;color:#3f6248;box-shadow:0 2px 0 #d5e0cc}
+.char.active{background:#f4df9c;border-color:#d0a83f;color:#5d4a19;box-shadow:0 2px 0 #e4c66e,0 0 0 1px #d0a83f}
+.read-hint{color:#5d805b}
+.reader-actions button{background:#e9eddf;color:#506a53}
+.reader-actions .read{background:#dcebdd;color:#315f45}
+.reader-actions .listen{background:#f5edcf;color:#80621c}
+.record-option{background:#fffdf7;border-color:#dfe4d5}.record-delete{background:#f8ece5;color:#a75f49}
+.modal-close{background:#e9eddf;color:#506a53}
+.button-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:27px;height:27px;margin-right:8px;border-radius:9px;background:#ffffffa8;color:currentColor;box-shadow:inset 0 0 0 1px #315f451c}
+.button-icon svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.reader-actions .button-icon{width:30px;height:30px;margin-right:9px;border-radius:10px;background:#ffffffb8}
+.reader-actions .button-icon svg{width:19px;height:19px}
+.primary .button-icon,.confirm .button-icon{background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff38}
+.book-delete .button-icon,.record-delete .button-icon{background:#ffffffb8}
+@media(max-width:390px){.reader-actions button{padding:6px 7px}.reader-actions .button-icon{width:27px;height:27px;margin-right:7px}}
+
 </style></head><body><main class="app">
 <header><div class="logo">📖</div><div class="brand"><h1>绘本指读</h1><p>一起听故事，一字一字读出来</p></div></header>
 <nav class="tabs"><button class="tab active" data-tab="create">✨ AI生成</button><button class="tab" data-tab="library">📚 已生成</button></nav>
@@ -207,7 +243,20 @@ function current(){return db.books.find(function(b){return b.id===bookId})}
 function recordsFor(b,p){return (b.recordings||[]).filter(function(r){return r.page===p}).sort(function(a,b){return b.createdAt-a.createdAt})}
 function openBook(id){bookId=id;pageIndex=0;active=-1;tab('reader');renderReader()}
 function renderReader(){var b=current();if(!b){tab('library');return}var p=b.pages[pageIndex],root=$('reader');root.hidden=false;root.replaceChildren();var head=document.createElement('div');head.className='reader-head';var back=button('‹ 已生成',function(){stopReplay();tab('library')});var title=document.createElement('strong');title.textContent=b.title;var count=document.createElement('span');count.textContent=(pageIndex+1)+' / '+b.pages.length;head.append(back,title,count);var panel=document.createElement('div');panel.className='bookpage';var art=document.createElement('div');art.className='art';art.innerHTML=cleanSvg(p.svg);var history=button('🕘',function(){showRecordingHistory(b,pageIndex)});history.className='page-history';history.setAttribute('aria-label','本页历史录音');art.append(history);var hint=document.createElement('div');hint.className='read-hint';hint.textContent=recording?'请按顺序点击文字，读出每一个字':replay?'正在按录音时的顺序逐字回放':'';var words=document.createElement('div');words.className='words';Array.from(p.text).forEach(function(ch,i){var s=document.createElement('span');s.className='char'+(active===i?' active':'');s.textContent=ch;if(!punct.test(ch))s.onclick=function(){if(recording)events.push({charIndex:i,time:Math.max(0,Date.now()-startedAt)});active=i;renderReader()};words.append(s)});panel.append(art,hint,words);var actions=document.createElement('div');actions.className='reader-actions';var prev=button('← 上一页',function(){change(-1)}),next=button('下一页 →',function(){change(1)}),read=button(recording?'⏹ 停一停':'🎙 我来念',toggleRecord),listen=button(replay?'⏹ 停止':'🔊 听我念',togglePlayback);prev.disabled=pageIndex===0||recording;next.disabled=pageIndex===b.pages.length-1||recording;read.className='read';listen.className='listen';listen.disabled=recording||(!replay&&!recordsFor(b,pageIndex).length);actions.append(prev,next,read,listen);root.append(head,panel,actions)}
-function setButtonLabel(b,text){var m=String(text).match(/^([^\p{L}\p{N}\s]{1,3})\s+(.+)$/u);b.replaceChildren();if(m){var icon=document.createElement('span');icon.className='button-icon';icon.textContent=m[1];var label=document.createElement('span');label.className='button-label';label.textContent=m[2];b.append(icon,label)}else b.textContent=text;return b}function button(text,fn){var b=document.createElement('button');setButtonLabel(b,text);b.onclick=fn;return b}
+var iconSvg={
+'‹':'<path d="m15 18-6-6 6-6"/>',
+'←':'<path d="m15 18-6-6 6-6"/><path d="M9 12h11"/>',
+'→':'<path d="m9 18 6-6-6-6"/><path d="M4 12h11"/>',
+'▶':'<path d="m8 5 11 7-11 7z"/>',
+'⏹':'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+'🎙':'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/>',
+'🔊':'<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>',
+'🕘':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+'🗑':'<path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/>',
+'➤':'<path d="m4 4 17 8-17 8 3-8z"/><path d="M7 12h14"/>',
+'✕':'<path d="m6 6 12 12M18 6 6 18"/>'
+};
+function setButtonLabel(b,text){var value=String(text),m=value.match(/^([^\p{L}\p{N}\s]{1,3})(?:\s+(.+))?$/u);b.replaceChildren();if(m&&iconSvg[m[1]]){var icon=document.createElement('span');icon.className='button-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" focusable="false">'+iconSvg[m[1]]+'</svg>';b.append(icon);if(m[2]){var label=document.createElement('span');label.className='button-label';label.textContent=m[2];b.append(label)}}else b.textContent=value;return b}function button(text,fn){var b=document.createElement('button');setButtonLabel(b,text);b.onclick=fn;return b}
 function change(n){stopReplay();pageIndex=Math.max(0,Math.min(current().pages.length-1,pageIndex+n));active=-1;renderReader()}
 function elapsedRecordingMs(){return Math.max(0,Date.now()-startedAt-pausedTotal-(recordPaused?Date.now()-pauseStartedAt:0))}
 async function toggleRecord(){if(recording){await stopRecord();return}try{var r=await window.miniapp.audio.record.start();recording=true;startedAt=Number(r.startedAt)||Date.now();events=[];active=-1;renderReader()}catch(e){say('busy','无法录音：'+(e.message||'请检查麦克风权限'))}}
