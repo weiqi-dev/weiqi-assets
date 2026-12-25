@@ -115,7 +115,7 @@
     activeTab = 'matches';
     save().then(render);
   }
-  function openTournamentEditor(initialNames = [], recognized = false, initialTitle = '围棋比赛') {
+  function openTournamentEditor(initialNames = [], recognized = false, initialTitle = '围棋比赛', returnIndex = -1, returnScrollTop = 0) {
     const names = [...initialNames];
     const renderEditor = () => {
       $('modal-body').innerHTML = `
@@ -148,11 +148,18 @@
       }
     }, '创建并编排');
     renderEditor();
+    if (returnIndex >= 0) requestAnimationFrame(() => {
+      const list = $('modal-body').querySelector('.editor-player-list');
+      const card = list?.querySelector(`[data-edit-player="${returnIndex}"]`);
+      if (list) list.scrollTop = returnScrollTop;
+      card?.scrollIntoView({ block: 'nearest' });
+    });
     $('modal-body').onclick = event => {
       const card = event.target.closest('[data-edit-player]');
       if (card) {
         const index = Number(card.dataset.editPlayer);
         const title = $('event-name').value || initialTitle;
+        const listScrollTop = $('modal-body').querySelector('.editor-player-list')?.scrollTop || 0;
         openModal('修改选手姓名', `
           <label class="field">选手姓名<input id="edit-player-name" maxlength="40" value="${esc(names[index])}"></label>
           <button type="button" class="text-button" data-remove-player="${index}" style="color:var(--red)">删除这名选手</button>
@@ -160,22 +167,23 @@
           const value = $('edit-player-name').value.trim();
           if (!value) { $('modal-error').textContent = '选手姓名不能为空'; $('modal-error').classList.remove('hidden'); return; }
           names[index] = value;
-          openTournamentEditor(names, recognized, title);
-        }, '保存修改', () => openTournamentEditor(names, recognized, title));
+          openTournamentEditor(names, recognized, title, index, listScrollTop);
+        }, '保存修改', () => openTournamentEditor(names, recognized, title, index, listScrollTop));
         $('modal-body').querySelector('[data-remove-player]')?.addEventListener('click', () => {
           names.splice(index, 1);
-          openTournamentEditor(names, recognized, initialTitle);
+          openTournamentEditor(names, recognized, initialTitle, Math.min(index, names.length - 1), listScrollTop);
         });
         return;
       }
       if (event.target.closest('[data-add-player]')) {
         const title = $('event-name').value || initialTitle;
+        const listScrollTop = $('modal-body').querySelector('.editor-player-list')?.scrollTop || 0;
         openModal('添加选手', '<label class="field">选手姓名<input id="new-player-name" maxlength="40" placeholder="请输入姓名"></label>', () => {
           const value = $('new-player-name').value.trim();
           if (!value) { $('modal-error').textContent = '请输入选手姓名'; $('modal-error').classList.remove('hidden'); return; }
           names.push(value);
-          openTournamentEditor(names, recognized, title);
-        }, '添加', () => openTournamentEditor(names, recognized, title));
+          openTournamentEditor(names, recognized, title, names.length - 1, listScrollTop);
+        }, '添加', () => openTournamentEditor(names, recognized, title, names.length - 1, listScrollTop));
       }
     };
   }
