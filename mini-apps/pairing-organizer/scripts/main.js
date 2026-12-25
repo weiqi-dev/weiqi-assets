@@ -1,7 +1,8 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const KEY = 'pairing-organizer.tournament.v1';
+  const LEGACY_KEY = 'pairing-organizer.tournament.v1';
+  const LIST_KEY = 'pairing-organizer.tournaments.v1';
   const IMPORT_PROMPT = [
     '你是围棋比赛参赛名单提取器。请从用户提供的图片、PDF 或文档中提取全部参赛选手姓名。',
     '只返回 JSON：{"players":["姓名1","姓名2"]}。',
@@ -10,7 +11,8 @@
     '如果材料无法可靠识别，返回 {"error":"无法可靠识别参赛名单","questions":["请提供更清晰的名单"]}。'
   ].join('\n');
   let tournament = null;
-  let suspendedTournament = null;
+  let tournaments = [];
+  let homeTab = 'create';
   let activeTab = 'matches';
   let modalAction = null;
 
@@ -26,11 +28,22 @@
     showToast.timer = setTimeout(() => $('toast').classList.add('hidden'), 2400);
   };
   async function save() {
-    await window.miniapp.storage.set(KEY, tournament);
+    if (!tournament) return;
+    const index = tournaments.findIndex(item => item.id === tournament.id);
+    if (index >= 0) tournaments[index] = tournament;
+    else tournaments.push(tournament);
+    await window.miniapp.storage.set(LIST_KEY, tournaments);
   }
   async function load() {
-    tournament = await window.miniapp.storage.get(KEY);
-    if (tournament && (!Array.isArray(tournament.players) || !Array.isArray(tournament.rounds))) tournament = null;
+    const stored = await window.miniapp.storage.get(LIST_KEY);
+    if (Array.isArray(stored)) {
+      tournaments = stored.filter(item => item && item.id && Array.isArray(item.players) && Array.isArray(item.rounds));
+    } else {
+      const legacy = await window.miniapp.storage.get(LEGACY_KEY);
+      tournaments = legacy && Array.isArray(legacy.players) && Array.isArray(legacy.rounds) ? [legacy] : [];
+      if (tournaments.length) await window.miniapp.storage.set(LIST_KEY, tournaments);
+    }
+    tournament = null;
   }
   function parseNames(text) {
     const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
@@ -84,12 +97,11 @@
     modalAction = null;
   }
   function newTournament(names, title) {
-    suspendedTournament = null;
     if (names.length < 2) throw new Error('至少需要 2 名有效选手');
     const unique = [...new Set(names.map(name => String(name).trim()).filter(Boolean))];
     if (unique.length < 2) throw new Error('去重后不足 2 名选手');
     tournament = {
-      id: uid(), title: title || '围棋比赛', createdAt: new Date().toISOString(),
+      id: uid(), title: title || '围棋比赛', createdAt: new Date().toISOString(), status: 'playing',
       players: unique.map((name, index) => ({
         id: uid(), name, seed: index + 1, status: 'active', absentRounds: [],
         points: 0, wins: 0, losses: 0, byes: 0, black: 0, white: 0, lastColor: null
@@ -208,12 +220,26 @@
       !(item.absentRounds || []).includes(round);
   }
   function renderHome() {
+    const list = [...tournaments].sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const cards = list.map(item => {
+      const round = item.rounds[item.rounds.length - 1];
+      const finished = item.status === 'finished';
+      const progress = round ? '第 ' + round.number + ' 轮 · ' + (round.matches || []).filter(match => match.result === 'B' || match.result === 'W').length + '/' + (round.matches || []).length + ' 台已完成' : '尚未生成对阵';
+      const date = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '';
+      return '<button class="tournament-card" data-action="open-tournament" data-id="' + esc(item.id) + '"><span class="tournament-card-main"><strong>' + esc(item.title) + '</strong><span class="badge ' + (finished ? 'done' : '') + '">' + (finished ? '已结束' : '进行中') + '</span></span><span class="tournament-card-meta">' + item.players.length + ' 名选手 · ' + esc(progress) + '</span><span class="tournament-card-date">' + esc(date) + '</span></button>';
+    }).join('');
     $('content').innerHTML = `
       <section class="hero"><span class="eyebrow">GO TOURNAMENT · PAIRING</span><h2>让每一轮对阵清晰有序</h2><p>导入参赛名单，自动积分编排，逐台登记胜负并平衡黑白棋。</p></section>
-      ${suspendedTournament?'<section class="panel"><h2>继续上次比赛</h2><p class="hint">'+esc(suspendedTournament.title)+' · 第 '+suspendedTournament.rounds[suspendedTournament.rounds.length-1].number+' 轮</p><button class="primary full" data-action="resume" style="margin-top:12px">继续比赛</button></section>':''}
-      <section class="panel"><h2>创建比赛</h2><p class="hint">支持图片、PDF、CSV、TSV、TXT 名单，也可以直接粘贴或手动录入。</p><div class="actions" style="margin-top:14px"><button class="primary" data-action="import">导入名单</button><button class="secondary" data-action="manual">手动录入</button></div></section>
-      <section class="panel"><h3>编排规则</h3><div class="rule-list"><p>首轮随机配对 · 后续瑞士积分编排</p><p>胜 2 分 · 负 0 分 · 轮空 2 分</p><p>尽量避免重复对阵 · 平衡黑白棋</p><p>本轮全部对局登记后才能生成下一轮</p></div></section>
-`;
+      <nav class="home-tabs"><button data-home-tab="create" class="${homeTab === 'create' ? 'active' : ''}">创建比赛</button><button data-home-tab="mine" class="${homeTab === 'mine' ? 'active' : ''}">我的比赛 <span>${tournaments.length}</span></button></nav>
+      ${homeTab === 'create' ? `
+        <section class="panel"><h2>创建新比赛</h2><p class="hint">支持图片、PDF、CSV、TSV、TXT 名单，也可以直接粘贴或手动录入。</p><div class="actions" style="margin-top:14px"><button class="primary" data-action="import">导入名单</button><button class="secondary" data-action="manual">手动录入</button></div></section>
+        <section class="panel"><h3>编排规则</h3><div class="rule-list"><p>首轮随机配对 · 后续瑞士积分编排</p><p>胜 2 分 · 负 0 分 · 轮空 2 分</p><p>尽量避免重复对阵 · 平衡黑白棋</p><p>本轮全部对局登记后才能生成下一轮</p></div></section>
+      ` : `
+        <section class="panel"><div class="section-head"><h2>我的比赛</h2><span class="muted">共 ${tournaments.length} 场</span></div>
+          ${cards || '<div class="empty">还没有比赛记录。<br>点击「创建比赛」开始编排。</div>'}
+        </section>
+      `}
+    `;
   }
   function renderMatches() {
     const round = currentRound();
@@ -237,7 +263,7 @@
   function renderRanking() {
     const ranked = Pairing.recalculate(tournament.players, tournament.rounds)
       .sort((a,b)=>b.points-a.points || b.wins-a.wins || a.seed-b.seed);
-    return `<section class="panel"><div class="section-head"><h2>积分排名</h2><span>${ranked.length} 名选手</span></div><div class="ranking-list">${ranked.map((item,index)=>`<div class="ranking-row"><strong>${index+1}. ${esc(item.name)}</strong><small>${item.points} 分</small><small>胜 ${item.wins} · 负 ${item.losses} · 轮空 ${item.byes}</small></div>`).join('')}</div></section>`;
+    return `<section class="panel"><div class="section-head"><div><h2>积分排名</h2><p class="hint">按累计积分从高到低排序</p></div><span class="muted">${ranked.length} 名选手</span></div><div class="ranking-list">${ranked.map((item,index)=>`<div class="ranking-row"><strong><span class="rank-number">${index+1}</span>${esc(item.name)}</strong><b class="ranking-score">${item.points} 分</b><small>胜 ${item.wins} · 负 ${item.losses} · 轮空 ${item.byes}</small></div>`).join('')}</div></section>`;
   }
   function renderPlayers() {
     const roundNumber=(currentRound()?.number||0)+1;
@@ -270,6 +296,8 @@
       ${activeTab==='matches'?renderMatches():activeTab==='ranking'?renderRanking():renderPlayers()}`;
   }
   $('content').addEventListener('click', async event => {
+    const homeTabButton=event.target.closest('[data-home-tab]');
+    if(homeTabButton){homeTab=homeTabButton.dataset.homeTab;renderHome();return;}
     const tab=event.target.closest('[data-tab]');
     if(tab){activeTab=tab.dataset.tab;render();return;}
     const button=event.target.closest('[data-action]');
@@ -277,8 +305,8 @@
     const {action,id}=button.dataset;
     if(action==='import') await importList();
     else if(action==='manual') manualCreate();
-    else if(action==='home'){suspendedTournament=tournament;tournament=null;render();}
-    else if(action==='resume'){tournament=suspendedTournament;suspendedTournament=null;activeTab='matches';render();}
+    else if(action==='home'){tournament=null;homeTab='mine';renderHome();}
+    else if(action==='open-tournament'){tournament=tournaments.find(item=>item.id===id)||null;activeTab='matches';render();}
     else if(action==='next') await generateNextRound();
     else if(action==='finish') finishTournament();
     else if(action==='result') recordResult(id);
