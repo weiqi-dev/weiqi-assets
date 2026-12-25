@@ -223,11 +223,28 @@
     render();
     showToast('第 ' + number + ' 轮编排完成');
   }
+  function focusMatch(matchId, scrollTop) {
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: scrollTop, behavior: 'instant' });
+      const card = [...document.querySelectorAll('[data-match-id]')]
+        .find(item => item.dataset.matchId === matchId);
+      if (!card) return;
+      card.scrollIntoView({ block: 'center', behavior: 'instant' });
+      card.classList.add('is-return-target');
+    });
+  }
+  function dismissModal() {
+    const cancel = modalCancelAction;
+    closeModal();
+    if (cancel) cancel();
+  }
   function recordResult(matchId) {
     if (tournament.status === 'finished') return;
     const match = currentRound().matches.find(item => item.id === matchId);
     if (!match) return;
     const black = player(match.blackId), white = player(match.whiteId);
+    const scrollTop = window.scrollY;
+    const returnToMatch = () => focusMatch(matchId, scrollTop);
     openModal('登记比赛结果', `
       <p class="hint">第 ${match.table} 台</p>
       <div class="result-options">
@@ -238,8 +255,11 @@
       const result = $('modal-body').querySelector('[data-selected="true"]')?.dataset.result;
       if (!result) { $('modal-error').textContent = '请选择胜负结果'; $('modal-error').classList.remove('hidden'); return; }
       match.result = result;
-      await save(); closeModal(); render();
-    }, '保存结果');
+      await save();
+      closeModal();
+      render();
+      focusMatch(matchId, scrollTop);
+    }, '保存结果', returnToMatch);
     $('modal-body').querySelectorAll('[data-result]').forEach(button => button.addEventListener('click', () => {
       $('modal-body').querySelectorAll('[data-result]').forEach(item => item.removeAttribute('data-selected'));
       button.dataset.selected = 'true';
@@ -362,7 +382,7 @@
         <div class="match-list">${round.matches.map(match => {
           const black=player(match.blackId), white=player(match.whiteId);
           const result=match.result==='B'?'黑胜':match.result==='W'?'白胜':'待登记';
-          return `<article class="match"><div class="match-top"><span>第 ${match.table} 台</span><span class="badge ${match.result?'done':''}">${result}</span></div><div class="match-players"><div class="side"><small>● 黑方</small><b>${esc(black?.name||'')}</b></div><span class="vs">VS</span><div class="side"><small>○ 白方</small><b>${esc(white?.name||'')}</b></div></div>${finished?'<div class="muted" style="margin-top:10px;text-align:center">比赛已结束</div>':'<button class="result" data-action="result" data-id="'+match.id+'">'+(match.result?'修改比赛结果':'登记胜负')+'</button>'}</article>`;
+          return `<article class="match" data-match-id="${match.id}"><div class="match-top"><span>第 ${match.table} 台</span><span class="badge ${match.result?'done':''}">${result}</span></div><div class="match-players"><div class="side"><small>● 黑方</small><b>${esc(black?.name||'')}</b></div><span class="vs">VS</span><div class="side"><small>○ 白方</small><b>${esc(white?.name||'')}</b></div></div>${finished?'<div class="muted" style="margin-top:10px;text-align:center">比赛已结束</div>':'<button class="result" data-action="result" data-id="'+match.id+'">'+(match.result?'修改比赛结果':'登记胜负')+'</button>'}</article>`;
         }).join('')}</div>
         ${bye?'<div class="bye">轮空：'+esc(bye.name)+'　· 自动获得 2 分</div>':''}
         ${finished?'<p class="hint" style="margin-top:13px;text-align:center">比赛已结束，不再生成后续轮次。</p>':done?'<div class="actions" style="margin-top:13px"><button class="primary" data-action="next">生成第 '+(round.number+1)+' 轮</button><button class="danger-button" data-action="finish">结束比赛</button></div>':'<button class="primary full" disabled style="margin-top:13px">完成全部台次后可生成下一轮或结束比赛</button>'}
@@ -423,8 +443,8 @@
     else if(action==='result') recordResult(id);
     else if(action==='manage-player') managePlayer(id);
   });
-  $('modal-close').addEventListener('click',closeModal);
-  $('modal-cancel').addEventListener('click',()=>{const cancel=modalCancelAction;closeModal();if(cancel)cancel();});
+  $('modal-close').addEventListener('click',dismissModal);
+  $('modal-cancel').addEventListener('click',dismissModal);
   $('modal-confirm').addEventListener('click',async()=>{if(!modalAction)return;try{await modalAction();}catch(error){$('modal-error').textContent=error.message||String(error);$('modal-error').classList.remove('hidden');}});
   window.addEventListener('weiqi-miniapp-external-file',importList);
   (async()=>{try{await load();render();}catch(error){$('content').innerHTML='<div class="empty">加载比赛失败：'+esc(error.message||error)+'</div>';}})();
