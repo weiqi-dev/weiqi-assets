@@ -3,7 +3,7 @@
   "name": "AI说题",
   "description": "从内置围棋题库随机取题，展示棋盘并让 AI 分析棋块、气数、打吃及核心棋理，支持查看和重说历史记录。",
   "type": "miniapp",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "entry": "index.html",
   "category": "围棋",
   "files": [
