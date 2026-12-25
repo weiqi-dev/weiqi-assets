@@ -30,6 +30,10 @@
 .rank-number{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#eef3ee;color:var(--green);font-size:11px}
 .ranking-score{min-width:48px;color:var(--green);font-size:14px;text-align:right}
 
-.tournament-card-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:7px;margin-top:9px}
-.tournament-card-wrap .tournament-card{margin-top:0}
-.tournament-delete{align-self:stretch;min-width:48px;padding:0 10px;border:1px solid #f0d9d6;border-radius:11px;background:#fff8f7;color:var(--red);font-size:11px;font-weight:650}
+.tournament-card-wrap{position:relative;margin-top:9px}
+.tournament-card-wrap .tournament-card{margin-top:0;padding-bottom:48px}
+.tournament-card-actions{position:absolute;right:9px;bottom:9px;display:flex;align-items:center;gap:7px}
+.tournament-icon-action{display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--green)}
+.tournament-icon-action svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tournament-icon-action.delete{border-color:#f0d9d6;background:#fff8f7;color:var(--red)}
+.tournament-icon-action:active{transform:scale(.96)}
