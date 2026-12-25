@@ -100,6 +100,24 @@
     activeTab = 'matches';
     save().then(render);
   }
+  function openTournamentEditor(names = [], recognized = false) {
+    openModal('创建比赛', `
+      <label class="field">比赛名称<input id="event-name" value="围棋比赛" maxlength="60"></label>
+      <label class="field">参赛名单（每行一名选手）</label>
+      ${recognized ? '<p class="hint">AI 已识别出 ' + names.length + ' 名选手，请核对或修改名单。</p>' : '<p class="hint">可直接输入选手姓名，也可以使用 AI 识别导入名单。</p>'}
+      <textarea id="names-preview" class="field" rows="10" placeholder="张三\n李四\n王五">${esc(names.join('\\n'))}</textarea>
+    `, () => {
+      try {
+        const finalNames = parseNames($('names-preview').value);
+        newTournament(finalNames, $('event-name').value.trim() || '围棋比赛');
+        closeModal();
+        showToast('名单已确认，第一轮已随机编排');
+      } catch (error) {
+        $('modal-error').textContent = error.message;
+        $('modal-error').classList.remove('hidden');
+      }
+    }, '创建并编排');
+  }
   async function importList() {
     try {
       const selected = await window.miniapp.input.request();
@@ -107,30 +125,13 @@
       showToast('正在识别参赛名单…');
       const names = await extractNames(selected);
       if (names.length < 2) throw new Error('没有识别到至少 2 名选手');
-      openModal('确认参赛名单', `
-        <label class="field">比赛名称<input id="event-name" value="围棋比赛" maxlength="60"></label>
-        <p class="hint">识别到 ${names.length} 名选手，请核对名单。可在比赛创建后继续编辑。</p>
-        <textarea id="names-preview" class="field" rows="10">${esc(names.join('\n'))}</textarea>
-      `, async () => {
-        const finalNames = parseNames($('names-preview').value);
-        newTournament(finalNames, $('event-name').value.trim() || '围棋比赛');
-        closeModal();
-        showToast('名单已确认，第一轮已随机编排');
-      }, '创建比赛');
+      openTournamentEditor(names, true);
     } catch (error) {
       showToast(error.message || String(error));
     }
   }
   function manualCreate() {
-    openModal('新建比赛', `
-      <label class="field">比赛名称<input id="event-name" value="围棋比赛" maxlength="60"></label>
-      <label class="field">参赛名单（每行一名选手）<textarea id="names-preview" rows="9" placeholder="张三\n李四\n王五"></textarea></label>
-    `, () => {
-      try {
-        newTournament(parseNames($('names-preview').value), $('event-name').value.trim() || '围棋比赛');
-        closeModal();
-      } catch (error) { $('modal-error').textContent = error.message; $('modal-error').classList.remove('hidden'); }
-    }, '创建并编排');
+    openTournamentEditor();
   }
   function roundComplete(round) {
     return !!round && (round.matches || []).every(match => match.result === 'B' || match.result === 'W');
