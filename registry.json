@@ -211,7 +211,7 @@
       "summary": "导入围棋参赛名单，按瑞士积分制编排每轮对阵，胜 2 分、负 0 分、轮空 2 分；支持黑白棋平衡、缺席退赛、胜负登记，并可将整场比赛全部轮次导入宿主云比赛。",
       "path": "mini-apps/pairing-organizer/miniapp.json",
       "category": "围棋",
-      "version": "1.0.7"
+      "version": "1.0.8"
     }
   ]
 }
