@@ -10,6 +10,7 @@
     '如果材料无法可靠识别，返回 {"error":"无法可靠识别参赛名单","questions":["请提供更清晰的名单"]}。'
   ].join('\n');
   let tournament = null;
+  let suspendedTournament = null;
   let activeTab = 'matches';
   let modalAction = null;
 
@@ -81,6 +82,7 @@
     modalAction = null;
   }
   function newTournament(names, title) {
+    suspendedTournament = null;
     if (names.length < 2) throw new Error('至少需要 2 名有效选手');
     const unique = [...new Set(names.map(name => String(name).trim()).filter(Boolean))];
     if (unique.length < 2) throw new Error('去重后不足 2 名选手');
@@ -203,6 +205,7 @@
   function renderHome() {
     $('content').innerHTML = `
       <section class="hero"><span class="eyebrow">GO TOURNAMENT · PAIRING</span><h2>让每一轮对阵清晰有序</h2><p>导入参赛名单，自动积分编排，逐台登记胜负并平衡黑白棋。</p></section>
+      ${suspendedTournament?'<section class="panel"><h2>继续上次比赛</h2><p class="hint">'+esc(suspendedTournament.title)+' · 第 '+suspendedTournament.rounds[suspendedTournament.rounds.length-1].number+' 轮</p><button class="primary full" data-action="resume" style="margin-top:12px">继续比赛</button></section>':''}
       <section class="panel"><h2>创建比赛</h2><p class="hint">支持图片、PDF、CSV、TSV、TXT 名单，也可以直接粘贴或手动录入。</p><div class="actions" style="margin-top:14px"><button class="primary" data-action="import">导入名单</button><button class="secondary" data-action="manual">手动录入</button></div></section>
       <section class="panel"><h3>编排规则</h3><div class="rule-list"><p>首轮随机配对 · 后续瑞士积分编排</p><p>胜 2 分 · 负 0 分 · 轮空 2 分</p><p>尽量避免重复对阵 · 平衡黑白棋</p><p>本轮全部对局登记后才能生成下一轮</p></div></section>
       <p class="muted">比赛数据保存在本设备，可随时导出备份。</p>`;
@@ -266,7 +269,8 @@
     const {action,id}=button.dataset;
     if(action==='import') await importList();
     else if(action==='manual') manualCreate();
-    else if(action==='home'){tournament=null;await window.miniapp.storage.set(KEY,null);render();}
+    else if(action==='home'){suspendedTournament=tournament;tournament=null;render();}
+    else if(action==='resume'){tournament=suspendedTournament;suspendedTournament=null;activeTab='matches';render();}
     else if(action==='next') await generateNextRound();
     else if(action==='result') recordResult(id);
     else if(action==='manage-player') managePlayer(id);
