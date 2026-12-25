@@ -71,6 +71,15 @@
       "category": "围棋"
     },
     {
+      "id": "ai-say-problem",
+      "type": "miniapp",
+      "name": "AI说题",
+      "summary": "从内置围棋题库随机取题，展示棋盘并让 AI 描述局面、关键区域与可能考点，不解题、不落子。",
+      "path": "mini-apps/ai-say-problem/miniapp.json",
+      "category": "围棋",
+      "version": "1.0.0"
+    },
+    {
       "id": "english-vocab-trainer",
       "type": "miniapp",
       "name": "中考英语单词通",
