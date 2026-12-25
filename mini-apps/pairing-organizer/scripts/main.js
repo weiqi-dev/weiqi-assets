@@ -239,7 +239,7 @@
       const finished = item.status === 'finished';
       const progress = round ? '第 ' + round.number + ' 轮 · ' + (round.matches || []).filter(match => match.result === 'B' || match.result === 'W').length + '/' + (round.matches || []).length + ' 台已完成' : '尚未生成对阵';
       const date = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '';
-      return '<div class="tournament-card-wrap"><button class="tournament-card" data-action="open-tournament" data-id="' + esc(item.id) + '"><span class="tournament-card-main"><strong>' + esc(item.title) + '</strong><span class="badge ' + (finished ? 'done' : '') + '">' + (finished ? '已结束' : '进行中') + '</span></span><span class="tournament-card-meta">' + item.players.length + ' 名选手 · ' + esc(progress) + '</span><span class="tournament-card-date">' + esc(date) + '</span></button><button class="tournament-delete" data-action="delete-tournament" data-id="' + esc(item.id) + '" aria-label="删除比赛" title="删除比赛">删除</button></div>';
+      return '<div class="tournament-card-wrap"><button class="tournament-card" data-action="open-tournament" data-id="' + esc(item.id) + '"><span class="tournament-card-main"><strong>' + esc(item.title) + '</strong><span class="badge ' + (finished ? 'done' : '') + '">' + (finished ? '已结束' : '进行中') + '</span></span><span class="tournament-card-meta">' + item.players.length + ' 名选手 · ' + esc(progress) + '</span><span class="tournament-card-date">' + esc(date) + '</span></button><div class="tournament-card-actions"><button class="tournament-icon-action export" data-action="export-tournament" data-id="' + esc(item.id) + '" aria-label="导入宿主云比赛" title="导入宿主云比赛"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4h14v-4"/></svg></button><button class="tournament-icon-action delete" data-action="delete-tournament" data-id="' + esc(item.id) + '" aria-label="删除比赛" title="删除比赛"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 4v5m6-5v5"/></svg></button></div></div>';
     }).join('');
     $('content').innerHTML = `
       <nav class="home-tabs"><button data-home-tab="create" class="${homeTab === 'create' ? 'active' : ''}">创建比赛</button><button data-home-tab="mine" class="${homeTab === 'mine' ? 'active' : ''}">我的比赛 <span>${tournaments.length}</span></button></nav>
@@ -253,20 +253,21 @@
       `}
     `;
   }
-  async function exportToHost() {
-    if (!tournament || !Array.isArray(tournament.rounds) || !tournament.rounds.length) return;
+  async function exportToHost(target = tournament) {
+    if (!target || !Array.isArray(target.rounds) || !target.rounds.length) return;
     try {
-      const rounds = tournament.rounds.map(round => {
+      const playerById = new Map(target.players.map(item => [item.id, item]));
+      const rounds = target.rounds.map(round => {
         const matches = (round.matches || []).map((match, index) => ({
           table: match.table || index + 1,
-          p1Name: player(match.blackId)?.name || '',
-          p2Name: player(match.whiteId)?.name || '',
+          p1Name: playerById.get(match.blackId)?.name || '',
+          p2Name: playerById.get(match.whiteId)?.name || '',
           result: match.result === 'B' ? 'B' : match.result === 'W' ? 'W' : 'PENDING'
         }));
         if (round.byePlayerId) {
           matches.push({
             table: matches.length + 1,
-            p1Name: player(round.byePlayerId)?.name || '',
+            p1Name: playerById.get(round.byePlayerId)?.name || '',
             p2Name: '',
             result: 'BYE'
           });
@@ -280,7 +281,7 @@
       await window.miniapp.navigation.open({
         path: '/event/index.html',
         label: '预览并导入整场比赛',
-        handoff: { title: tournament.title, groupName: '默认组', rounds }
+        handoff: { title: target.title, groupName: '默认组', rounds }
       });
     } catch (error) {
       showToast(error.message || String(error));
@@ -296,7 +297,6 @@
       <section class="panel">
         <div class="round-head"><h2>第 ${round.number} 轮对阵表</h2><span class="badge ${finished?'done':done?'done':''}">${finished?'比赛已结束':done?'本轮已完成':'进行中'}</span></div>
         <p class="hint" style="margin:7px 0 12px">已完成 ${played}/${round.matches.length} 台 · 胜 2 分 / 负 0 分 / 轮空 2 分</p>
-        <button class="secondary full" data-action="export-host" style="margin-bottom:12px">导入宿主云比赛（全部轮次）</button>
         <div class="match-list">${round.matches.map(match => {
           const black=player(match.blackId), white=player(match.whiteId);
           const result=match.result==='B'?'黑胜':match.result==='W'?'白胜':'待登记';
@@ -354,6 +354,7 @@
     else if(action==='home'){tournament=null;homeTab='mine';renderHome();}
     else if(action==='open-tournament'){tournament=tournaments.find(item=>item.id===id)||null;activeTab='matches';render();}
     else if(action==='delete-tournament') deleteTournament(id);
+    else if(action==='export-tournament') await exportToHost(tournaments.find(item => item.id === id));
     else if(action==='next') await generateNextRound();
     else if(action==='finish') finishTournament();
     else if(action==='export-host') await exportToHost();
