@@ -33,7 +33,7 @@
     frame: 0,
     startedAt: 0,
     elapsed: 0,
-    duration: 850,
+    duration: 5000,
     generation: 0
   };
 
