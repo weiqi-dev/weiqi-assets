@@ -106,7 +106,7 @@
     tournament = {
       id: uid(), title: title || '围棋比赛', createdAt: new Date().toISOString(), status: 'playing',
       players: unique.map((name, index) => ({
-        id: uid(), name, seed: index + 1, status: 'active', absentRounds: [],
+        id: uid(), name, seed: index + 1, status: 'active',
         points: 0, wins: 0, losses: 0, byes: 0, black: 0, white: 0, lastColor: null
       })),
       rounds: []
@@ -267,39 +267,22 @@
   }
   function managePlayer(id) {
     const item = player(id);
-    const nextRound = (currentRound()?.number || 0) + 1;
-    openModal('选手管理 · ' + item.name, `
-      <p class="hint">设置从第几轮开始生效。缺席只影响指定轮次；退赛会从指定轮次起持续排除。</p>
-      <label class="field">生效轮次<input id="effective-round" type="number" min="1" value="${nextRound}"></label>
-      <div class="result-options">
-        <button class="result-choice" data-status="absent">设置该轮缺席</button>
-        <button class="result-choice" data-status="withdrawn">从该轮起退赛</button>
-        <button class="result-choice" data-status="active">恢复正常参赛</button>
-      </div>
+    const current = currentRound()?.number || 0;
+    const nextRound = current + 1;
+    const effectiveRound = Math.max(nextRound, Number(item.withdrawFromRound) || nextRound);
+    openModal('选手退赛 · ' + item.name, `
+      <p class="hint">该选手从指定轮次起不再参与后续编排，已完成的历史对局和成绩不受影响。</p>
+      <label class="field">退赛生效轮次<input id="effective-round" type="number" min="${nextRound}" value="${effectiveRound}"></label>
     `, async () => {
-      const action = $('modal-body').querySelector('[data-selected="true"]')?.dataset.status;
-      const round = Math.max(1, Number($('effective-round').value) || nextRound);
-      if (round <= (currentRound()?.number || 0)) { $('modal-error').textContent = '本轮对阵已经生成，请设置从下一轮开始生效。'; $('modal-error').classList.remove('hidden'); return; }
-      if (!action) { $('modal-error').textContent = '请选择一项操作'; $('modal-error').classList.remove('hidden'); return; }
-      if (action === 'absent') {
-        item.absentRounds = [...new Set([...(item.absentRounds || []), round])].sort((a,b)=>a-b);
-      } else if (action === 'withdrawn') {
-        item.withdrawFromRound = round;
-      } else {
-        item.status = 'active';
-        item.withdrawFromRound = null;
-        item.absentRounds = (item.absentRounds || []).filter(value => value < round);
-      }
-      await save(); closeModal(); render();
-    });
-    $('modal-body').querySelectorAll('[data-status]').forEach(button => button.addEventListener('click', () => {
-      $('modal-body').querySelectorAll('[data-status]').forEach(item => item.removeAttribute('data-selected'));
-      button.dataset.selected = 'true';
-    }));
-  }
-  function playerEligibleFrom(item, round) {
-    return item.status !== 'withdrawn' && !(item.withdrawFromRound && item.withdrawFromRound <= round) &&
-      !(item.absentRounds || []).includes(round);
+      const round = Math.max(nextRound, Number($('effective-round').value) || nextRound);
+      item.status = 'active';
+      item.withdrawFromRound = round;
+      delete item.absentRounds;
+      await save();
+      closeModal();
+      render();
+      showToast(item.name + ' 将从第 ' + round + ' 轮起退赛');
+    }, '确认退赛');
   }
   function deleteTournament(id) {
     const target = tournaments.find(item => item.id === id);
@@ -395,10 +378,9 @@
   }
   function renderPlayers() {
     const roundNumber=(currentRound()?.number||0)+1;
-    return `<section class="panel"><div class="section-head"><h2>参赛选手</h2><span>共 ${tournament.players.length} 人</span></div><p class="hint">可设置某位选手从指定轮次开始缺席或退赛；不会改动已经完成的历史成绩。</p><div class="player-list">${tournament.players.map(item=>{
-      const withdrawn=item.status==='withdrawn'||(item.withdrawFromRound&&item.withdrawFromRound<=roundNumber);
-      const absent=(item.absentRounds||[]).includes(roundNumber);
-      const state=withdrawn?'已退赛':absent?'下一轮缺席':'正常';
+    return `<section class="panel"><div class="section-head"><h2>参赛选手</h2><span>共 ${tournament.players.length} 人</span></div><p class="hint">可设置选手从指定轮次起退赛；不会改动已经完成的历史成绩。</p><div class="player-list">${tournament.players.map(item=>{
+      const withdrawn=item.withdrawFromRound && item.withdrawFromRound<=roundNumber;
+      const state=withdrawn?'已退赛':item.withdrawFromRound?'第 '+item.withdrawFromRound+' 轮起退赛':'正常';
       return `<div class="player-row"><strong>${esc(item.name)}</strong><small>${state}</small><button class="text-button" data-action="manage-player" data-id="${item.id}">管理</button></div>`;
     }).join('')}</div></section>`;
   }
