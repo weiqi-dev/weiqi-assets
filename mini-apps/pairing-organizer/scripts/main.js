@@ -229,7 +229,6 @@
       return '<button class="tournament-card" data-action="open-tournament" data-id="' + esc(item.id) + '"><span class="tournament-card-main"><strong>' + esc(item.title) + '</strong><span class="badge ' + (finished ? 'done' : '') + '">' + (finished ? '已结束' : '进行中') + '</span></span><span class="tournament-card-meta">' + item.players.length + ' 名选手 · ' + esc(progress) + '</span><span class="tournament-card-date">' + esc(date) + '</span></button>';
     }).join('');
     $('content').innerHTML = `
-      <section class="hero"><span class="eyebrow">GO TOURNAMENT · PAIRING</span><h2>让每一轮对阵清晰有序</h2><p>导入参赛名单，自动积分编排，逐台登记胜负并平衡黑白棋。</p></section>
       <nav class="home-tabs"><button data-home-tab="create" class="${homeTab === 'create' ? 'active' : ''}">创建比赛</button><button data-home-tab="mine" class="${homeTab === 'mine' ? 'active' : ''}">我的比赛 <span>${tournaments.length}</span></button></nav>
       ${homeTab === 'create' ? `
         <section class="panel"><h2>创建新比赛</h2><p class="hint">支持图片、PDF、CSV、TSV、TXT 名单，也可以直接粘贴或手动录入。</p><div class="actions" style="margin-top:14px"><button class="primary" data-action="import">导入名单</button><button class="secondary" data-action="manual">手动录入</button></div></section>
