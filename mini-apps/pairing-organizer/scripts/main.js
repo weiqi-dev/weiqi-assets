@@ -106,7 +106,7 @@
     tournament = {
       id: uid(), title: title || '围棋比赛', createdAt: new Date().toISOString(), status: 'playing',
       players: unique.map((name, index) => ({
-        id: uid(), name, seed: index + 1, status: 'active',
+        id: uid(), name, seed: index + 1,
         points: 0, wins: 0, losses: 0, byes: 0, black: 0, white: 0, lastColor: null
       })),
       rounds: []
@@ -275,7 +275,6 @@
       <label class="field">退赛生效轮次<input id="effective-round" type="number" min="${nextRound}" value="${effectiveRound}"></label>
     `, async () => {
       const round = Math.max(nextRound, Number($('effective-round').value) || nextRound);
-      item.status = 'active';
       item.withdrawFromRound = round;
       delete item.absentRounds;
       await save();
