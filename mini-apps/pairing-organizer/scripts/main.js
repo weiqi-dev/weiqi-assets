@@ -15,6 +15,7 @@
   let homeTab = 'create';
   let activeTab = 'matches';
   let modalAction = null;
+  let modalCancelAction = null;
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -84,17 +85,19 @@
     if (!Array.isArray(parsed.players)) throw new Error('识别结果缺少 players 名单');
     return [...new Set(parsed.players.map(name => String(name || '').trim()).filter(Boolean))];
   }
-  function openModal(title, body, action, confirmText = '确认') {
+  function openModal(title, body, action, confirmText = '确认', cancelAction = null) {
     $('modal-title').textContent = title;
     $('modal-body').innerHTML = body;
     $('modal-error').classList.add('hidden');
     $('modal-confirm').textContent = confirmText;
     $('modal').classList.remove('hidden');
     modalAction = action;
+    modalCancelAction = cancelAction;
   }
   function closeModal() {
     $('modal').classList.add('hidden');
     modalAction = null;
+    modalCancelAction = null;
   }
   function newTournament(names, title) {
     if (names.length < 2) throw new Error('至少需要 2 名有效选手');
@@ -158,7 +161,7 @@
           if (!value) { $('modal-error').textContent = '选手姓名不能为空'; $('modal-error').classList.remove('hidden'); return; }
           names[index] = value;
           openTournamentEditor(names, recognized, title);
-        }, '保存修改');
+        }, '保存修改', () => openTournamentEditor(names, recognized, title));
         $('modal-body').querySelector('[data-remove-player]')?.addEventListener('click', () => {
           names.splice(index, 1);
           openTournamentEditor(names, recognized, initialTitle);
@@ -172,7 +175,7 @@
           if (!value) { $('modal-error').textContent = '请输入选手姓名'; $('modal-error').classList.remove('hidden'); return; }
           names.push(value);
           openTournamentEditor(names, recognized, title);
-        }, '添加');
+        }, '添加', () => openTournamentEditor(names, recognized, title));
       }
     };
   }
@@ -408,7 +411,7 @@
     else if(action==='manage-player') managePlayer(id);
   });
   $('modal-close').addEventListener('click',closeModal);
-  $('modal-cancel').addEventListener('click',closeModal);
+  $('modal-cancel').addEventListener('click',()=>{const cancel=modalCancelAction;closeModal();if(cancel)cancel();});
   $('modal-confirm').addEventListener('click',async()=>{if(!modalAction)return;try{await modalAction();}catch(error){$('modal-error').textContent=error.message||String(error);$('modal-error').classList.remove('hidden');}});
   window.addEventListener('weiqi-miniapp-external-file',importList);
   (async()=>{try{await load();render();}catch(error){$('content').innerHTML='<div class="empty">加载比赛失败：'+esc(error.message||error)+'</div>';}})();
