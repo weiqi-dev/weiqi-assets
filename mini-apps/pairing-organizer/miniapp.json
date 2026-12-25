@@ -3,7 +3,7 @@
   "name": "对阵编排",
   "description": "导入围棋参赛名单，按瑞士积分制编排每轮对阵，登记胜负并平衡黑白棋，支持缺席退赛及将整场比赛全部轮次导入宿主云比赛。",
   "type": "miniapp",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "entry": "index.html",
   "category": "围棋",
   "fileInput": {
