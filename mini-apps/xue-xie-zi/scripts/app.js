@@ -305,8 +305,7 @@
     updateUI();
     setHint('正在加载「' + char + '」的笔顺…');
 
-    var cp = char.codePointAt(0).toString(16).toUpperCase();
-    var file = cp + '.json';
+    var file = encodeURIComponent(char) + '.json';
     var lastErr = null;
 
     function tryFetch(idx) {
