@@ -145,10 +145,11 @@
       }
     }, '创建并编排');
     renderEditor();
-    $('modal-body').addEventListener('click', event => {
+    $('modal-body').onclick = event => {
       const card = event.target.closest('[data-edit-player]');
       if (card) {
         const index = Number(card.dataset.editPlayer);
+        const title = $('event-name').value || initialTitle;
         openModal('修改选手姓名', `
           <label class="field">选手姓名<input id="edit-player-name" maxlength="40" value="${esc(names[index])}"></label>
           <button type="button" class="text-button" data-remove-player="${index}" style="color:var(--red)">删除这名选手</button>
@@ -156,7 +157,7 @@
           const value = $('edit-player-name').value.trim();
           if (!value) { $('modal-error').textContent = '选手姓名不能为空'; $('modal-error').classList.remove('hidden'); return; }
           names[index] = value;
-          openTournamentEditor(names, recognized, $('event-name')?.value || initialTitle);
+          openTournamentEditor(names, recognized, title);
         }, '保存修改');
         $('modal-body').querySelector('[data-remove-player]')?.addEventListener('click', () => {
           names.splice(index, 1);
@@ -173,7 +174,7 @@
           openTournamentEditor(names, recognized, title);
         }, '添加');
       }
-    });
+    };
   }
   async function importList() {
     try {
