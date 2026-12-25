@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>简笔画</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>简笔画</h1>
+      <p class="subtitle">说出你想画的东西，跟着步骤一笔一画完成</p>
+    </header>
+
+    <section class="input-card">
+      <form id="draw-form">
+        <input id="subject-input" type="text" maxlength="80" placeholder="例如：一只坐着的小猫" aria-label="想画的内容">
+        <button id="btn-generate" class="primary" type="submit">生成简笔画</button>
+      </form>
+      <p id="hint" class="hint" aria-live="polite">可以输入动物、植物、交通工具或日常物品</p>
+    </section>
+
+    <section class="drawing-card">
+      <div class="drawing-heading">
+        <div>
+          <h2 id="drawing-title">我的简笔画</h2>
+          <p id="drawing-description">生成后会在这里展示绘制步骤</p>
+        </div>
+        <span id="stroke-count" class="stroke-count"></span>
+      </div>
+      <div class="drawing-wrap">
+        <svg id="drawing" viewBox="0 0 1000 1000" role="img" aria-label="简笔画绘制区域">
+          <g id="strokes"></g>
+        </svg>
+        <div id="empty-state" class="empty-state">
+          <span class="empty-icon">✎</span>
+          <span>等待创作</span>
+        </div>
+      </div>
+      <div class="progress-row">
+        <span id="progress-text">输入内容，开始创作吧</span>
+        <div class="progress-track"><div id="progress-bar"></div></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button id="btn-play" class="primary" type="button" disabled>▶ 开始绘制</button>
+      <button id="btn-replay" type="button" disabled>重新演示</button>
+    </section>
+
+    <footer class="footer">每幅画都由 AI 根据你的描述即时创作</footer>
+  </main>
+  <script src="scripts/app.js"></script>
+</body>
+</html>
