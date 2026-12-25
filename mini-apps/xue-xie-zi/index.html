@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>学写字</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>学写字</h1>
+      <p class="subtitle">跟着笔顺，一笔一画写</p>
+    </header>
+
+    <section class="input-card">
+      <div class="input-row">
+        <input id="char-input" type="text" maxlength="2" inputmode="text" placeholder="输入一个汉字" aria-label="输入一个汉字">
+        <button id="btn-start" type="button" class="primary">看书写</button>
+      </div>
+      <p id="hint" class="hint" aria-live="polite">输入一个汉字，看看它的笔顺吧</p>
+    </section>
+
+    <section class="board-card">
+      <div class="board-wrap">
+        <svg id="board" viewBox="0 0 1024 1024" role="img" aria-label="汉字书写演示田字格">
+          <defs id="defs"></defs>
+          <g class="grid">
+            <rect x="0" y="0" width="1024" height="1024" class="grid-border"/>
+            <line x1="512" y1="0" x2="512" y2="1024" class="grid-line dashed"/>
+            <line x1="0" y1="512" x2="1024" y2="512" class="grid-line dashed"/>
+            <line x1="0" y1="0" x2="1024" y2="1024" class="grid-line faint"/>
+            <line x1="1024" y1="0" x2="0" y2="1024" class="grid-line faint"/>
+          </g>
+          <g id="char-layer" transform="translate(0, 1024) scale(1, -1)">
+            <g id="ghost-layer"></g>
+            <g id="stroke-layer"></g>
+          </g>
+          <g id="number-layer"></g>
+        </svg>
+      </div>
+      <div class="status-row">
+        <span id="stroke-status" class="status">准备中</span>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button id="btn-play" type="button" class="play-btn primary" disabled aria-label="播放">▶</button>
+    </div>
+
+    <footer class="footer">笔顺数据来自公开的 Make Me a Hanzi / Hanzi Writer 开源字库</footer>
+  </main>
+  <script src="scripts/app.js"></script>
+</body>
+</html>
