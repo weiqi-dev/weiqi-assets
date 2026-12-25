@@ -229,7 +229,7 @@
       "summary": "输入想画的事物，由 AI 生成简洁的线稿，并按笔画顺序动态演示绘制过程。",
       "path": "mini-apps/jian-bi-hua/miniapp.json",
       "category": "教育",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }
