@@ -11,7 +11,6 @@
     'title 使用简短中文名称；description 用一句话说明画面；每个 stroke 的 d 是 SVG path 数据，note 是简短中文步骤提示。'
   ].join('\n');
 
-  var elForm = document.getElementById('draw-form');
   var elInput = document.getElementById('subject-input');
   var elGenerate = document.getElementById('btn-generate');
   var elHint = document.getElementById('hint');
@@ -240,8 +239,7 @@
     }
   }
 
-  elForm.addEventListener('submit', function (event) {
-    event.preventDefault();
+  function submitDrawing() {
     var subject = (elInput.value || '').trim();
     if (!subject) {
       setHint('先输入你想画的内容吧', true);
@@ -249,6 +247,14 @@
       return;
     }
     generate(subject);
+  }
+
+  elGenerate.addEventListener('click', submitDrawing);
+  elInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      submitDrawing();
+    }
   });
   elPlay.addEventListener('click', togglePlay);
   elReplay.addEventListener('click', function () {
