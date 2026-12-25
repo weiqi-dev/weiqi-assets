@@ -219,6 +219,19 @@
     return item.status !== 'withdrawn' && !(item.withdrawFromRound && item.withdrawFromRound <= round) &&
       !(item.absentRounds || []).includes(round);
   }
+  function deleteTournament(id) {
+    const target = tournaments.find(item => item.id === id);
+    if (!target) return;
+    openModal('删除比赛', '<p class="hint">确定删除「' + esc(target.title) + '」吗？该比赛的对阵、成绩和选手资料都会一并删除，且无法恢复。</p>', async () => {
+      tournaments = tournaments.filter(item => item.id !== id);
+      await window.miniapp.storage.set(LIST_KEY, tournaments);
+      if (tournament?.id === id) tournament = null;
+      closeModal();
+      homeTab = 'mine';
+      renderHome();
+      showToast('比赛已删除');
+    }, '确认删除');
+  }
   function renderHome() {
     const list = [...tournaments].sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     const cards = list.map(item => {
@@ -226,7 +239,7 @@
       const finished = item.status === 'finished';
       const progress = round ? '第 ' + round.number + ' 轮 · ' + (round.matches || []).filter(match => match.result === 'B' || match.result === 'W').length + '/' + (round.matches || []).length + ' 台已完成' : '尚未生成对阵';
       const date = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '';
-      return '<button class="tournament-card" data-action="open-tournament" data-id="' + esc(item.id) + '"><span class="tournament-card-main"><strong>' + esc(item.title) + '</strong><span class="badge ' + (finished ? 'done' : '') + '">' + (finished ? '已结束' : '进行中') + '</span></span><span class="tournament-card-meta">' + item.players.length + ' 名选手 · ' + esc(progress) + '</span><span class="tournament-card-date">' + esc(date) + '</span></button>';
+      return '<div class="tournament-card-wrap"><button class="tournament-card" data-action="open-tournament" data-id="' + esc(item.id) + '"><span class="tournament-card-main"><strong>' + esc(item.title) + '</strong><span class="badge ' + (finished ? 'done' : '') + '">' + (finished ? '已结束' : '进行中') + '</span></span><span class="tournament-card-meta">' + item.players.length + ' 名选手 · ' + esc(progress) + '</span><span class="tournament-card-date">' + esc(date) + '</span></button><button class="tournament-delete" data-action="delete-tournament" data-id="' + esc(item.id) + '" aria-label="删除比赛" title="删除比赛">删除</button></div>';
     }).join('');
     $('content').innerHTML = `
       <nav class="home-tabs"><button data-home-tab="create" class="${homeTab === 'create' ? 'active' : ''}">创建比赛</button><button data-home-tab="mine" class="${homeTab === 'mine' ? 'active' : ''}">我的比赛 <span>${tournaments.length}</span></button></nav>
@@ -306,6 +319,7 @@
     else if(action==='manual') manualCreate();
     else if(action==='home'){tournament=null;homeTab='mine';renderHome();}
     else if(action==='open-tournament'){tournament=tournaments.find(item=>item.id===id)||null;activeTab='matches';render();}
+    else if(action==='delete-tournament') deleteTournament(id);
     else if(action==='next') await generateNextRound();
     else if(action==='finish') finishTournament();
     else if(action==='result') recordResult(id);
