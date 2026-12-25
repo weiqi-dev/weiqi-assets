@@ -138,7 +138,17 @@
       await window.miniapp.output.show({
         title: '热门项目解读',
         subtitle: labels[state.period] + ' · 当前榜单 ' + state.projects.length + ' 个项目',
-        markdown: output.trim()
+        markdown: output.trim(),
+        chatHandoff: {
+          type: 'github-trending-projects',
+          title: 'GitHub 新星项目 · ' + period + '讨论',
+          context: {
+            period,
+            capturedAt: new Date().toISOString(),
+            summary: output.trim(),
+            projects
+          }
+        }
       });
     } catch (error) {
       status('AI 解读失败，请稍后重试。', true);
