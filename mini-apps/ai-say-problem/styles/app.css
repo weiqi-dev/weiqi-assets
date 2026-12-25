@@ -101,3 +101,10 @@ h2 { margin: 0; font-size: 16px; }
 }
 .tab:not(.active) .tab-count { background: #eaf0e8; color: var(--green-dark); }
 .tab-page[hidden] { display: none !important; }
+
+.history-actions { flex-wrap: wrap; }
+.history-open { min-height: 32px; padding: 0 12px; border: 1px solid #d5dfd1; color: #fff; background: var(--green); font-size: 11px; }
+.history-open:active { background: var(--green-dark); }
+.history-detail { scroll-margin-top: 12px; }
+.history-board { max-width: 360px; margin: 4px auto 16px; }
+.history-detail-analysis { padding-top: 12px; border-top: 1px solid var(--line); }
