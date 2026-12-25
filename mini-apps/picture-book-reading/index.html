@@ -32,7 +32,7 @@ body{
   color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
 }
-.app{max-width:780px;margin:auto;padding:max(14px,env(safe-area-inset-top)) clamp(14px,3vw,26px) max(24px,env(safe-area-inset-bottom))}
+.app{max-width:480px;margin:auto;padding:max(14px,env(safe-area-inset-top)) clamp(14px,3vw,26px) max(24px,env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:14px;padding:12px 4px 20px}
 .logo{font-size:32px;background:transparent;border:0;border-radius:18px;padding:4px;line-height:1}
 .brand h1{font-size:23px;margin:0;letter-spacing:.08em;color:#3f3832}
@@ -78,15 +78,23 @@ textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var
 .story p{font-size:15px;line-height:1.8;margin:4px 0 0}
 .confirm{width:100%;margin-top:12px}
 .busy{font-size:12px;color:var(--primary-ink);min-height:18px;margin-top:8px}
-.books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.book{position:relative;border:0;background:transparent;border-radius:18px;padding:6px;text-align:left;color:var(--ink);cursor:pointer;transition:transform .12s}
-.book:active{transform:translateY(2px)}
-.book-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 4px 3px}
-.book-footer small{color:var(--muted);font-size:11px}
-.book-delete{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1.5px solid var(--soft-line);background:var(--surface);color:var(--danger);border-radius:12px;padding:7px 11px;font-size:11px;font-weight:600;box-shadow:var(--soft-shadow)}
-.book-delete:active{transform:translateY(2px);box-shadow:none}
-.book-delete .button-icon{width:21px;height:21px;margin:0}
-.book-delete .button-icon svg{width:17px;height:17px}
+.library-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+.library-head strong{font-size:15px;color:var(--ink)}
+.library-tools{display:flex;align-items:center;gap:4px}
+.library-tool{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:1.5px solid var(--soft-line);border-radius:13px;background:var(--surface);color:var(--primary-ink);box-shadow:var(--soft-shadow)}
+.library-tool:active,.book-action:active{transform:translateY(2px);box-shadow:none}
+.books{display:flex;flex-direction:column;gap:10px}
+.book{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;position:relative;border:1px solid var(--soft-line);background:var(--surface);border-radius:16px;padding:10px;text-align:left;color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--key-shadow)}
+.book:active{transform:translateY(1px)}
+.book .cover{grid-column:1;grid-row:1 / span 2;align-self:start;overflow:hidden;border-radius:10px;background:var(--paper-tint);height:104px}
+.book .cover svg{width:100%;height:100%;max-height:none;object-fit:cover}
+.book-info{grid-column:2;min-width:0;display:flex;flex-direction:column;gap:5px}
+.book-info strong{font-size:15px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.book-meta{font-size:11px;color:var(--muted);line-height:1.6}
+.book-actions{grid-column:2;display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:2px}
+.book-action{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;border:1px solid var(--soft-line);border-radius:10px;background:#fffdf8;color:var(--muted)}
+.book-action.delete{color:var(--danger)}
+.book-action svg{width:19px;height:19px}
 .art{position:relative}
 .page-history{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1.5px solid var(--soft-line);border-radius:50%;background:var(--surface);color:var(--primary-ink);box-shadow:var(--soft-shadow);font-size:16px;z-index:2}
 .page-history .button-icon{width:28px;height:28px;margin:0}
@@ -106,12 +114,15 @@ textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var
 .bookpage .art svg,.reader-mode .art svg{display:block;width:100%;height:auto;max-height:min(58vh,620px);object-fit:contain}
 .words{text-align:center;padding:22px 6px 16px;font-size:clamp(26px,6vw,34px);line-height:2.15;font-weight:650;letter-spacing:0;color:var(--ink);overflow-wrap:anywhere}
 .char{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:44px;min-height:50px;padding:0 4px;margin:5px 4px;border:1.5px solid transparent;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;line-height:1.25;transition:background .12s,border-color .12s,transform .12s,color .12s}
-.char.active{background:var(--highlight-bg);color:var(--highlight);transform:translateY(-2px)}
-.reader-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.reader-actions button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:7px 12px;border:1.5px solid var(--soft-line);border-radius:18px;background:var(--surface);color:var(--muted);font-size:14px;font-weight:650;box-shadow:var(--soft-shadow)}
+.char.active{background:transparent;color:var(--highlight);transform:translateY(-1px);text-decoration:underline;text-decoration-color:var(--primary);text-decoration-thickness:2px;text-underline-offset:7px}
+.reader-actions{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.reader-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:6px 12px;border:1.5px solid var(--soft-line);border-radius:14px;background:var(--surface);color:var(--muted);font-size:13px;font-weight:650;box-shadow:var(--soft-shadow)}
 .reader-actions button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
-.reader-actions .read{color:var(--accent)}
-.reader-actions .listen{color:var(--listen-ink)}
+.reader-controls{display:flex;justify-content:center;align-items:center;gap:24px;margin:3px auto 0}
+.reader-control{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1.5px solid var(--soft-line);border-radius:15px;background:var(--surface);color:var(--accent);box-shadow:var(--soft-shadow)}
+.reader-control.listen{color:var(--listen-ink)}
+.reader-control:disabled{opacity:.4}
+.reader-control svg{width:25px;height:25px}
 .reader-actions .history{color:var(--muted)}
 .reader-actions button:disabled{opacity:.45;cursor:default}
 .record-row{border:0;border-bottom:1px solid var(--soft-line);border-radius:0;background:transparent;padding:12px 2px;margin-top:0}
@@ -129,9 +140,9 @@ textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var
 .button-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border:0;background:transparent;color:currentColor;border-radius:10px;font-size:19px;line-height:1}
 .button-icon svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .button-label{display:inline-block;line-height:1.25}
-.reader-actions .button-icon{width:38px;height:38px;border-radius:11px}
-.reader-actions .button-icon svg{width:26px;height:26px}
-@media(min-width:620px){.books{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.reader-actions .button-icon{width:24px;height:24px;border-radius:8px}
+.reader-actions .button-icon svg{width:21px;height:21px}
+
 @media(max-width:390px){
   .app{padding-left:11px;padding-right:11px}
   .bookpage{padding:9px}
@@ -143,7 +154,7 @@ textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var
   .reader-actions .button-icon svg{width:23px;height:23px}
 }
 /* 沉浸式阅读器：隐藏 masthead 与页签，插画按原比例自然呈现 */
-.app.reader-mode{width:100%;max-width:900px;min-height:100dvh;padding:max(5px,env(safe-area-inset-top)) clamp(8px,2vw,18px) max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.app.reader-mode{width:100%;max-width:480px;min-height:100dvh;padding:max(5px,env(safe-area-inset-top)) clamp(8px,2vw,18px) max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
 .reader-mode>header,.reader-mode>.tabs{display:none}
 .reader-mode>#reader{display:flex;flex:1;min-height:0;flex-direction:column}
 .reader-mode .reader-head{flex:none;margin:0;padding:3px 4px 8px;min-height:34px}
@@ -155,7 +166,7 @@ textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var
 .reader-mode .char{min-width:42px;min-height:48px;margin:3px 3px}
 .reader-mode .read-hint{flex:none;order:3;min-height:19px;margin-top:3px}
 .reader-mode .reader-actions{flex:none;margin:8px 0 0;gap:8px}
-.reader-mode .reader-actions button{min-height:46px;border-radius:14px}
+.reader-mode .reader-actions button{min-height:40px;border-radius:14px}
 @media(max-width:520px){
   .reader-mode .bookpage{padding:5px;border-radius:16px}
   .reader-mode .words{font-size:clamp(24px,6.2vw,31px);padding:8px 1px 3px}
@@ -165,9 +176,9 @@ textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var
 }
 </style></head><body><main class="app">
 <header><div class="logo">📖</div><div class="brand"><h1>绘本指读</h1><p>一起听故事，一字一字读出来</p></div></header>
-<nav class="tabs"><button class="tab active" data-tab="create">✨ AI生成</button><button class="tab" data-tab="library">📚 已生成</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="create">✨ AI生成</button><button class="tab" data-tab="library">📚 我的绘本</button></nav>
 <section id="create"><div class="panel"><div id="chat" class="chat"><div class="bubble assistant">你好！说说想创作什么故事，我来整理方案。</div></div><textarea id="message" placeholder="例如：一只怕黑的小兔子，如何交到新朋友？"></textarea><div class="actions"><span class="hint">可随时修改，满意后再确认</span><button id="send" class="primary">发送</button></div><div id="proposal"></div><div id="busy" class="busy"></div></div></section>
-<section id="library" hidden><div id="books" class="books"></div></section><section id="reader" hidden></section>
+<section id="library" hidden><div class="library-head"><strong>我的绘本</strong><div class="library-tools"><button id="importBooks" class="library-tool" aria-label="导入绘本" title="导入绘本"></button></div></div><input id="importFile" type="file" accept="application/json,.json" hidden><div id="books" class="books"></div></section><section id="reader" hidden></section>
 </main>
 <script>
 (function(){
@@ -191,11 +202,14 @@ var tags={svg:1,g:1,path:1,circle:1,ellipse:1,rect:1,line:1,polyline:1,polygon:1
 function cleanSvg(s){try{var d=new DOMParser().parseFromString(String(s||''),'image/svg+xml'),root=d.documentElement;if(!root||root.localName!=='svg'||d.querySelector('parsererror'))return svgFallback();[root].concat(Array.from(root.querySelectorAll('*'))).forEach(function(n){if(!tags[n.localName]){n.remove();return}Array.from(n.attributes).forEach(function(a){if(!attrs[a.name]||/^on/i.test(a.name)||/url\s*\(|javascript:/i.test(a.value))n.removeAttribute(a.name)})});root.setAttribute('viewBox','0 0 600 450');root.setAttribute('xmlns','http://www.w3.org/2000/svg');return new XMLSerializer().serializeToString(root)}catch(e){return svgFallback()}}
 async function generate(){if(busy||!plan)return;busy=true;var confirmButton=$('proposal').querySelector('.confirm');if(confirmButton)confirmButton.disabled=true;say('busy','正在生成简洁插画…已确认的文字不会改动。');try{var prompt='根据用户已确认的儿童绘本文字，为每页生成一幅简单准确的 SVG 简笔画。不要改动文字。画面少元素、清晰轮廓、简单背景、角色跨页一致；宁可简单准确，不要复杂细节。SVG viewBox 固定 0 0 600 450，不含文字，不引用外部资源；每幅图只画1-3个主体和少量简单背景，SVG 尽量控制在1000字符以内。只返回JSON：{"pages":[{"text":"与输入页文字完全相同","svg":"<svg>...</svg>"}]}，页数顺序和文字必须完全一致。';var r=await window.miniapp.llm.execute({prompt:prompt,input:{proposal:plan,style:'simple-line-art'}});var v=r&&r.data&&typeof r.data==='object'?r.data:parse(r&&r.text);if(!Array.isArray(v.pages)||v.pages.length!==plan.pages.length)throw Error('插画页数不匹配');var book={id:uid(),title:plan.title||'我的绘本',age:plan.age||'',createdAt:Date.now(),pages:plan.pages.map(function(p,i){return {text:p.text,svg:cleanSvg(v.pages[i].svg)}}),recordings:[]};db.books.unshift(book);await save();plan=null;messages=[];$('proposal').replaceChildren();$('chat').replaceChildren();renderBooks();tab('library');openBook(book.id)}catch(e){say('busy','生成未完成：'+(e.message||'请重试')+'。可以再次确认生成。');if(plan)showPlan()}finally{busy=false}}
 function tab(t){var selected=t==='reader'?'library':t;document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('active',b.dataset.tab===selected)});$('create').hidden=t!=='create';$('library').hidden=t!=='library';$('reader').hidden=t!=='reader';document.querySelector('.app').classList.toggle('reader-mode',t==='reader');if(t==='library')renderBooks()}
-function renderBooks(){var root=$('books');root.replaceChildren();if(!db.books.length){var p=document.createElement('div');p.className='panel';p.style.gridColumn='1/-1';p.textContent='还没有绘本。到 AI生成 聊聊想读的故事吧。';root.append(p);return}db.books.forEach(function(b){var card=document.createElement('div');card.className='book';var cover=document.createElement('div');cover.className='cover';cover.innerHTML=cleanSvg(b.pages[0].svg);var name=document.createElement('strong');name.textContent=b.title;var footer=document.createElement('div');footer.className='book-footer';var meta=document.createElement('small');meta.textContent=(b.age||'儿童绘本')+' · '+b.pages.length+'页';var del=button('🗑 删除',function(e){e.stopPropagation();deleteBook(b)});del.className='book-delete';footer.append(meta,del);card.append(cover,name,footer);card.onclick=function(){openBook(b.id)};root.append(card)})}
+function renderBooks(){var root=$('books');root.replaceChildren();if(!db.books.length){var p=document.createElement('div');p.className='panel';p.textContent='还没有绘本。到 AI生成 聊聊想读的故事吧。';root.append(p);return}db.books.forEach(function(b){var card=document.createElement('article');card.className='book';var cover=document.createElement('div');cover.className='cover';cover.innerHTML=cleanSvg(b.pages[0]&&b.pages[0].svg);var info=document.createElement('div');info.className='book-info';var name=document.createElement('strong');name.textContent=b.title||'未命名绘本';var chars=(b.pages||[]).reduce(function(n,p){return n+Array.from(p.text||'').filter(function(c){return !punct.test(c)}).length},0);var recs=b.recordings||[];var duration=recs.reduce(function(n,r){return n+(Number(r.durationMs)||0)},0);var meta=document.createElement('div');meta.className='book-meta';meta.textContent=chars+' 字 · '+(b.pages||[]).length+' 页 · '+new Date(b.createdAt||Date.now()).toLocaleDateString();var recordMeta=document.createElement('div');recordMeta.className='book-meta';recordMeta.textContent='录音 '+recs.length+' 条'+(recs.length?' · '+Math.round(duration/1000)+' 秒':' · 暂无录音');info.append(name,meta,recordMeta);var actions=document.createElement('div');actions.className='book-actions';var history=iconButton('🕘','查看录音明细',function(e){e.stopPropagation();showRecordingHistory(b,null)});var exp=iconButton('⇩','导出绘本',function(e){e.stopPropagation();exportBook(b)});var del=iconButton('🗑','删除绘本',function(e){e.stopPropagation();deleteBook(b)});del.classList.add('delete');actions.append(history,exp,del);card.append(cover,info,actions);card.onclick=function(){openBook(b.id)};root.append(card)})}
 function current(){return db.books.find(function(b){return b.id===bookId})}
+function iconButton(symbol,label,fn){var b=document.createElement('button');b.className='book-action';b.type='button';b.setAttribute('aria-label',label);b.title=label;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+iconSvg[symbol]+'</svg>';b.onclick=fn;return b}
+function exportBook(b){var payload={format:'picture-book-reading',version:1,book:{title:b.title,age:b.age,createdAt:b.createdAt,pages:(b.pages||[]).map(function(p){return {text:p.text,svg:p.svg}})}};var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=(String(b.title||'我的绘本').replace(/[\\/:*?"<>|]/g,'_')||'我的绘本')+'.json';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);say('busy','绘本内容已导出；历史录音文件不包含在导出包中。')}
+async function importBookFile(file){if(!file)return;try{var data=JSON.parse(await file.text());var b=data&&data.format==='picture-book-reading'?data.book:data;if(!b||!Array.isArray(b.pages)||!b.pages.length||!b.pages.every(function(p){return typeof p.text==='string'}))throw Error('文件不是有效的绘本备份');var imported={id:uid(),title:String(b.title||'导入的绘本'),age:String(b.age||''),createdAt:Number(b.createdAt)||Date.now(),pages:b.pages.map(function(p){return {text:p.text,svg:cleanSvg(p.svg)}}),recordings:[]};db.books.unshift(imported);await save();renderBooks();say('busy','绘本导入成功。录音文件需单独保存，未随绘本导入。')}catch(e){say('busy','导入失败：'+(e.message||'文件格式不正确'))}finally{$('importFile').value=''}}
 function recordsFor(b,p){return (b.recordings||[]).filter(function(r){return r.page===p}).sort(function(a,b){return b.createdAt-a.createdAt})}
 function openBook(id){bookId=id;pageIndex=0;active=-1;tab('reader');renderReader()}
-function renderReader(){var b=current();if(!b){tab('library');return}var p=b.pages[pageIndex],root=$('reader');root.hidden=false;root.replaceChildren();var head=document.createElement('div');head.className='reader-head';var back=button('← 已生成',function(){stopReplay();tab('library')});var title=document.createElement('strong');title.textContent=b.title;var count=document.createElement('span');count.textContent=(pageIndex+1)+' / '+b.pages.length;head.append(back,title,count);var panel=document.createElement('div');panel.className='bookpage';var art=document.createElement('div');art.className='art';art.innerHTML=cleanSvg(p.svg);var history=button('🕘',function(){showRecordingHistory(b,pageIndex)});history.className='page-history';history.setAttribute('aria-label','本页历史录音');history.textContent='';history.append(Object.assign(document.createElement('span'),{className:'button-icon','aria-hidden':'true',innerHTML:'<svg viewBox="0 0 24 24" focusable="false">'+iconSvg['🕘']+'</svg>'}));art.append(history);var hint=document.createElement('div');hint.className='read-hint';hint.textContent=recording?'请按顺序点击文字，读出每一个字':replay?'正在按录音时的顺序逐字回放':'';var words=document.createElement('div');words.className='words';Array.from(p.text).forEach(function(ch,i){var s=document.createElement('span');s.className='char'+(active===i?' active':'');s.textContent=ch;if(!punct.test(ch))s.onclick=function(){if(recording)events.push({charIndex:i,time:Math.max(0,Date.now()-startedAt)});active=i;renderReader()};words.append(s)});panel.append(art,hint,words);var actions=document.createElement('div');actions.className='reader-actions';var prev=button('← 上一页',function(){change(-1)}),next=button('→ 下一页',function(){change(1)}),read=button(recording?'⏹ 停一停':'🎙 我来念',toggleRecord),listen=button(replay?'⏹ 停止':'🔊 听我念',togglePlayback);prev.disabled=pageIndex===0||recording;next.disabled=pageIndex===b.pages.length-1||recording;read.className='read';listen.className='listen';listen.disabled=recording||(!replay&&!recordsFor(b,pageIndex).length);actions.append(prev,next,read,listen);root.append(head,panel,actions)}
+function renderReader(){var b=current();if(!b){tab('library');return}var p=b.pages[pageIndex],root=$('reader');root.hidden=false;root.replaceChildren();var head=document.createElement('div');head.className='reader-head';var back=button('← 已生成',function(){stopReplay();tab('library')});var title=document.createElement('strong');title.textContent=b.title;var count=document.createElement('span');count.textContent=(pageIndex+1)+' / '+b.pages.length;head.append(back,title,count);var panel=document.createElement('div');panel.className='bookpage';var art=document.createElement('div');art.className='art';art.innerHTML=cleanSvg(p.svg);var history=button('🕘',function(){showRecordingHistory(b,pageIndex)});history.className='page-history';history.setAttribute('aria-label','本页历史录音');history.textContent='';history.append(Object.assign(document.createElement('span'),{className:'button-icon','aria-hidden':'true',innerHTML:'<svg viewBox="0 0 24 24" focusable="false">'+iconSvg['🕘']+'</svg>'}));art.append(history);var hint=document.createElement('div');hint.className='read-hint';hint.textContent=recording?'点击文字开始指读，读完一个字再点下一个':replay?'正在按录音时的顺序逐字回放':'';var words=document.createElement('div');words.className='words';Array.from(p.text).forEach(function(ch,i){var s=document.createElement('span');s.className='char'+(active===i?' active':'');s.textContent=ch;if(!punct.test(ch))s.onclick=function(){if(recording){events.push({charIndex:i,time:Math.max(0,Date.now()-startedAt)});active=nextReadableIndex(p.text,i)}else active=i;renderReader()};words.append(s)});panel.append(art,hint,words);var controls=document.createElement('div');controls.className='reader-controls';var read=iconButton(recording?'⏹':'🎙',recording?'停止录音':'开始录音',toggleRecord);read.className='reader-control';read.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+iconSvg[recording?'⏹':'🎙']+'</svg>';var listen=iconButton(replay?'⏹':'🔊',replay?'停止播放':'播放录音',togglePlayback);listen.className='reader-control listen';listen.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+iconSvg[replay?'⏹':'🔊']+'</svg>';listen.disabled=recording||(!replay&&!recordsFor(b,pageIndex).length);controls.append(read,listen);panel.append(controls);var actions=document.createElement('div');actions.className='reader-actions';var prev=button('← 上一页',function(){change(-1)}),next=button('→ 下一页',function(){change(1)});prev.disabled=pageIndex===0||recording;next.disabled=pageIndex===b.pages.length-1||recording;actions.append(prev,next);root.append(head,panel,actions)}
 var iconSvg={
 '‹':'<path d="m15 18-6-6 6-6"/>',
 '←':'<path d="m15 18-6-6 6-6"/><path d="M9 12h11"/>',
@@ -207,14 +221,18 @@ var iconSvg={
 '🕘':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 '🗑':'<path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/>',
 '➤':'<path d="m4 4 17 8-17 8 3-8z"/><path d="M7 12h14"/>',
+'⇩':'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',
+'⇧':'<path d="M12 21V9m-5 5 5-5 5 5M4 4h16"/>,
 '✕':'<path d="m6 6 12 12M18 6 6 18"/>'
 };
 function setButtonLabel(b,text){var value=String(text),m=value.match(/^([^\p{L}\p{N}\s]{1,3})(?:\s+(.+))?$/u);b.replaceChildren();if(m&&iconSvg[m[1]]){var icon=document.createElement('span');icon.className='button-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" focusable="false">'+iconSvg[m[1]]+'</svg>';b.append(icon);if(m[2]){var label=document.createElement('span');label.className='button-label';label.textContent=m[2];b.append(label)}}else b.textContent=value;return b}function button(text,fn){var b=document.createElement('button');setButtonLabel(b,text);b.onclick=fn;return b}
 function change(n){stopReplay();pageIndex=Math.max(0,Math.min(current().pages.length-1,pageIndex+n));active=-1;renderReader()}
 function elapsedRecordingMs(){return Math.max(0,Date.now()-startedAt-pausedTotal-(recordPaused?Date.now()-pauseStartedAt:0))}
-async function toggleRecord(){if(recording){await stopRecord();return}try{var r=await window.miniapp.audio.record.start();recording=true;startedAt=Number(r.startedAt)||Date.now();events=[];active=-1;renderReader()}catch(e){say('busy','无法录音：'+(e.message||'请检查麦克风权限'))}}
+function nextReadableIndex(text,from){for(var i=Math.max(0,from+1);i<text.length;i++)if(!punct.test(text[i]))return i;return -1}
+function firstReadableIndex(text){for(var i=0;i<text.length;i++)if(!punct.test(text[i]))return i;return -1}
+async function toggleRecord(){if(recording){await stopRecord();return}if(replay)stopReplay();try{var r=await window.miniapp.audio.record.start();recording=true;startedAt=Number(r.startedAt)||Date.now();events=[];active=firstReadableIndex(current().pages[pageIndex].text);renderReader()}catch(e){say('busy','无法录音：'+(e.message||'请检查麦克风权限'))}}
 async function stopRecord(){if(!recording)return;try{var audio=await window.miniapp.audio.record.stop(),b=current();b.recordings=b.recordings||[];b.recordings.push({id:uid(),page:pageIndex,audioId:audio.id,durationMs:Number(audio.durationMs)||elapsedRecordingMs(),createdAt:Date.now(),events:events.slice()});recording=false;recordPaused=false;events=[];await save();renderReader();say('busy','录音已保存。')}catch(e){say('busy','录音保存失败：'+(e.message||'请重试'))}}
-async function togglePlayback(){if(replay){stopReplay();renderReader();return}var list=recordsFor(current(),pageIndex);if(list.length)playRecord(list[0])}
+async function togglePlayback(){if(recording)return;if(replay){stopReplay();renderReader();return}var list=recordsFor(current(),pageIndex);if(list.length)playRecord(list[0])}
 async function showRecordingHistory(book,page){var b=book||current();var list=(b.recordings||[]).filter(function(r){return page==null||r.page===page}).sort(function(a,b){return b.createdAt-a.createdAt});var shade=document.createElement('div');shade.className='modal-shade';shade.onclick=function(e){if(e.target===shade)shade.remove()};var box=document.createElement('div');box.className='record-list-modal';var top=document.createElement('div');top.className='modal-head';var h=document.createElement('strong');h.textContent='历史录音 · '+b.title;var close=button('✕',function(){shade.remove()});close.className='modal-close';top.append(h,close);box.append(top);if(!list.length){var empty=document.createElement('p');empty.className='hint';empty.textContent=page==null?'这本绘本还没有录音。':'这一页还没有录音。';box.append(empty)}list.forEach(function(r,i){var row=document.createElement('div');row.className='record-row';var top=document.createElement('div');top.className='record-row-top';var play=button('▶ 第 '+(r.page+1)+' 页',function(){shade.remove();bookId=b.id;pageIndex=r.page;tab('reader');renderReader();playRecord(r)});play.className='record-option';var meta=document.createElement('span');meta.className='record-row-meta';meta.textContent=Math.round(r.durationMs/1000)+'秒 · '+r.events.length+'次文字点击';top.append(play,meta);var bottom=document.createElement('div');bottom.className='record-row-bottom';var when=document.createElement('small');when.textContent=new Date(r.createdAt).toLocaleString();var del=button('🗑 删除',function(){deleteRecording(r,shade,b)});del.className='record-delete';bottom.append(when,del);row.append(top,bottom);box.append(row)});shade.append(box);(bookId===b.id&&$('reader')&&!$('reader').hidden?$('reader'):document.body).append(shade)}
 async function deleteRecording(r,shade,b){try{await window.miniapp.audio.delete(r.audioId);b=b||current();b.recordings=(b.recordings||[]).filter(function(x){return x.id!==r.id});if(replay&&replay.record.id===r.id)stopReplay();await save();shade.remove();if(bookId===b.id&&!$('reader').hidden)renderReader();else renderBooks();say('busy','录音已删除。')}catch(e){say('busy','删除失败：'+(e.message||'请重试'))}}
 async function playRecord(r){stopReplay();try{await window.miniapp.audio.play(r.audioId);replay={record:r,startedAt:Date.now(),index:-1};startTimeline();renderReader()}catch(e){say('busy','无法打开录音：'+(e.message||'请重试'))}}
@@ -222,9 +240,11 @@ function startTimeline(){if(!replay)return;var ev=replay.record.events||[];funct
 function stopReplay(){if(replayTimer)clearTimeout(replayTimer);replayTimer=null;if(replay)window.miniapp.audio.stop().catch(function(){});replay=null;active=-1}
 async function deleteBook(b){if(!window.confirm('确定删除绘本《'+b.title+'》及其全部录音吗？'))return;try{if(bookId===b.id&&recording)await stopRecord();if(bookId===b.id&&replay)stopReplay();for(var i=0;i<(b.recordings||[]).length;i++){try{await window.miniapp.audio.delete(b.recordings[i].audioId)}catch(e){}}if(bookId===b.id){bookId=null;$('reader').replaceChildren()}db.books=db.books.filter(function(x){return x.id!==b.id});await save();renderBooks();say('busy','绘本已删除。')}catch(e){say('busy','删除绘本失败：'+(e.message||'请重试'))}}
 document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){tab(b.dataset.tab)}});
+$('importBooks').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+iconSvg['⇧']+'</svg>';
+$('importBooks').onclick=function(){$('importFile').click()};$('importFile').onchange=function(){importBookFile(this.files&&this.files[0])};
 
 setButtonLabel($('send'),'➤ 发送');
-document.querySelectorAll('.tab').forEach(function(t){var lead=t.firstChild;if(lead&&lead.nodeType===3){var sym=lead.textContent.trim();if(iconSvg[sym]){setButtonLabel(t,sym+' '+(t.dataset.tab==='create'?'AI生成':'已生成'))}}});
+document.querySelectorAll('.tab').forEach(function(t){var lead=t.firstChild;if(lead&&lead.nodeType===3){var sym=lead.textContent.trim();if(iconSvg[sym]){setButtonLabel(t,sym+' '+(t.dataset.tab==='create'?'AI生成':'我的绘本'))}}});
 $('send').onclick=send;$('message').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
 async function init(){try{var v=await window.miniapp.storage.get(KEY);if(v&&Array.isArray(v.books))db=v}catch(e){}renderBooks()}
 init();
