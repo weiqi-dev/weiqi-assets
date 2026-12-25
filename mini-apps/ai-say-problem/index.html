@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f1ecdf">
+  <meta name="status-bar-style" content="dark">
+  <title>AI说题</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">GO · POSITION READING</p>
+        <h1>AI说题</h1>
+        <p class="subtitle">先读懂棋盘，再观察 AI 如何理解题目。</p>
+      </div>
+      <span class="seal" aria-hidden="true">棋</span>
+    </header>
+
+    <section class="filters panel">
+      <label>题型
+        <select id="type">
+          <option value="">全部题型</option>
+          <option value="布局">布局</option>
+          <option value="死活">死活</option>
+          <option value="官子">官子</option>
+          <option value="中盘">中盘</option>
+          <option value="对杀">对杀</option>
+          <option value="手筋">手筋</option>
+          <option value="棋理">棋理</option>
+        </select>
+      </label>
+      <label>难度
+        <select id="difficulty">
+          <option value="">全部难度</option>
+        </select>
+      </label>
+      <button id="random" class="primary">随机取题</button>
+    </section>
+
+    <section id="position" class="panel position-panel" hidden>
+      <div class="section-heading">
+        <div>
+          <h2>当前局面</h2>
+          <p id="position-meta" class="muted"></p>
+        </div>
+        <button id="analyze" class="secondary" disabled>AI 说题</button>
+      </div>
+      <img id="board" class="board" alt="当前围棋棋盘局面">
+    </section>
+
+    <section id="analysis" class="panel analysis-panel" hidden aria-live="polite">
+      <div class="section-heading">
+        <h2>AI 的局面理解</h2>
+        <span class="ai-mark">AI</span>
+      </div>
+      <div id="analysis-content" class="analysis-content"></div>
+    </section>
+
+    <p id="status" class="status" role="status">选择题型和难度，随机取一道题。</p>
+  </main>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
