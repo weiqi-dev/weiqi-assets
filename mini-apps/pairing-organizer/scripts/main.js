@@ -180,7 +180,8 @@
       </div>
     `, async () => {
       const action = $('modal-body').querySelector('[data-selected="true"]')?.dataset.status;
-      const round = Math.max(1, Number($('effective-round').value) || nextRound);\n      if (round <= (currentRound()?.number || 0)) { $('modal-error').textContent = '本轮对阵已经生成，请设置从下一轮开始生效。'; $('modal-error').classList.remove('hidden'); return; }
+      const round = Math.max(1, Number($('effective-round').value) || nextRound);
+      if (round <= (currentRound()?.number || 0)) { $('modal-error').textContent = '本轮对阵已经生成，请设置从下一轮开始生效。'; $('modal-error').classList.remove('hidden'); return; }
       if (!action) { $('modal-error').textContent = '请选择一项操作'; $('modal-error').classList.remove('hidden'); return; }
       if (action === 'absent') {
         item.absentRounds = [...new Set([...(item.absentRounds || []), round])].sort((a,b)=>a-b);
