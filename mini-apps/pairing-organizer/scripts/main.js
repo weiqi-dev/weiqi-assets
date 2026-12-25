@@ -138,7 +138,7 @@
   }
   async function generateNextRound() {
     const round = currentRound();
-    if (!roundComplete(round)) return;
+    if (tournament.status === 'finished' || !roundComplete(round)) return;
     const number = round.number + 1;
     const calculated = Pairing.recalculate(tournament.players, tournament.rounds)
       .map(item => ({ ...item, byeCount: item.byes }));
@@ -150,6 +150,7 @@
     showToast('第 ' + number + ' 轮编排完成');
   }
   function recordResult(matchId) {
+    if (tournament.status === 'finished') return;
     const match = currentRound().matches.find(item => item.id === matchId);
     if (!match) return;
     const black = player(match.blackId), white = player(match.whiteId);
@@ -212,24 +213,25 @@
       ${suspendedTournament?'<section class="panel"><h2>继续上次比赛</h2><p class="hint">'+esc(suspendedTournament.title)+' · 第 '+suspendedTournament.rounds[suspendedTournament.rounds.length-1].number+' 轮</p><button class="primary full" data-action="resume" style="margin-top:12px">继续比赛</button></section>':''}
       <section class="panel"><h2>创建比赛</h2><p class="hint">支持图片、PDF、CSV、TSV、TXT 名单，也可以直接粘贴或手动录入。</p><div class="actions" style="margin-top:14px"><button class="primary" data-action="import">导入名单</button><button class="secondary" data-action="manual">手动录入</button></div></section>
       <section class="panel"><h3>编排规则</h3><div class="rule-list"><p>首轮随机配对 · 后续瑞士积分编排</p><p>胜 2 分 · 负 0 分 · 轮空 2 分</p><p>尽量避免重复对阵 · 平衡黑白棋</p><p>本轮全部对局登记后才能生成下一轮</p></div></section>
-      <p class="muted">比赛数据保存在本设备，可随时导出备份。</p>`;
+`;
   }
   function renderMatches() {
     const round = currentRound();
     const done = roundComplete(round);
+    const finished = tournament.status === 'finished';
     const played = round.matches.filter(match => match.result).length;
     const bye = round.byePlayerId ? player(round.byePlayerId) : null;
     return `
       <section class="panel">
-        <div class="round-head"><h2>第 ${round.number} 轮对阵表</h2><span class="badge ${done?'done':''}">${done?'本轮已完成':'进行中'}</span></div>
+        <div class="round-head"><h2>第 ${round.number} 轮对阵表</h2><span class="badge ${finished?'done':done?'done':''}">${finished?'比赛已结束':done?'本轮已完成':'进行中'}</span></div>
         <p class="hint" style="margin:7px 0 12px">已完成 ${played}/${round.matches.length} 台 · 胜 2 分 / 负 0 分 / 轮空 2 分</p>
         <div class="match-list">${round.matches.map(match => {
           const black=player(match.blackId), white=player(match.whiteId);
           const result=match.result==='B'?'黑胜':match.result==='W'?'白胜':'待登记';
-          return `<article class="match"><div class="match-top"><span>第 ${match.table} 台</span><span class="badge ${match.result?'done':''}">${result}</span></div><div class="match-players"><div class="side"><small>● 黑方</small><b>${esc(black?.name||'')}</b></div><span class="vs">VS</span><div class="side"><small>○ 白方</small><b>${esc(white?.name||'')}</b></div></div><button class="result" data-action="result" data-id="${match.id}">${match.result?'修改比赛结果':'登记胜负'}</button></article>`;
+          return `<article class="match"><div class="match-top"><span>第 ${match.table} 台</span><span class="badge ${match.result?'done':''}">${result}</span></div><div class="match-players"><div class="side"><small>● 黑方</small><b>${esc(black?.name||'')}</b></div><span class="vs">VS</span><div class="side"><small>○ 白方</small><b>${esc(white?.name||'')}</b></div></div>${finished?'<div class="muted" style="margin-top:10px;text-align:center">比赛已结束</div>':'<button class="result" data-action="result" data-id="'+match.id+'">'+(match.result?'修改比赛结果':'登记胜负')+'</button>'}</article>`;
         }).join('')}</div>
         ${bye?'<div class="bye">轮空：'+esc(bye.name)+'　· 自动获得 2 分</div>':''}
-        <button class="primary full" data-action="next" ${done?'':'disabled'} style="margin-top:13px">${done?'生成第 '+(round.number+1)+' 轮':'完成全部台次后生成下一轮'}</button>
+        ${finished?'<p class="hint" style="margin-top:13px;text-align:center">比赛已结束，不再生成后续轮次。</p>':done?'<div class="actions" style="margin-top:13px"><button class="primary" data-action="next">生成第 '+(round.number+1)+' 轮</button><button class="danger-button" data-action="finish">结束比赛</button></div>':'<button class="primary full" disabled style="margin-top:13px">完成全部台次后可生成下一轮或结束比赛</button>'}
       </section>`;
   }
   function renderRanking() {
@@ -246,24 +248,26 @@
       return `<div class="player-row"><strong>${esc(item.name)}</strong><small>${state}</small><button class="text-button" data-action="manage-player" data-id="${item.id}">管理</button></div>`;
     }).join('')}</div></section>`;
   }
+  function finishTournament() {
+    if (tournament.status === 'finished') return;
+    if (!roundComplete(currentRound())) { showToast('请先完成本轮所有比赛'); return; }
+    openModal('结束比赛', '<p class="hint">确定结束本场比赛吗？结束后将停止生成下一轮，并锁定比赛结果。</p>', async () => {
+      tournament.status = 'finished';
+      tournament.finishedAt = new Date().toISOString();
+      await save(); closeModal(); render(); showToast('比赛已结束');
+    }, '确认结束');
+  }
   function render() {
     if (!tournament) return renderHome();
     const round=currentRound();
     const done=roundComplete(round);
+    const finished=tournament.status === 'finished';
     $('content').innerHTML = `
-      <section class="panel"><div class="section-head"><div><h2>${esc(tournament.title)}</h2><span class="muted">第 ${round.number} 轮 · ${tournament.players.length} 名选手</span></div><button class="text-button" data-action="home">返回</button></div>
+      <section class="panel"><div class="section-head"><div><h2>${esc(tournament.title)}</h2><span class="muted">第 ${round.number} 轮 · ${tournament.players.length} 名选手 · ${finished?'比赛已结束':'比赛进行中'}</span></div><button class="text-button" data-action="home">返回</button></div>
         <div class="stats"><div class="stat"><b>${tournament.players.length}</b><span>参赛人数</span></div><div class="stat"><b>${round.number}</b><span>当前轮次</span></div><div class="stat"><b>${round.matches.length}</b><span>本轮台数</span></div></div>
       </section>
       <nav class="tabs"><button data-tab="matches" class="${activeTab==='matches'?'active':''}">对阵表</button><button data-tab="ranking" class="${activeTab==='ranking'?'active':''}">积分排名</button><button data-tab="players" class="${activeTab==='players'?'active':''}">选手管理</button></nav>
       ${activeTab==='matches'?renderMatches():activeTab==='ranking'?renderRanking():renderPlayers()}`;
-  }
-  async function backup() {
-    if (!tournament) { showToast('请先创建比赛'); return; }
-    const blob=new Blob([JSON.stringify(tournament,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob), anchor=document.createElement('a');
-    anchor.href=url; anchor.download='对阵编排-'+tournament.title+'.json'; anchor.click();
-    URL.revokeObjectURL(url);
-    showToast('比赛备份已导出');
   }
   $('content').addEventListener('click', async event => {
     const tab=event.target.closest('[data-tab]');
@@ -276,27 +280,13 @@
     else if(action==='home'){suspendedTournament=tournament;tournament=null;render();}
     else if(action==='resume'){tournament=suspendedTournament;suspendedTournament=null;activeTab='matches';render();}
     else if(action==='next') await generateNextRound();
+    else if(action==='finish') finishTournament();
     else if(action==='result') recordResult(id);
     else if(action==='manage-player') managePlayer(id);
   });
   $('modal-close').addEventListener('click',closeModal);
   $('modal-cancel').addEventListener('click',closeModal);
   $('modal-confirm').addEventListener('click',async()=>{if(!modalAction)return;try{await modalAction();}catch(error){$('modal-error').textContent=error.message||String(error);$('modal-error').classList.remove('hidden');}});
-  $('backup').addEventListener('click',backup);
-  $('restore').addEventListener('click',()=>{
-    const input=document.createElement('input');
-    input.type='file'; input.accept='.json,application/json';
-    input.addEventListener('change',async()=>{
-      const file=input.files?.[0]; if(!file)return;
-      try{
-        const data=JSON.parse(await file.text());
-        if(!data||!Array.isArray(data.players)||data.players.length<2||!Array.isArray(data.rounds)||!data.rounds.length) throw new Error('备份文件格式不正确');
-        if(!data.players.every(item=>item.id&&item.name)||!data.rounds.every(round=>Array.isArray(round.matches))) throw new Error('备份内容不完整');
-        tournament=data; await save(); activeTab='matches'; render(); showToast('比赛备份已恢复');
-      }catch(error){showToast(error.message||String(error));}
-    });
-    input.click();
-  });
   window.addEventListener('weiqi-miniapp-external-file',importList);
   (async()=>{try{await load();render();}catch(error){$('content').innerHTML='<div class="empty">加载比赛失败：'+esc(error.message||error)+'</div>';}})();
 })();
