@@ -12,6 +12,22 @@
   const historyList = $('history-list');
   const historyCount = $('history-count');
   const status = $('status');
+  const sayTab = $('say-tab');
+  const historyTab = $('history-tab');
+  const sayPage = $('say-page');
+  const historyPage = $('history-page');
+
+  const switchTab = (name) => {
+    const showSay = name === 'say';
+    sayTab.classList.toggle('active', showSay);
+    historyTab.classList.toggle('active', !showSay);
+    sayTab.setAttribute('aria-selected', String(showSay));
+    historyTab.setAttribute('aria-selected', String(!showSay));
+    sayPage.hidden = !showSay;
+    historyPage.hidden = showSay;
+  };
+  sayTab.addEventListener('click', () => switchTab('say'));
+  historyTab.addEventListener('click', () => switchTab('history'));
   const HISTORY_KEY = 'ai-say-problem.history.v1';
   const HISTORY_LIMIT = 30;
   let currentPosition = null;
