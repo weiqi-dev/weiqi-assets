@@ -253,6 +253,39 @@
       `}
     `;
   }
+  async function exportToHost() {
+    if (!tournament || !Array.isArray(tournament.rounds) || !tournament.rounds.length) return;
+    try {
+      const rounds = tournament.rounds.map(round => {
+        const matches = (round.matches || []).map((match, index) => ({
+          table: match.table || index + 1,
+          p1Name: player(match.blackId)?.name || '',
+          p2Name: player(match.whiteId)?.name || '',
+          result: match.result === 'B' ? 'B' : match.result === 'W' ? 'W' : 'PENDING'
+        }));
+        if (round.byePlayerId) {
+          matches.push({
+            table: matches.length + 1,
+            p1Name: player(round.byePlayerId)?.name || '',
+            p2Name: '',
+            result: 'BYE'
+          });
+        }
+        return { round: round.number, matches };
+      });
+      if (rounds.some(round => round.matches.some(match => !match.p1Name ||
+        (match.result !== 'BYE' && !match.p2Name)))) {
+        throw new Error('比赛数据不完整，无法导入宿主');
+      }
+      await window.miniapp.navigation.open({
+        path: '/event/index.html',
+        label: '预览并导入整场比赛',
+        handoff: { title: tournament.title, groupName: '默认组', rounds }
+      });
+    } catch (error) {
+      showToast(error.message || String(error));
+    }
+  }
   function renderMatches() {
     const round = currentRound();
     const done = roundComplete(round);
@@ -263,6 +296,7 @@
       <section class="panel">
         <div class="round-head"><h2>第 ${round.number} 轮对阵表</h2><span class="badge ${finished?'done':done?'done':''}">${finished?'比赛已结束':done?'本轮已完成':'进行中'}</span></div>
         <p class="hint" style="margin:7px 0 12px">已完成 ${played}/${round.matches.length} 台 · 胜 2 分 / 负 0 分 / 轮空 2 分</p>
+        <button class="secondary full" data-action="export-host" style="margin-bottom:12px">导入宿主云比赛（全部轮次）</button>
         <div class="match-list">${round.matches.map(match => {
           const black=player(match.blackId), white=player(match.whiteId);
           const result=match.result==='B'?'黑胜':match.result==='W'?'白胜':'待登记';
@@ -322,6 +356,7 @@
     else if(action==='delete-tournament') deleteTournament(id);
     else if(action==='next') await generateNextRound();
     else if(action==='finish') finishTournament();
+    else if(action==='export-host') await exportToHost();
     else if(action==='result') recordResult(id);
     else if(action==='manage-player') managePlayer(id);
   });
