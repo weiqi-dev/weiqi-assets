@@ -105,7 +105,7 @@
       <label class="field">比赛名称<input id="event-name" value="围棋比赛" maxlength="60"></label>
       <label class="field">参赛名单（每行一名选手）</label>
       ${recognized ? '<p class="hint">AI 已识别出 ' + names.length + ' 名选手，请核对或修改名单。</p>' : '<p class="hint">可直接输入选手姓名，也可以使用 AI 识别导入名单。</p>'}
-      <textarea id="names-preview" class="field" rows="10" placeholder="张三\n李四\n王五">${esc(names.join('\\n'))}</textarea>
+      <textarea id="names-preview" class="field" rows="10" placeholder="张三\n李四\n王五">${esc(names.join('\n'))}</textarea>
     `, () => {
       try {
         const finalNames = parseNames($('names-preview').value);
