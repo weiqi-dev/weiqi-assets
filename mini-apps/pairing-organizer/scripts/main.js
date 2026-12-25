@@ -33,17 +33,19 @@
     if (tournament && (!Array.isArray(tournament.players) || !Array.isArray(tournament.rounds))) tournament = null;
   }
   function parseNames(text) {
-    const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+    const lines = String(text || '').replace(/^\\uFEFF/, '').split(/\\r?\\n/);
     const names = [];
     for (const line of lines) {
       const value = line.trim();
       if (!value) continue;
-      const cells = value.includes('\t') ? value.split('\t') : value.split(/[，,;；]/);
-      const candidate = cells.map(cell => cell.trim()).filter(Boolean)[0];
-      if (!candidate || /^(姓名|选手|棋手|序号|编号|参赛名单|name|player)$/i.test(candidate)) continue;
-      names.push(candidate.replace(/^\d+[.、)）]\s*/, '').trim());
+      const cells = value.includes('\\t') ? value.split('\\t') : value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)|[，;；]/);
+      const clean = cells.map(cell => cell.trim().replace(/^"(.*)"$/, '$1')).filter(Boolean);
+      if (!clean.length || clean.some(cell => /^(姓名|选手|棋手|序号|编号|参赛名单|name|player)$/i.test(cell))) continue;
+      const candidate = /^\\d+$/.test(clean[0]) && clean.length > 1 ? clean[1] : clean[0];
+      const name = candidate.replace(/^\\d+[.、)）]\\s*/, '').trim();
+      if (name && !/^(姓名|选手|棋手|序号|编号|参赛名单|name|player)$/i.test(name)) names.push(name);
     }
-    return [...new Set(names.filter(Boolean))];
+    return [...new Set(names)];
   }
   function parseJson(raw) {
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
