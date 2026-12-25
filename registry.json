@@ -220,7 +220,7 @@
       "summary": "输入一个汉字，田字格中按规范笔顺沿运笔轨迹逐笔动态演示书写过程，支持播放/暂停与自动循环。",
       "path": "mini-apps/xue-xie-zi/miniapp.json",
       "category": "教育",
-      "version": "1.0.3"
+      "version": "1.0.4"
     }
   ]
 }
