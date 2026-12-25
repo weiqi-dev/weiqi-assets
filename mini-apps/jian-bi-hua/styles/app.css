@@ -1,0 +1,140 @@
+* { box-sizing: border-box; }
+
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --card: #fff;
+  --ink: #292b2a;
+  --muted: #898b86;
+  --accent: #c9503b;
+  --line: #e8e4dc;
+  --paper: #fffefa;
+}
+
+html, body {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+body { min-height: 100vh; min-height: 100dvh; }
+
+.app {
+  width: 100%;
+  max-width: 540px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.header { text-align: center; }
+.header h1 { margin: 0; font-size: 25px; letter-spacing: 3px; }
+.subtitle { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+
+.input-card, .drawing-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 14px;
+  box-shadow: 0 2px 12px rgba(70, 60, 40, .045);
+}
+
+#draw-form { display: flex; gap: 8px; }
+#subject-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 13px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+#subject-input:focus { border-color: var(--accent); }
+button {
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled { opacity: .42; cursor: default; }
+button:active:not(:disabled) { transform: scale(.98); }
+button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+#btn-generate { flex: 0 0 auto; }
+.hint { min-height: 18px; margin: 9px 0 0; color: var(--muted); font-size: 12px; }
+.hint.error { color: var(--accent); }
+
+.drawing-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.drawing-heading h2 { margin: 0; font-size: 16px; }
+.drawing-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.stroke-count { flex: 0 0 auto; color: var(--muted); font-size: 12px; }
+.drawing-wrap {
+  position: relative;
+  width: min(100%, 410px, max(180px, calc(100dvh - 390px)));
+  aspect-ratio: 1;
+  margin: 14px auto 0;
+  overflow: hidden;
+  border: 1px solid #eee9df;
+  border-radius: 13px;
+  background-color: var(--paper);
+  background-image: linear-gradient(#f3f0e9 1px, transparent 1px), linear-gradient(90deg, #f3f0e9 1px, transparent 1px);
+  background-size: 25% 25%;
+}
+#drawing { display: block; width: 100%; height: 100%; }
+.draw-stroke {
+  fill: none;
+  stroke: #292b2a;
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #b6b2a9;
+  font-size: 13px;
+  pointer-events: none;
+}
+.empty-icon { font-size: 42px; line-height: 1; }
+.empty-state.hidden { display: none; }
+
+.progress-row { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+#progress-text { color: var(--muted); font-size: 12px; text-align: center; }
+.progress-track { height: 4px; overflow: hidden; border-radius: 99px; background: #f0ede7; }
+#progress-bar { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .15s linear; }
+
+.controls { display: flex; justify-content: center; gap: 9px; }
+.controls button { min-width: 116px; }
+.footer { margin-top: auto; padding-top: 4px; color: var(--muted); font-size: 11px; text-align: center; }
+
+@media (max-height: 700px) {
+  .app { gap: 10px; padding-top: 12px; }
+  .header h1 { font-size: 22px; }
+  .drawing-wrap { width: min(100%, 360px, max(170px, calc(100dvh - 350px))); margin-top: 9px; }
+  .input-card, .drawing-card { padding: 11px; }
+}
