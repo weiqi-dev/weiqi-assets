@@ -1,0 +1,91 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const type = $('type');
+  const difficulty = $('difficulty');
+  const randomButton = $('random');
+  const analyzeButton = $('analyze');
+  const positionPanel = $('position');
+  const boardImage = $('board');
+  const positionMeta = $('position-meta');
+  const analysisPanel = $('analysis');
+  const analysisContent = $('analysis-content');
+  const status = $('status');
+  let currentPosition = null;
+
+  for (let k = 15; k >= 1; k--) {
+    const option = document.createElement('option');
+    option.value = k + 'K';
+    option.textContent = k + 'K';
+    difficulty.append(option);
+  }
+  for (let d = 1; d <= 7; d++) {
+    const option = document.createElement('option');
+    option.value = d + 'D';
+    option.textContent = d + 'D';
+    difficulty.append(option);
+  }
+
+  const setBusy = (busy, message) => {
+    randomButton.disabled = busy;
+    analyzeButton.disabled = busy || !currentPosition;
+    status.textContent = message;
+  };
+
+  randomButton.addEventListener('click', async () => {
+    currentPosition = null;
+    analyzeButton.disabled = true;
+    analysisPanel.hidden = true;
+    positionPanel.hidden = true;
+    analysisContent.textContent = '';
+    setBusy(true, '正在从内置题库随机取题……');
+    try {
+      const result = await window.miniapp.puzzle.random({
+        type: type.value || undefined,
+        difficulty: difficulty.value || undefined
+      });
+      currentPosition = {
+        boardSize: result.boardSize,
+        nextPlayer: result.nextPlayer,
+        stones: result.stones
+      };
+      boardImage.src = result.imageDataUrl;
+      positionMeta.textContent = result.boardSize + ' 路棋盘 · ' +
+        (result.nextPlayer === 'black' ? '黑先' : '白先') + ' · ' + result.stones.length + ' 子';
+      positionPanel.hidden = false;
+      analyzeButton.disabled = false;
+      setBusy(false, '棋盘已就绪。点击「AI 说题」观察模型能否读懂局面。');
+    } catch (error) {
+      setBusy(false, error instanceof Error ? error.message : '取题失败，请重试。');
+    }
+  });
+
+  analyzeButton.addEventListener('click', async () => {
+    if (!currentPosition) return;
+    analyzeButton.disabled = true;
+    analysisPanel.hidden = false;
+    analysisContent.textContent = '正在分析当前棋盘……';
+    setBusy(true, 'AI 正在观察局面……');
+    try {
+      const result = await window.miniapp.llm.execute({
+        prompt: [
+          '你是一名围棋棋盘读题观察员。你只负责理解和描述当前局面，不负责解题。',
+          '输入是结构化棋盘数据：boardSize 为棋盘路数；nextPlayer 为当前轮到的一方；stones 是棋子坐标数组，x 从左向右、y 从上向下，坐标从 0 开始。',
+          '请先准确理解棋盘上的黑白棋分布，再用简洁中文输出以下四部分：',
+          '一、局面描述：客观描述棋形和棋子分布。',
+          '二、关键区域：指出值得关注的局部区域，并说明原因；坐标判断不确定时不要编造。',
+          '三、可能题目意图：只提出有限的可能性，不要断言题目类型或目标。',
+          '四、可能考点：说明局面可能涉及的围棋知识点。',
+          '严格禁止给出答案、推荐着点、下一手、变化图或解题步骤；不要落子，不要假设输入中不存在的棋子。',
+          '若无法从局面判断某项内容，请明确说明不确定。不要声称看到了图片或 SGF。'
+        ].join('\n'),
+        input: currentPosition
+      });
+      analysisContent.textContent = result.text || '模型没有返回可显示的分析内容。';
+      setBusy(false, '分析完成。请检查 AI 对棋盘和题目意图的理解是否准确。');
+    } catch (error) {
+      analysisContent.textContent = error instanceof Error ? error.message : 'AI 分析失败。';
+      setBusy(false, 'AI 分析失败，请重试。');
+    }
+    analyzeButton.disabled = false;
+  });
+})();
