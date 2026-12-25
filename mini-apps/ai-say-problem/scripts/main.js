@@ -9,8 +9,13 @@
   const positionMeta = $('position-meta');
   const analysisPanel = $('analysis');
   const analysisContent = $('analysis-content');
+  const historyList = $('history-list');
+  const historyCount = $('history-count');
   const status = $('status');
+  const HISTORY_KEY = 'ai-say-problem.history.v1';
+  const HISTORY_LIMIT = 30;
   let currentPosition = null;
+  let history = [];
 
   for (let k = 15; k >= 1; k--) {
     const option = document.createElement('option');
@@ -29,6 +34,110 @@
     randomButton.disabled = busy;
     analyzeButton.disabled = busy || !currentPosition;
     status.textContent = message;
+  };
+
+  const formatDate = (timestamp) => new Date(timestamp).toLocaleString('zh-CN', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+
+  const copyText = async (text) => {
+    await window.miniapp.clipboard.writeText(text);
+  };
+
+  const buildCopyText = (item) => [
+    'AI说题分析',
+    '时间：' + new Date(item.createdAt).toLocaleString('zh-CN'),
+    '题型筛选：' + (item.type || '全部题型'),
+    '难度筛选：' + (item.difficulty || '全部难度'),
+    '棋盘：' + item.position.boardSize + ' 路，' + (item.position.nextPlayer === 'black' ? '黑先' : '白先'),
+    '棋子数：' + item.position.stones.length,
+    '',
+    item.analysis
+  ].join('\n');
+
+  const renderHistory = () => {
+    historyCount.textContent = String(history.length);
+    historyList.replaceChildren();
+    if (!history.length) {
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.textContent = '还没有说题记录。完成一次 AI 分析后会自动保存。';
+      historyList.append(empty);
+      return;
+    }
+
+    history.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'history-item';
+
+      const head = document.createElement('div');
+      head.className = 'history-item-head';
+      const date = document.createElement('span');
+      date.className = 'history-date';
+      date.textContent = formatDate(item.createdAt);
+      const tags = document.createElement('span');
+      tags.className = 'history-tags';
+      tags.textContent = [item.type || '全部题型', item.difficulty || '全部难度'].join(' · ');
+      head.append(date, tags);
+
+      const preview = document.createElement('p');
+      preview.className = 'history-preview';
+      preview.textContent = item.analysis;
+
+      const actions = document.createElement('div');
+      actions.className = 'history-actions';
+      const copy = document.createElement('button');
+      copy.className = 'history-copy';
+      copy.textContent = '复制分析';
+      copy.addEventListener('click', async () => {
+        copy.disabled = true;
+        try {
+          await copyText(buildCopyText(item));
+          copy.textContent = '已复制';
+        } catch (error) {
+          status.textContent = error instanceof Error ? error.message : '复制失败，请重试。';
+          copy.textContent = '复制失败';
+        } finally {
+          copy.disabled = false;
+          window.setTimeout(() => { copy.textContent = '复制分析'; }, 1600);
+        }
+      });
+      actions.append(copy);
+      card.append(head, preview, actions);
+      historyList.append(card);
+    });
+  };
+
+  const loadHistory = async () => {
+    try {
+      const saved = await window.miniapp.storage.get(HISTORY_KEY);
+      history = Array.isArray(saved) ? saved.filter(item =>
+        item && typeof item.analysis === 'string' && item.position &&
+        Array.isArray(item.position.stones) && Number.isFinite(item.createdAt)
+      ).slice(0, HISTORY_LIMIT) : [];
+    } catch {
+      history = [];
+      status.textContent = '历史记录暂时无法读取，本次分析仍可正常使用。';
+    }
+    renderHistory();
+  };
+
+  const saveHistory = async (analysis) => {
+    const item = {
+      id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
+      createdAt: Date.now(),
+      type: type.value,
+      difficulty: difficulty.value,
+      position: currentPosition,
+      analysis
+    };
+    history = [item, ...history].slice(0, HISTORY_LIMIT);
+    renderHistory();
+    try {
+      await window.miniapp.storage.set(HISTORY_KEY, history);
+    } catch {
+      status.textContent = '分析已完成，但历史记录保存失败；可先复制本次结果。';
+    }
   };
 
   randomButton.addEventListener('click', async () => {
@@ -81,12 +190,16 @@
         ].join('\n'),
         input: currentPosition
       });
-      analysisContent.textContent = result.text || '模型没有返回可显示的分析内容。';
-      setBusy(false, '分析完成。请检查 AI 对棋盘和题目意图的理解是否准确。');
+      const analysis = result.text || '模型没有返回可显示的分析内容。';
+      analysisContent.textContent = analysis;
+      await saveHistory(analysis);
+      setBusy(false, '分析完成。已自动保存到说题历史。');
     } catch (error) {
       analysisContent.textContent = error instanceof Error ? error.message : 'AI 分析失败。';
       setBusy(false, 'AI 分析失败，请重试。');
     }
     analyzeButton.disabled = false;
   });
+
+  loadHistory();
 })();
