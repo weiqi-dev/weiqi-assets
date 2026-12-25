@@ -213,6 +213,7 @@
 
   const analysisPrompt = [
     '你是一名围棋棋形分析员。你的任务是准确读懂棋盘，并指出当前局面最重要的棋理事实。',
+    '盲测规则：你不会获得题目类型、题库分类或难度筛选信息；不得猜测或暗示这些信息。只能依据棋盘上的棋子、行棋方和棋盘大小判断局面。即使你认为某种棋理最可能，也必须用棋盘事实证明。',
     '只根据输入的结构化棋盘数据分析。boardSize 为棋盘路数；nextPlayer 为当前行棋方；stones 中 x 从左向右、y 从上向下，坐标从 0 开始。',
     '必须按以下顺序分析，不能跳过基础计算：',
     '1. 棋块划分：黑白双方分别按上下左右相邻划分棋块；仅对角相邻不算连接。',
@@ -241,7 +242,11 @@
     try {
       const result = await window.miniapp.llm.execute({
         prompt: analysisPrompt,
-        input: position
+        input: {
+          boardSize: position.boardSize,
+          nextPlayer: position.nextPlayer,
+          stones: position.stones.map(stone => ({ x: stone.x, y: stone.y, color: stone.color }))
+        }
       });
       const analysis = result.text || '模型没有返回可显示的分析内容。';
       await saveHistory(analysis, position, metadata);
