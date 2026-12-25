@@ -1,7 +1,10 @@
 (function () {
   'use strict';
 
-  var DATA_BASE = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
+  var DATA_BASES = [
+    'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/',
+    'https://unpkg.com/hanzi-writer-data@2.0.1/'
+  ];
   var STROKE_MS = 1800;
   var GAP_MS = 700;
   var LOOP_GAP_MS = 1600;
@@ -302,27 +305,40 @@
     updateUI();
     setHint('正在加载「' + char + '」的笔顺…');
 
-    var url = DATA_BASE + encodeURIComponent(char) + '.json';
+    var file = encodeURIComponent(char) + '.json';
+    var lastErr = null;
 
-    window.miniapp.network.fetch(url).then(function (resp) {
+    function tryFetch(idx) {
       if (seq !== state.loadSeq) return;
-      if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'unknown'));
-      var text = typeof resp.text === 'function' ? resp.text() : (resp.body || '');
-      var data = JSON.parse(text);
-      if (!data || !Array.isArray(data.strokes) || !data.strokes.length) {
-        throw new Error('该字暂无笔顺数据');
+      if (idx >= DATA_BASES.length) {
+        setHint('「' + char + '」的笔顺加载失败：' + (lastErr && lastErr.message ? lastErr.message : '请稍后重试') + '，可换一个常用字试试。', true);
+        updateUI();
+        return;
       }
-      state.char = char;
-      state.data = data;
-      setHint('');
-      render(char, data);
-      state.playing = true;
-      playLoop();
-    }).catch(function (err) {
-      if (seq !== state.loadSeq) return;
-      setHint('「' + char + '」的笔顺加载失败：' + (err && err.message ? err.message : '请稍后重试') + '，可换一个常用字试试。', true);
-      updateUI();
-    });
+      var url = DATA_BASES[idx] + file;
+      window.miniapp.network.fetch(url).then(function (resp) {
+        if (seq !== state.loadSeq) return;
+        if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'unknown'));
+        var text = typeof resp.text === 'function' ? resp.text() : (resp.body || '');
+        if (!text || !text.trim()) throw new Error('响应为空');
+        var data = JSON.parse(text);
+        if (!data || !Array.isArray(data.strokes) || !data.strokes.length) {
+          throw new Error('该字暂无笔顺数据');
+        }
+        state.char = char;
+        state.data = data;
+        setHint('');
+        render(char, data);
+        state.playing = true;
+        playLoop();
+      }).catch(function (err) {
+        if (seq !== state.loadSeq) return;
+        lastErr = err;
+        tryFetch(idx + 1);
+      });
+    }
+
+    tryFetch(0);
   }
 
   elStart.addEventListener('click', function () {
