@@ -112,8 +112,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .hint.error { color: var(--accent); }
 
 .board-wrap {
-  width: 100%;
-  max-width: 380px;
+  /* 矮屏设备为标题、输入区和播放控件预留空间，避免田字格底部被宿主视口裁切 */
+  width: min(100%, 380px, max(180px, calc(100dvh - 440px)));
+  aspect-ratio: 1;
   margin: 0 auto;
 }
 #board {
