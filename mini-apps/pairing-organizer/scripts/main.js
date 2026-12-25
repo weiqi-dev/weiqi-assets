@@ -152,7 +152,12 @@
       const list = $('modal-body').querySelector('.editor-player-list');
       const card = list?.querySelector(`[data-edit-player="${returnIndex}"]`);
       if (list) list.scrollTop = returnScrollTop;
-      card?.scrollIntoView({ block: 'nearest' });
+      if (list && card) {
+        const listRect = list.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        list.scrollTop += cardRect.top - listRect.top - (list.clientHeight - card.clientHeight) / 2;
+        card.classList.add('is-return-target');
+      }
     });
     $('modal-body').onclick = event => {
       const card = event.target.closest('[data-edit-player]');
@@ -171,7 +176,7 @@
         }, '保存修改', () => openTournamentEditor(names, recognized, title, index, listScrollTop));
         $('modal-body').querySelector('[data-remove-player]')?.addEventListener('click', () => {
           names.splice(index, 1);
-          openTournamentEditor(names, recognized, initialTitle, Math.min(index, names.length - 1), listScrollTop);
+          openTournamentEditor(names, recognized, title, Math.min(index, names.length - 1), listScrollTop);
         });
         return;
       }
