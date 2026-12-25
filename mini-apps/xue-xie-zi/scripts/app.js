@@ -302,10 +302,7 @@
     updateUI();
     setHint('正在加载「' + char + '」的笔顺…');
 
-    var code = char.codePointAt(0);
-    var hex = code.toString(16);
-    while (hex.length < 5) hex = '0' + hex;
-    var url = DATA_BASE + hex + '.json';
+    var url = DATA_BASE + encodeURIComponent(char) + '.json';
 
     window.miniapp.network.fetch(url).then(function (resp) {
       if (seq !== state.loadSeq) return;
