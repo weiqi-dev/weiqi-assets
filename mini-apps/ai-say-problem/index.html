@@ -19,60 +19,67 @@
       <span class="seal" aria-hidden="true">棋</span>
     </header>
 
-    <section class="filters panel">
-      <label>题型
-        <select id="type">
-          <option value="">全部题型</option>
-          <option value="布局">布局</option>
-          <option value="死活">死活</option>
-          <option value="官子">官子</option>
-          <option value="中盘">中盘</option>
-          <option value="对杀">对杀</option>
-          <option value="手筋">手筋</option>
-          <option value="棋理">棋理</option>
-        </select>
-      </label>
-      <label>难度
-        <select id="difficulty">
-          <option value="">全部难度</option>
-        </select>
-      </label>
-      <button id="random" class="primary">随机取题</button>
-    </section>
+    <nav class="tabs" role="tablist" aria-label="AI说题页面">
+      <button id="say-tab" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="say-page">说题</button>
+      <button id="history-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="history-page">历史 <span id="history-count" class="tab-count">0</span></button>
+    </nav>
 
-    <section id="position" class="panel position-panel" hidden>
-      <div class="section-heading">
-        <div>
-          <h2>当前局面</h2>
-          <p id="position-meta" class="muted"></p>
+    <section id="say-page" class="tab-page" role="tabpanel" aria-labelledby="say-tab">
+      <section class="filters panel">
+        <label>题型
+          <select id="type">
+            <option value="">全部题型</option>
+            <option value="布局">布局</option>
+            <option value="死活">死活</option>
+            <option value="官子">官子</option>
+            <option value="中盘">中盘</option>
+            <option value="对杀">对杀</option>
+            <option value="手筋">手筋</option>
+            <option value="棋理">棋理</option>
+          </select>
+        </label>
+        <label>难度
+          <select id="difficulty">
+            <option value="">全部难度</option>
+          </select>
+        </label>
+        <button id="random" class="primary">随机取题</button>
+      </section>
+
+      <section id="position" class="panel position-panel" hidden>
+        <div class="section-heading">
+          <div>
+            <h2>当前局面</h2>
+            <p id="position-meta" class="muted"></p>
+          </div>
+          <button id="analyze" class="secondary" disabled>AI 说题</button>
         </div>
-        <button id="analyze" class="secondary" disabled>AI 说题</button>
-      </div>
-      <img id="board" class="board" alt="当前围棋棋盘局面">
-    </section>
+        <img id="board" class="board" alt="当前围棋棋盘局面">
+      </section>
 
-    <section id="analysis" class="panel analysis-panel" hidden aria-live="polite">
-      <div class="section-heading">
-        <h2>AI 的局面理解</h2>
-        <span class="ai-mark">AI</span>
-      </div>
-      <div id="analysis-content" class="analysis-content"></div>
-    </section>
-
-    <section class="panel history-panel">
-      <div class="section-heading">
-        <div>
-          <h2>说题历史</h2>
-          <p class="muted">自动保存最近 30 次 AI 分析，可复制完整内容。</p>
+      <section id="analysis" class="panel analysis-panel" hidden aria-live="polite">
+        <div class="section-heading">
+          <h2>AI 的局面理解</h2>
+          <span class="ai-mark">AI</span>
         </div>
-        <span id="history-count" class="history-count">0</span>
-      </div>
-      <div id="history-list" class="history-list">
-        <p class="history-empty">还没有说题记录。</p>
-      </div>
+        <div id="analysis-content" class="analysis-content"></div>
+      </section>
+      <p id="status" class="status" role="status">选择题型和难度，随机取一道题。</p>
     </section>
 
-    <p id="status" class="status" role="status">选择题型和难度，随机取一道题。</p>
+    <section id="history-page" class="tab-page" role="tabpanel" aria-labelledby="history-tab" hidden>
+      <section class="panel history-panel">
+        <div class="section-heading">
+          <div>
+            <h2>说题历史</h2>
+            <p class="muted">自动保存最近 30 次 AI 分析，可复制完整内容。</p>
+          </div>
+        </div>
+        <div id="history-list" class="history-list">
+          <p class="history-empty">还没有说题记录。</p>
+        </div>
+      </section>
+    </section>
   </main>
   <script src="scripts/main.js"></script>
 </body>
