@@ -68,6 +68,10 @@
     '棋盘：' + item.position.boardSize + ' 路，' + (item.position.nextPlayer === 'black' ? '黑先' : '白先'),
     '棋子数：' + item.position.stones.length,
     '',
+    '提交给 AI 的局面数据：',
+    JSON.stringify(item.position, null, 2),
+    '',
+    'AI 分析：',
     item.analysis
   ].join('\n');
 
