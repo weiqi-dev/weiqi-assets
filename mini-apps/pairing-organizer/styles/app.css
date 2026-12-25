@@ -29,3 +29,7 @@
 .ranking-row strong{display:flex;align-items:center;gap:8px}
 .rank-number{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#eef3ee;color:var(--green);font-size:11px}
 .ranking-score{min-width:48px;color:var(--green);font-size:14px;text-align:right}
+
+.tournament-card-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:7px;margin-top:9px}
+.tournament-card-wrap .tournament-card{margin-top:0}
+.tournament-delete{align-self:stretch;min-width:48px;padding:0 10px;border:1px solid #f0d9d6;border-radius:11px;background:#fff8f7;color:var(--red);font-size:11px;font-weight:650}
