@@ -84,7 +84,7 @@
         price,
         change: change || '--',
         percent: percent || '--',
-        volume: fields[6] || '--'
+        amount: (compact ? fields[7] : fields[37]) || '--'
       });
     }
     return result;
@@ -185,6 +185,13 @@
     return node;
   }
 
+  function formatAmount(value) {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount < 0) return '--';
+    if (amount >= 10000) return (amount / 10000).toFixed(2) + ' 亿元';
+    return amount.toFixed(2) + ' 万元';
+  }
+
   function quoteCard(quote, mode) {
     const card = el('article', 'quote-card');
     const top = el('div', 'quote-top');
@@ -197,7 +204,7 @@
       el('span', percent >= 0 ? 'positive' : 'negative', quote.percent + '%')
     );
     top.append(identity, price);
-    card.append(top, el('p', 'change', '涨跌额 ' + quote.change + '　成交量 ' + quote.volume));
+    card.append(top, el('p', 'change', '涨跌额 ' + quote.change + '　成交额 ' + formatAmount(quote.amount)));
 
     const actions = el('div', 'card-actions');
     if (mode === 'query') {
