@@ -93,10 +93,15 @@
     let bye = null;
     const pool = [...eligible];
     if (pool.length % 2) {
-      pool.sort((a, b) => Number(a.points || 0) - Number(b.points || 0) ||
-        Number(a.byeCount || 0) - Number(b.byeCount || 0) ||
-        Number(b.seed || 0) - Number(a.seed || 0));
-      bye = pool.shift();
+      if (roundNumber === 1) {
+        const index = Math.floor(Math.random() * pool.length);
+        bye = pool.splice(index, 1)[0];
+      } else {
+        pool.sort((a, b) => Number(a.points || 0) - Number(b.points || 0) ||
+          Number(a.byeCount || 0) - Number(b.byeCount || 0) ||
+          Number(b.seed || 0) - Number(a.seed || 0));
+        bye = pool.shift();
+      }
     }
 
     let pairs;
