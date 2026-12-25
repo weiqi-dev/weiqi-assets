@@ -74,10 +74,10 @@
       "id": "ai-say-problem",
       "type": "miniapp",
       "name": "AI说题",
-      "summary": "从内置围棋题库随机取题，展示棋盘并让 AI 分析棋块、气数、打吃及核心棋理，支持查看和重说历史记录。",
+      "summary": "从内置围棋题库随机取题，AI 仅依据棋盘盲测分析棋块、气数、打吃及核心棋理，支持查看和重说历史记录。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.5"
+      "version": "1.0.6"
     },
     {
       "id": "english-vocab-trainer",
