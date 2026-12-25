@@ -49,9 +49,9 @@ header{display:flex;align-items:center;gap:14px;padding:12px 4px 20px}
 .mode{padding:8px 12px;border:0;border-radius:20px;background:var(--paper-tint);color:var(--muted);margin-right:6px}
 .mode.active{background:var(--accent-bg);color:var(--accent)}
 .chat{display:flex;flex-direction:column;gap:9px;max-height:42vh;overflow:auto;padding:12px 0}
-.bubble{max-width:92%;padding:11px 13px;border-radius:18px;font-size:14px;line-height:1.8;white-space:pre-wrap}
-.user{align-self:flex-end;background:var(--highlight-bg);color:var(--primary-ink);border-bottom-right-radius:6px}
-.assistant{align-self:flex-start;background:var(--paper-tint);color:var(--ink);border-bottom-left-radius:6px}
+.bubble{max-width:100%;padding:11px 13px;border-radius:18px;font-size:14px;line-height:1.8;white-space:pre-wrap}
+.user{align-self:flex-end;max-width:88%;background:#fff0e9;color:var(--primary-ink);border-bottom-right-radius:6px}
+.assistant{align-self:stretch;width:100%;background:#f7f1e6;color:var(--ink);border-bottom-left-radius:6px}
 textarea{width:100%;min-height:75px;border:1px solid var(--soft-line);border-radius:17px;padding:14px;background:var(--surface);font:inherit;font-size:14px;line-height:1.7;resize:vertical;color:var(--ink)}
 textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--listen-bg)}
 .actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
@@ -179,7 +179,7 @@ textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var
 <header><div class="logo">📖</div><div class="brand"><h1>绘本指读</h1><p>一起听故事，一字一字读出来</p></div></header>
 <div class="workspace">
 <nav class="tabs"><button class="tab active" data-tab="create">✨ AI生成</button><button class="tab" data-tab="library">📚 我的绘本</button></nav>
-<section id="create"><div class="panel"><div id="chat" class="chat"><div class="bubble assistant">你好！说说想创作什么故事，我来整理方案。</div></div><textarea id="message" placeholder="例如：一只怕黑的小兔子，如何交到新朋友？"></textarea><div class="actions"><span class="hint">可随时修改，满意后再确认</span><button id="send" class="primary">发送</button></div><div id="proposal"></div><div id="busy" class="busy"></div></div></section>
+<section id="create"><div class="panel"><div id="chat" class="chat"></div><textarea id="message" placeholder="你好，说说想创作什么故事……"></textarea><div class="actions"><span class="hint">可随时修改，满意后再生成</span><button id="send" class="primary">发送</button></div><div id="proposal"></div><div id="busy" class="busy"></div></div></section>
 <section id="library" hidden><div class="library-head"><strong>我的绘本</strong><div class="library-tools"><button id="importBooks" class="library-tool" aria-label="导入绘本" title="导入绘本"></button></div></div><input id="importFile" type="file" accept="application/json,.json" hidden><div id="books" class="books"></div></section>
 </div><section id="reader" hidden></section>
 </main>
