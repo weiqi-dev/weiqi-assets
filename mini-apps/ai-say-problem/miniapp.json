@@ -3,7 +3,7 @@
   "name": "AI说题",
   "description": "从内置围棋题库随机取题，展示棋盘并让 AI 描述局面、关键区域与可能考点，不解题、不落子。",
   "type": "miniapp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "entry": "index.html",
   "category": "围棋",
   "files": [
