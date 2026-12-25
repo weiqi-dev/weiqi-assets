@@ -3,7 +3,7 @@
   "name": "简笔画",
   "description": "输入想画的事物，由 AI 生成简洁的线稿，并按笔画顺序动态演示绘制过程。",
   "type": "miniapp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "entry": "index.html",
   "category": "教育",
   "files": [
