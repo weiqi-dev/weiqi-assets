@@ -38,7 +38,7 @@
     for (const line of lines) {
       const value = line.trim();
       if (!value) continue;
-      const cells = value.includes('\t') ? value.split('\\t') : value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)|[，;；]/);
+      const cells = value.includes('\t') ? value.split('\t') : value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)|[，;；]/);
       const clean = cells.map(cell => cell.trim().replace(/^"(.*)"$/, '$1')).filter(Boolean);
       if (!clean.length || clean.some(cell => /^(姓名|选手|棋手|序号|编号|参赛名单|name|player)$/i.test(cell))) continue;
       const candidate = /^\d+$/.test(clean[0]) && clean.length > 1 ? clean[1] : clean[0];
