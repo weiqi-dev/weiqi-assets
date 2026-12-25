@@ -224,7 +224,7 @@ async function deleteBook(b){if(!window.confirm('确定删除绘本《'+b.title+
 document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){tab(b.dataset.tab)}});
 
 setButtonLabel($('send'),'➤ 发送');
-document.querySelectorAll('.tab').forEach(function(t){var lead=t.firstChild;if(lead&&lead.nodeType===3){var sym=lead.textContent.trim();if(iconSvg[sym]){t.textContent='';setButtonLabel(t,sym+' '+t.dataset.tab==='create'?'':'');setButtonLabel(t,sym+' '+(t.dataset.tab==='create'?'AI生成':'已生成'))}}});
+document.querySelectorAll('.tab').forEach(function(t){var lead=t.firstChild;if(lead&&lead.nodeType===3){var sym=lead.textContent.trim();if(iconSvg[sym]){setButtonLabel(t,sym+' '+(t.dataset.tab==='create'?'AI生成':'已生成'))}}});
 $('send').onclick=send;$('message').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
 async function init(){try{var v=await window.miniapp.storage.get(KEY);if(v&&Array.isArray(v.books))db=v}catch(e){}renderBooks()}
 init();
