@@ -46,3 +46,4 @@
 .editor-player-card strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:600}
 .editor-player-edit{color:var(--green);font-size:11px}
 .editor-add-player{width:100%;min-height:42px;margin-top:9px;border:1px dashed #b9cbbd;border-radius:10px;background:#f8fbf8;color:var(--green);font-size:12px;font-weight:650}
+.editor-player-card.is-return-target{border-color:var(--green);background:var(--soft);box-shadow:0 0 0 2px #356b5020}
