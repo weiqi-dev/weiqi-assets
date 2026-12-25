@@ -178,7 +178,7 @@
       </div>
     `, async () => {
       const action = $('modal-body').querySelector('[data-selected="true"]')?.dataset.status;
-      const round = Math.max(1, Number($('effective-round').value) || nextRound);
+      const round = Math.max(1, Number($('effective-round').value) || nextRound);\n      if (round <= (currentRound()?.number || 0)) { $('modal-error').textContent = '本轮对阵已经生成，请设置从下一轮开始生效。'; $('modal-error').classList.remove('hidden'); return; }
       if (!action) { $('modal-error').textContent = '请选择一项操作'; $('modal-error').classList.remove('hidden'); return; }
       if (action === 'absent') {
         item.absentRounds = [...new Set([...(item.absentRounds || []), round])].sort((a,b)=>a-b);
@@ -275,6 +275,20 @@
   $('modal-cancel').addEventListener('click',closeModal);
   $('modal-confirm').addEventListener('click',async()=>{if(!modalAction)return;try{await modalAction();}catch(error){$('modal-error').textContent=error.message||String(error);$('modal-error').classList.remove('hidden');}});
   $('backup').addEventListener('click',backup);
+  $('restore').addEventListener('click',()=>{
+    const input=document.createElement('input');
+    input.type='file'; input.accept='.json,application/json';
+    input.addEventListener('change',async()=>{
+      const file=input.files?.[0]; if(!file)return;
+      try{
+        const data=JSON.parse(await file.text());
+        if(!data||!Array.isArray(data.players)||data.players.length<2||!Array.isArray(data.rounds)||!data.rounds.length) throw new Error('备份文件格式不正确');
+        if(!data.players.every(item=>item.id&&item.name)||!data.rounds.every(round=>Array.isArray(round.matches))) throw new Error('备份内容不完整');
+        tournament=data; await save(); activeTab='matches'; render(); showToast('比赛备份已恢复');
+      }catch(error){showToast(error.message||String(error));}
+    });
+    input.click();
+  });
   window.addEventListener('weiqi-miniapp-external-file',importList);
   (async()=>{try{await load();render();}catch(error){$('content').innerHTML='<div class="empty">加载比赛失败：'+esc(error.message||error)+'</div>';}})();
 })();
