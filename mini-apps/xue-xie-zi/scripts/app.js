@@ -319,7 +319,8 @@
       window.miniapp.network.fetch(url).then(function (resp) {
         if (seq !== state.loadSeq) return;
         if (!resp || !resp.ok) throw new Error('HTTP ' + (resp ? resp.status : 'unknown'));
-        var text = typeof resp.text === 'function' ? resp.text() : (resp.body || '');
+        var text = typeof resp.text === 'string' ? resp.text :
+          (typeof resp.body === 'string' ? resp.body : '');
         if (!text || !text.trim()) throw new Error('响应为空');
         var data = JSON.parse(text);
         if (!data || !Array.isArray(data.strokes) || !data.strokes.length) {
