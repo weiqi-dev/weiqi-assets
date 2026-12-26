@@ -293,7 +293,7 @@
     const identity = model.modelId
       ? model.modelId + (model.version ? '@' + model.version : '')
       : (model.source || '实验模型');
-    element.textContent = identity + ' · 实验候选';
+    element.textContent = identity + ' · 实验模型';
   };
 
   const renderStructuredOutput = (item, details, content) => {
