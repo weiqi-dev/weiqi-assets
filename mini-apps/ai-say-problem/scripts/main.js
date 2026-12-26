@@ -456,12 +456,12 @@
     analyzeButton.disabled = true;
     rerunButton.disabled = true;
     if (fromHistory) {
-      detailAnalysis.textContent = 'AI 正在重新分析这道题……';
+      detailAnalysis.textContent = '实验模型正在重新分析这道题……';
     } else {
       analysisPanel.hidden = false;
-      analysisContent.textContent = '正在分析当前棋盘……';
+      analysisContent.textContent = '实验模型正在生成结构化理解……';
     }
-    setBusy(true, 'AI 正在逐块检查棋形和气数……');
+    setBusy(true, '正在运行实验模型并整理说题……');
     try {
       const modelStatus = await window.miniapp.explainer.status();
       if (!modelStatus.available) {
@@ -523,7 +523,7 @@
       const message = error instanceof Error ? error.message : 'AI 分析失败。';
       if (fromHistory) detailAnalysis.textContent = message;
       else analysisContent.textContent = message;
-      setBusy(false, 'AI 分析失败，请重试。');
+      setBusy(false, '模型分析失败，请检查实验模型和输入后重试。');
     }
     randomButton.disabled = false;
     analyzeButton.disabled = !currentPosition;
