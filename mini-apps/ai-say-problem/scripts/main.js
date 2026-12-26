@@ -27,11 +27,25 @@
   const feedbackStatus = document.createElement('p');
   feedbackStatus.className = 'feedback-status';
   analysisPanel.append(feedbackActions, feedbackStatus);
+  const structuredDetails = document.createElement('details');
+  structuredDetails.className = 'structured-details';
+  const structuredSummary = document.createElement('summary');
+  structuredSummary.textContent = '实验模型结构化理解';
+  const structuredContent = document.createElement('pre');
+  structuredDetails.append(structuredSummary, structuredContent);
+  analysisPanel.append(structuredDetails);
   const historyFeedbackActions = document.createElement('div');
   historyFeedbackActions.className = 'feedback-actions';
   const historyFeedbackStatus = document.createElement('p');
   historyFeedbackStatus.className = 'feedback-status';
   detailPanel.append(historyFeedbackActions, historyFeedbackStatus);
+  const historyStructuredDetails = document.createElement('details');
+  historyStructuredDetails.className = 'structured-details';
+  const historyStructuredSummary = document.createElement('summary');
+  historyStructuredSummary.textContent = '实验模型结构化理解';
+  const historyStructuredContent = document.createElement('pre');
+  historyStructuredDetails.append(historyStructuredSummary, historyStructuredContent);
+  detailPanel.append(historyStructuredDetails);
   const HISTORY_KEY = 'ai-say-problem.history.v1';
   const HISTORY_LIMIT = 30;
   let currentPosition = null;
@@ -125,6 +139,7 @@
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
     detailAnalysis.textContent = item.analysis;
+    renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
     renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
     rerunButton.disabled = false;
     detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -190,6 +205,7 @@
           (selected.type || '全部题型') + ' · ' + (selected.difficulty || '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
         detailAnalysis.textContent = selected.analysis;
+        renderStructuredOutput(selected, historyStructuredDetails, historyStructuredContent);
         renderFeedback(selected, historyFeedbackActions, historyFeedbackStatus);
       }
     }
@@ -252,6 +268,12 @@
         : item.githubFeedback?.message || '已记录你的判断，等待同步到 GitHub。';
   };
 
+  const renderStructuredOutput = (item, details, content) => {
+    const value = item.structuredOutput;
+    details.hidden = !value;
+    content.textContent = value ? JSON.stringify(value, null, 2) : '';
+  };
+
   const refreshFeedbackViews = (item) => {
     if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
     if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
@@ -264,7 +286,7 @@
     createdAt: new Date(item.createdAt).toISOString(),
     app: { id: 'ai-say-problem', version: APP_VERSION },
     model: item.model || { source: 'host-llm', version: 'unreported' },
-    prompt: item.prompt || analysisPrompt,
+    prompt: item.prompt || translationPrompt,
     problem: problemSnapshot(item),
     output: item.analysis,
     structuredOutput: item.structuredOutput || null
@@ -392,7 +414,7 @@
       } : null,
       model: model || { source: 'host-llm', version: 'unreported' },
       structuredOutput: structuredOutput || null,
-      prompt: analysisPrompt,
+      prompt: translationPrompt,
       analysis
     };
     history = [item, ...history].slice(0, HISTORY_LIMIT);
@@ -406,10 +428,11 @@
     return item;
   };
 
-  const analysisPrompt = [
-    '你是一名围棋老师。请根据完整题目、棋盘和提供的答案变化，独立读懂局面，并向学生讲清楚最重要的棋理。',
-    '先判断棋盘上实际发生了什么，再逐条分析变化分支中的关键着法、局部变化及其原因。分支 role 只是题库来源信息，不能代替你对棋理的判断。',
-    '请指出主要考点、相关棋子或棋块之间的关系，并说明关键因果。不要猜测题目类型或难度，不要罗列无关棋理；不确定时如实说明。',
+  const translationPrompt = [
+    '你是一名围棋老师，负责把实验神经网络给出的结构化棋理理解，翻译成学生容易听懂的中文说题。',
+    '结构化理解才是本次说题的判断来源。不要自行重新分析棋盘，不要擅自纠正、补充或替换模型结论；模型可能理解错误，必须忠实呈现。',
+    '请用自然语言解释 mainPoint、entities、relationships 和 variationAnalyses 中的内容，讲清楚模型认为的关键因果。',
+    '如果 uncertainty.level 为 high 或 abstain，或 completeness.status 不是 complete，必须明确说明模型的不确定或缺失，不要把猜测包装成确定结论。',
     '坐标从 0 开始，x 从左向右，y 从上向下。'
   ].join('\\n');
 
@@ -425,23 +448,47 @@
     }
     setBusy(true, 'AI 正在逐块检查棋形和气数……');
     try {
-      const result = await window.miniapp.llm.execute({
-        prompt: analysisPrompt,
-        input: problemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty })
-      });
-      const structuredOutput = result.understanding || result.data?.understanding || null;
-      const modelMetadata = {
-        ...(structuredOutput?.model || {}),
-        ...(result.data?.model || {}),
-        ...(result.model || {})
+      const modelStatus = await window.miniapp.explainer.status();
+      if (!modelStatus.available) {
+        throw new Error(modelStatus.error || '实验模型尚未安装，暂时无法进行神经网络说题。');
+      }
+      const modelInput = {
+        problemId: puzzle?.problemId || '',
+        boardSize: position.boardSize,
+        nextPlayer: position.nextPlayer,
+        stones: position.stones,
+        variations: Array.isArray(puzzle?.variations) ? puzzle.variations.map(variation => ({
+          id: variation.id,
+          role: variation.role,
+          moves: variation.moves
+        })) : []
       };
-      const model = Object.keys(modelMetadata).length
-        ? modelMetadata
-        : { source: 'host-llm', version: 'unreported' };
-      const analysis = result.text || (structuredOutput
-        ? JSON.stringify(structuredOutput, null, 2)
-        : '模型没有返回可显示的分析内容。');
+      if (!modelInput.problemId || !modelInput.variations.length) {
+        throw new Error('原题缺少稳定题目 ID 或答案变化，不能运行实验模型。');
+      }
+      const inference = await window.miniapp.explainer.analyze(modelInput);
+      const structuredOutput = inference.understanding;
+      const model = {
+        ...(structuredOutput?.model || {}),
+        ...(inference.model || {})
+      };
+      let analysis;
+      try {
+        const translated = await window.miniapp.llm.execute({
+          prompt: translationPrompt,
+          input: {
+            problem: problemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty }),
+            structuredUnderstanding: structuredOutput
+          }
+        });
+        analysis = translated.text || JSON.stringify(structuredOutput, null, 2);
+      } catch (translationError) {
+        const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
+        analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\\n\\n' +
+          JSON.stringify(structuredOutput, null, 2);
+      }
       const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput);
+      renderStructuredOutput(item, structuredDetails, structuredContent);
       renderFeedback(item, feedbackActions, feedbackStatus);
       void syncPredictionToGitHub(item);
       if (fromHistory) {
