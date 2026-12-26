@@ -108,3 +108,9 @@ h2 { margin: 0; font-size: 16px; }
 .history-detail { scroll-margin-top: 12px; }
 .history-board { max-width: 360px; margin: 4px auto 16px; }
 .history-detail-analysis { padding-top: 12px; border-top: 1px solid var(--line); }
+.feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.feedback-actions button { flex: 1 1 110px; min-height: 38px; font-size: 12px; }
+.feedback-correct { color: #315a3b; background: #e8f0e7; }
+.feedback-incorrect { color: #815044; background: #f5eae5; }
+.feedback-retry { flex-basis: 100% !important; color: var(--green-dark); background: #f1f2eb; border: 1px solid var(--line); }
+.feedback-status { margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
