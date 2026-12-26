@@ -1,9 +1,9 @@
 {
   "id": "ai-say-problem",
   "name": "AI说题",
-  "description": "从内置围棋题库随机取题，直接将结构化棋盘数据交给 AI 独立分析，支持查看和重说历史记录。",
+  "description": "从内置围棋题库随机取题，分析完整棋盘与答案变化，保存说题历史，并可标记正确或错误，将原题、模型输出和反馈提交到 GitHub 留档。",
   "type": "miniapp",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "entry": "index.html",
   "category": "围棋",
   "files": [
