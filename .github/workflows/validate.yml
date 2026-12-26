@@ -15,8 +15,9 @@ jobs:
           node-version: 22
       - name: Validate registry, plugins and Workflow recipes
         run: npm run validate
-      - name: Check pairing mini-app JavaScript
+      - name: Check mini-app JavaScript
         run: |
           node --check mini-apps/pairing-organizer/scripts/main.js
+          node --check mini-apps/ai-say-problem/scripts/main.js
           node --check mini-apps/pairing-organizer/scripts/pairing.js
           node --test mini-apps/pairing-organizer/tests/pairing.test.mjs
