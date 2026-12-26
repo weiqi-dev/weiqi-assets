@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.8';
+  const APP_VERSION = '1.0.9';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -493,6 +493,7 @@
       void syncPredictionToGitHub(item);
       if (fromHistory) {
         detailAnalysis.textContent = analysis;
+        renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
       } else {
         analysisContent.textContent = analysis;
       }
