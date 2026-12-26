@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.13';
+  const APP_VERSION = '1.0.14';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -320,7 +320,7 @@
     createdAt: new Date(item.createdAt).toISOString(),
     app: { id: 'ai-say-problem', version: APP_VERSION },
     model: item.model || { source: 'host-llm', version: 'unreported' },
-    prompt: item.prompt || translationPrompt,
+    prompt: item.prompt || translationPromptV1,
     problem: problemSnapshot(item),
     output: item.analysis,
     structuredOutput: item.structuredOutput || null,
@@ -429,7 +429,7 @@
     renderHistory();
   };
 
-  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput, translationModel) => {
+  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput, translationModel, prompt) => {
     const item = {
       id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
       createdAt: Date.now(),
@@ -451,7 +451,7 @@
       model: model || { source: 'host-llm', version: 'unreported' },
       structuredOutput: structuredOutput || null,
       translationModel: translationModel || { source: 'host-llm', version: 'unreported' },
-      prompt: translationPrompt,
+      prompt: prompt || translationPromptV1,
       analysis
     };
     history = [item, ...history].slice(0, HISTORY_LIMIT);
@@ -465,13 +465,34 @@
     return item;
   };
 
-  const translationPrompt = [
-    '你是一名围棋老师，负责把实验神经网络给出的结构化棋理理解，翻译成学生容易听懂的中文说题。',
+  const translationPromptV1 = [
+    '你是一名围棋老师，负责把实验神经网络给出的 v1 结构化棋理理解，翻译成学生容易听懂的中文说题。',
     '结构化理解才是本次说题的判断来源。不要自行重新分析棋盘，不要擅自纠正、补充或替换模型结论；模型可能理解错误，必须忠实呈现。',
     '请用自然语言解释 mainPoint、entities、relationships 和 variationAnalyses 中的内容，讲清楚模型认为的关键因果。',
     '如果 uncertainty.level 为 high 或 abstain，或 completeness.status 不是 complete，必须明确说明模型的不确定或缺失，不要把猜测包装成确定结论。',
     '坐标从 0 开始，x 从左向右，y 从上向下。'
-  ].join('\n');
+  ].join('\\n');
+
+  const translationPromptV2 = [
+    '你是一名围棋老师。请把神经网络给出的结构化棋理理解 v2.0.0 翻译成学生容易听懂的中文说题。',
+    '结构化理解是唯一判断来源。你只负责解释，不要重新分析棋盘，不要擅自纠正、补充或替换模型结论。',
+    'primaryConcept 是主要考点：connection=连接；atari=打吃；blockade=阻断对方重要延伸路线；cut=分断；capture=提子；escape=出逃；life_death=死活；shape=棋形；other=未收录概念。',
+    'keyMove 给出关键落点、行棋颜色和 actions。actions：connect=连接己方棋块；block_connection=阻止对方连接；cut=分断对方；prevent_cut=防止己方被分断；attack=攻击；defend=防守；put_in_atari=打吃；capture=提子；escape=出逃；extend=延伸；block_extension=阻止对方延伸；other=未分类。',
+    'relationships：connects=形成连接；blocks_connection=阻止连接；separates=造成分断；puts_in_atari=使对方打吃；captures=提子；blocks_extension=阻止延伸；defends=保护己方；attacks=攻击对方；escapes=出逃；other=未分类。',
+    'variationAnalyses 按原题变化逐条对应。assessment：works=成立；fails=不成立；unresolved=无法判断。consequence：connection_maintained=保持或完成连接；opponent_connection_prevented=阻止对方连接；groups_separated=棋块被分断；opponent_put_in_atari=对方被打吃；stones_captured=提子；group_saved=救活己方棋块；group_escapes=棋块成功出逃；extension_blocked=阻止对方延伸；other=其他结果；unresolved=结果不确定。',
+    'uncertainty：confident=模型有把握；partial=部分判断不确定；abstain=模型放弃判断。必须如实表达，不得把不确定说成确定。',
+    '坐标从 0 开始，x 从左向右，y 从上向下。不得根据原题中答案变化的正确/错误标记推断模型结论；只忠实解释结构化输出。',
+    '如果字段为 other、unresolved 或 abstain，明确说明模型没有给出足够确定的结论，不要自行补全棋理。'
+  ].join('\\n');
+
+  const translationProblemSnapshot = (item) => {
+    const snapshot = problemSnapshot(item);
+    snapshot.variations = snapshot.variations.map(variation => ({
+      variationId: variation.variationId,
+      moves: variation.moves
+    }));
+    return snapshot;
+  };
 
   const runAnalysis = async (position, metadata, fromHistory, puzzle) => {
     randomButton.disabled = true;
@@ -510,6 +531,7 @@
         ...(inference.model || {})
       };
       let analysis;
+      let prompt = structuredOutput.schemaVersion === '2.0.0' ? translationPromptV2 : translationPromptV1;
       let translationModel = { source: 'host-llm', version: 'unreported' };
       if (structuredOutput.generation?.status) {
         translationModel = { source: 'none', version: 'not-run' };
@@ -518,9 +540,9 @@
       } else {
         try {
           const translated = await window.miniapp.llm.execute({
-            prompt: translationPrompt,
+            prompt,
             input: {
-              problem: problemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty }),
+              problem: translationProblemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty }),
               structuredUnderstanding: structuredOutput
             }
           });
@@ -536,7 +558,7 @@
             JSON.stringify(structuredOutput, null, 2);
         }
       }
-      const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput, translationModel);
+      const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput, translationModel, prompt);
       renderStructuredOutput(item, structuredDetails, structuredContent);
       renderModelMeta(item, modelMeta);
       renderFeedback(item, feedbackActions, feedbackStatus);
