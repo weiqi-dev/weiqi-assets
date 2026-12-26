@@ -293,7 +293,8 @@
     const identity = model.modelId
       ? model.modelId + (model.version ? '@' + model.version : '')
       : (model.source || '实验模型');
-    element.textContent = identity + ' · 实验模型';
+    const generationStatus = item.structuredOutput?.generation?.status;
+    element.textContent = identity + (generationStatus ? ' · 输出未解析' : ' · 实验模型');
   };
 
   const renderStructuredOutput = (item, details, content) => {
