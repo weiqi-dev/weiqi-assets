@@ -21,9 +21,21 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
+  const APP_VERSION = '1.0.8';
+  const feedbackActions = document.createElement('div');
+  feedbackActions.className = 'feedback-actions';
+  const feedbackStatus = document.createElement('p');
+  feedbackStatus.className = 'feedback-status';
+  analysisPanel.append(feedbackActions, feedbackStatus);
+  const historyFeedbackActions = document.createElement('div');
+  historyFeedbackActions.className = 'feedback-actions';
+  const historyFeedbackStatus = document.createElement('p');
+  historyFeedbackStatus.className = 'feedback-status';
+  detailPanel.append(historyFeedbackActions, historyFeedbackStatus);
   const HISTORY_KEY = 'ai-say-problem.history.v1';
   const HISTORY_LIMIT = 30;
   let currentPosition = null;
+  let currentPuzzle = null;
   let history = [];
   let selectedHistoryId = null;
 
@@ -71,6 +83,10 @@
     '难度筛选：' + (item.difficulty || '全部难度'),
     '棋盘：' + item.position.boardSize + ' 路，' + (item.position.nextPlayer === 'black' ? '黑先' : '白先'),
     '棋子数：' + item.position.stones.length,
+    '题目 ID：' + (item.puzzle?.problemId || '未知'),
+    '',
+    '完整原题与变化：',
+    JSON.stringify(problemSnapshot(item), null, 2),
     '',
     '提交给 AI 的局面数据：',
     JSON.stringify(item.position, null, 2),
@@ -109,6 +125,7 @@
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
     detailAnalysis.textContent = item.analysis;
+    renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
     rerunButton.disabled = false;
     detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -134,7 +151,7 @@
       date.textContent = formatDate(item.createdAt);
       const tags = document.createElement('span');
       tags.className = 'history-tags';
-      tags.textContent = [item.type || '全部题型', item.difficulty || '全部难度'].join(' · ');
+      tags.textContent = [item.type || '全部题型', item.difficulty || '全部难度', item.feedback ? (item.feedback === 'correct' ? '已标正确' : '已标错误') : ''].filter(Boolean).join(' · ');
       head.append(date, tags);
       const preview = document.createElement('p');
       preview.className = 'history-preview';
@@ -173,8 +190,152 @@
           (selected.type || '全部题型') + ' · ' + (selected.difficulty || '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
         detailAnalysis.textContent = selected.analysis;
+        renderFeedback(selected, historyFeedbackActions, historyFeedbackStatus);
       }
     }
+  };
+
+  const problemSnapshot = (item) => {
+    const puzzle = item.puzzle || {};
+    return {
+      problemId: puzzle.problemId || null,
+      sourceReference: puzzle.sourceReference || null,
+      title: puzzle.title || null,
+      puzzleType: puzzle.puzzleType || item.type || null,
+      difficulty: puzzle.difficulty || item.difficulty || null,
+      date: puzzle.date || null,
+      boardSize: item.position.boardSize,
+      nextPlayer: item.position.nextPlayer,
+      stones: item.position.stones,
+      variations: Array.isArray(puzzle.variations) ? puzzle.variations : []
+    };
+  };
+
+  const persistHistory = async () => {
+    try { await window.miniapp.storage.set(HISTORY_KEY, history); }
+    catch { status.textContent = '本机历史保存失败；GitHub 已提交的记录不受影响。'; }
+  };
+
+  const renderFeedback = (item, container, message) => {
+    container.replaceChildren();
+    const correct = document.createElement('button');
+    correct.className = 'feedback-correct';
+    correct.textContent = item.feedback === 'correct' ? '已标记正确' : '正确';
+    correct.disabled = Boolean(item.feedback);
+    correct.addEventListener('click', () => void markFeedback(item, 'correct'));
+    const incorrect = document.createElement('button');
+    incorrect.className = 'feedback-incorrect';
+    incorrect.textContent = item.feedback === 'incorrect' ? '已标记错误' : '错误';
+    incorrect.disabled = Boolean(item.feedback);
+    incorrect.addEventListener('click', () => void markFeedback(item, 'incorrect'));
+    container.append(correct, incorrect);
+    if (item.feedback && item.githubFeedback?.status !== 'synced') {
+      const retry = document.createElement('button');
+      retry.className = 'feedback-retry';
+      retry.textContent = '重试 GitHub 同步';
+      retry.addEventListener('click', () => void syncFeedbackToGitHub(item));
+      container.append(retry);
+    }
+    message.textContent = !item.feedback
+      ? '只需判断这次说题是否正确，不需要提供正确答案。'
+      : item.githubFeedback?.status === 'synced'
+        ? (item.feedback === 'correct' ? '已标记正确，反馈已保存到 GitHub。' : '已标记错误，反馈已保存到 GitHub。')
+        : item.githubFeedback?.message || '已记录你的判断，等待同步到 GitHub。';
+  };
+
+  const predictionRecord = (item) => ({
+    schemaVersion: '1.0.0',
+    recordType: 'user-puzzle-prediction',
+    predictionId: item.id,
+    createdAt: new Date(item.createdAt).toISOString(),
+    app: { id: 'ai-say-problem', version: APP_VERSION },
+    model: item.model || { source: 'host-llm', version: 'unreported' },
+    prompt: item.prompt || analysisPrompt,
+    problem: problemSnapshot(item),
+    output: item.analysis
+  });
+
+  const syncPredictionToGitHub = async (item) => {
+    if (item.githubPrediction?.status === 'synced') return true;
+    try {
+      const state = await window.miniapp.github.status();
+      if (!state?.enabled) {
+        item.githubPrediction = { status: 'unavailable', message: 'GitHub 插件未启用或未配置凭据。' };
+        await persistHistory();
+        if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
+        if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
+        return false;
+      }
+      const result = await window.miniapp.github.savePrediction(predictionRecord(item));
+      item.githubPrediction = { status: 'synced', ...result };
+      await persistHistory();
+      if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
+      if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
+      return true;
+    } catch (error) {
+      item.githubPrediction = {
+        status: 'failed',
+        message: error instanceof Error ? error.message : 'GitHub 预测记录提交失败。'
+      };
+      await persistHistory();
+      if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
+      if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
+      return false;
+    }
+  };
+
+  const syncFeedbackToGitHub = async (item) => {
+    if (!item.feedback) return false;
+    try {
+      if (!item.githubPrediction?.path) {
+        const saved = await syncPredictionToGitHub(item);
+        if (!saved || !item.githubPrediction?.path) {
+          item.githubFeedback = { status: 'pending', message: item.githubPrediction?.message || '原始说题记录尚未同步。' };
+          await persistHistory();
+          return false;
+        }
+      }
+      const feedbackId = item.id + '-feedback';
+      const record = {
+        schemaVersion: '1.0.0',
+        recordType: 'user-puzzle-feedback',
+        feedbackId,
+        predictionId: item.id,
+        predictionPath: item.githubPrediction.path,
+        predictionCommitSha: item.githubPrediction.commitSha,
+        predictionSha256: item.githubPrediction.contentSha256,
+        createdAt: new Date().toISOString(),
+        verdict: item.feedback,
+        problem: problemSnapshot(item),
+        model: item.model || { source: 'host-llm', version: 'unreported' },
+        output: item.analysis
+      };
+      const result = await window.miniapp.github.saveFeedback(record);
+      item.githubFeedback = { status: 'synced', ...result };
+      await persistHistory();
+      renderFeedback(item, selectedHistoryId === item.id ? historyFeedbackActions : feedbackActions,
+        selectedHistoryId === item.id ? historyFeedbackStatus : feedbackStatus);
+      return true;
+    } catch (error) {
+      item.githubFeedback = {
+        status: 'failed',
+        message: error instanceof Error ? error.message : 'GitHub 反馈提交失败。'
+      };
+      await persistHistory();
+      renderFeedback(item, selectedHistoryId === item.id ? historyFeedbackActions : feedbackActions,
+        selectedHistoryId === item.id ? historyFeedbackStatus : feedbackStatus);
+      return false;
+    }
+  };
+
+  const markFeedback = async (item, verdict) => {
+    if (item.feedback) return;
+    item.feedback = verdict;
+    item.githubFeedback = { status: 'pending', message: '正在保存反馈……' };
+    await persistHistory();
+    renderFeedback(item, selectedHistoryId === item.id ? historyFeedbackActions : feedbackActions,
+      selectedHistoryId === item.id ? historyFeedbackStatus : feedbackStatus);
+    await syncFeedbackToGitHub(item);
   };
 
   const loadHistory = async () => {
@@ -191,13 +352,27 @@
     renderHistory();
   };
 
-  const saveHistory = async (analysis, position, metadata) => {
+  const saveHistory = async (analysis, position, metadata, puzzle, model) => {
     const item = {
       id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
       createdAt: Date.now(),
       type: metadata.type || '',
       difficulty: metadata.difficulty || '',
       position,
+      puzzle: puzzle ? {
+        problemId: puzzle.problemId,
+        sourceReference: puzzle.sourceReference,
+        title: puzzle.title,
+        puzzleType: puzzle.puzzleType,
+        difficulty: puzzle.difficulty,
+        date: puzzle.date,
+        boardSize: puzzle.boardSize,
+        nextPlayer: puzzle.nextPlayer,
+        stones: puzzle.stones,
+        variations: puzzle.variations
+      } : null,
+      model: model || { source: 'host-llm', version: 'unreported' },
+      prompt: analysisPrompt,
       analysis
     };
     history = [item, ...history].slice(0, HISTORY_LIMIT);
@@ -217,7 +392,7 @@
     '坐标从 0 开始，x 从左向右，y 从上向下。若有无法确定的判断，请说明具体原因。'
   ].join('\\n');
 
-  const runAnalysis = async (position, metadata, fromHistory) => {
+  const runAnalysis = async (position, metadata, fromHistory, puzzle) => {
     randomButton.disabled = true;
     analyzeButton.disabled = true;
     rerunButton.disabled = true;
@@ -238,7 +413,9 @@
         }
       });
       const analysis = result.text || '模型没有返回可显示的分析内容。';
-      await saveHistory(analysis, position, metadata);
+      const item = await saveHistory(analysis, position, metadata, puzzle, result.model || result.data?.model);
+      renderFeedback(item, feedbackActions, feedbackStatus);
+      void syncPredictionToGitHub(item);
       if (fromHistory) {
         detailAnalysis.textContent = analysis;
       } else {
@@ -268,6 +445,7 @@
         type: type.value || undefined,
         difficulty: difficulty.value || undefined
       });
+      currentPuzzle = result;
       currentPosition = {
         boardSize: result.boardSize,
         nextPlayer: result.nextPlayer,
@@ -285,12 +463,12 @@
   });
 
   analyzeButton.addEventListener('click', () => {
-    if (currentPosition) runAnalysis(currentPosition, { type: type.value, difficulty: difficulty.value }, false);
+    if (currentPosition) runAnalysis(currentPosition, { type: type.value, difficulty: difficulty.value }, false, currentPuzzle);
   });
 
   rerunButton.addEventListener('click', () => {
     const item = history.find(entry => entry.id === selectedHistoryId);
-    if (item) runAnalysis(item.position, { type: item.type, difficulty: item.difficulty }, true);
+    if (item) runAnalysis(item.position, { type: item.type, difficulty: item.difficulty }, true, item.puzzle);
   });
 
   loadHistory();
