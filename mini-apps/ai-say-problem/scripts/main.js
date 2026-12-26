@@ -102,11 +102,20 @@
     '完整原题与变化：',
     JSON.stringify(problemSnapshot(item), null, 2),
     '',
-    '提交给 AI 的局面数据：',
+    '模型信息：',
+    JSON.stringify(item.model || {}, null, 2),
+    '',
+    '提交给实验模型的局面数据：',
     JSON.stringify(item.position, null, 2),
     '',
-    'AI 分析：',
-    item.analysis
+    '模型结构化理解：',
+    JSON.stringify(item.structuredOutput || null, null, 2),
+    '',
+    'LLM 翻译说题：',
+    item.analysis,
+    '',
+    '用户反馈：',
+    item.feedback || '尚未评价'
   ].join('\n');
 
   const boardDataUrl = (position) => {
