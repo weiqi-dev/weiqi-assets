@@ -471,7 +471,7 @@
     '请用自然语言解释 mainPoint、entities、relationships 和 variationAnalyses 中的内容，讲清楚模型认为的关键因果。',
     '如果 uncertainty.level 为 high 或 abstain，或 completeness.status 不是 complete，必须明确说明模型的不确定或缺失，不要把猜测包装成确定结论。',
     '坐标从 0 开始，x 从左向右，y 从上向下。'
-  ].join('\\n');
+  ].join('\n');
 
   const translationPromptV2 = [
     '你是一名围棋老师。请把神经网络给出的结构化棋理理解 v2.0.0 翻译成学生容易听懂的中文说题。',
@@ -483,7 +483,7 @@
     'uncertainty：confident=模型有把握；partial=部分判断不确定；abstain=模型放弃判断。必须如实表达，不得把不确定说成确定。',
     '坐标从 0 开始，x 从左向右，y 从上向下。不得根据原题中答案变化的正确/错误标记推断模型结论；只忠实解释结构化输出。',
     '如果字段为 other、unresolved 或 abstain，明确说明模型没有给出足够确定的结论，不要自行补全棋理。'
-  ].join('\\n');
+  ].join('\n');
 
   const translationProblemSnapshot = (item) => {
     const snapshot = problemSnapshot(item);
