@@ -434,7 +434,7 @@
     '请用自然语言解释 mainPoint、entities、relationships 和 variationAnalyses 中的内容，讲清楚模型认为的关键因果。',
     '如果 uncertainty.level 为 high 或 abstain，或 completeness.status 不是 complete，必须明确说明模型的不确定或缺失，不要把猜测包装成确定结论。',
     '坐标从 0 开始，x 从左向右，y 从上向下。'
-  ].join('\\n');
+  ].join('\n');
 
   const runAnalysis = async (position, metadata, fromHistory, puzzle) => {
     randomButton.disabled = true;
@@ -484,7 +484,7 @@
         analysis = translated.text || JSON.stringify(structuredOutput, null, 2);
       } catch (translationError) {
         const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
-        analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\\n\\n' +
+        analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\n\n' +
           JSON.stringify(structuredOutput, null, 2);
       }
       const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput);
