@@ -430,7 +430,14 @@
         input: problemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty })
       });
       const structuredOutput = result.understanding || result.data?.understanding || null;
-      const model = result.model || structuredOutput?.model || result.data?.model;
+      const modelMetadata = {
+        ...(structuredOutput?.model || {}),
+        ...(result.data?.model || {}),
+        ...(result.model || {})
+      };
+      const model = Object.keys(modelMetadata).length
+        ? modelMetadata
+        : { source: 'host-llm', version: 'unreported' };
       const analysis = result.text || (structuredOutput
         ? JSON.stringify(structuredOutput, null, 2)
         : '模型没有返回可显示的分析内容。');
