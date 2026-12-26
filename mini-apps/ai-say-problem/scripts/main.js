@@ -229,11 +229,16 @@
     incorrect.disabled = Boolean(item.feedback);
     incorrect.addEventListener('click', () => void markFeedback(item, 'incorrect'));
     container.append(correct, incorrect);
-    if (item.feedback && item.githubFeedback?.status !== 'synced') {
+    const needsRetry = (item.feedback && item.githubFeedback?.status !== 'synced')
+      || (item.githubPrediction?.status && item.githubPrediction.status !== 'synced');
+    if (needsRetry) {
       const retry = document.createElement('button');
       retry.className = 'feedback-retry';
       retry.textContent = '重试 GitHub 同步';
-      retry.addEventListener('click', () => void syncFeedbackToGitHub(item));
+      retry.disabled = item.githubPrediction?.status === 'saving' || item.githubFeedback?.status === 'saving';
+      retry.addEventListener('click', () => void (item.feedback
+        ? syncFeedbackToGitHub(item)
+        : syncPredictionToGitHub(item)));
       container.append(retry);
     }
     message.textContent = !item.feedback
