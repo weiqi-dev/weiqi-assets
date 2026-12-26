@@ -77,7 +77,7 @@
       "summary": "使用本地实验神经网络理解围棋题目和全部答案变化，再由 LLM 翻译说题；展示原始结构化理解，保存历史，并可只标记正确或错误，将完整记录提交到 GitHub。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.9"
+      "version": "1.0.10"
     },
     {
       "id": "english-vocab-trainer",
