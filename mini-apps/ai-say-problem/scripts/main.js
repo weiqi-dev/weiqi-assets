@@ -207,7 +207,11 @@
       boardSize: item.position.boardSize,
       nextPlayer: item.position.nextPlayer,
       stones: item.position.stones,
-      variations: Array.isArray(puzzle.variations) ? puzzle.variations : []
+      board: { size: item.position.boardSize, stones: item.position.stones },
+      variations: Array.isArray(puzzle.variations) ? puzzle.variations.map(variation => ({
+        ...variation,
+        variationId: variation.variationId || variation.id
+      })) : []
     };
   };
 
