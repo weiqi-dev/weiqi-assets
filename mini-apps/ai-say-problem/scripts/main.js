@@ -111,6 +111,9 @@
     '模型结构化理解：',
     JSON.stringify(item.structuredOutput || null, null, 2),
     '',
+    'LLM 翻译模型：',
+    JSON.stringify(item.translationModel || {}, null, 2),
+    '',
     'LLM 翻译说题：',
     item.analysis,
     '',
@@ -298,7 +301,8 @@
     prompt: item.prompt || translationPrompt,
     problem: problemSnapshot(item),
     output: item.analysis,
-    structuredOutput: item.structuredOutput || null
+    structuredOutput: item.structuredOutput || null,
+    translationModel: item.translationModel || { source: 'host-llm', version: 'unreported' }
   });
 
   const syncPredictionToGitHub = async (item) => {
@@ -361,7 +365,8 @@
         problem: problemSnapshot(item),
         model: item.model || { source: 'host-llm', version: 'unreported' },
         output: item.analysis,
-        structuredOutput: item.structuredOutput || null
+        structuredOutput: item.structuredOutput || null,
+        translationModel: item.translationModel || { source: 'host-llm', version: 'unreported' }
       };
       const result = await window.miniapp.github.saveFeedback(record);
       item.githubFeedback = { status: 'synced', ...result };
@@ -402,7 +407,7 @@
     renderHistory();
   };
 
-  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput) => {
+  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput, translationModel) => {
     const item = {
       id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
       createdAt: Date.now(),
@@ -423,6 +428,7 @@
       } : null,
       model: model || { source: 'host-llm', version: 'unreported' },
       structuredOutput: structuredOutput || null,
+      translationModel: translationModel || { source: 'host-llm', version: 'unreported' },
       prompt: translationPrompt,
       analysis
     };
@@ -482,6 +488,7 @@
         ...(inference.model || {})
       };
       let analysis;
+      let translationModel = { source: 'host-llm', version: 'unreported' };
       try {
         const translated = await window.miniapp.llm.execute({
           prompt: translationPrompt,
@@ -490,13 +497,18 @@
             structuredUnderstanding: structuredOutput
           }
         });
+        const translationMetadata = {
+          ...(translated.data?.model || {}),
+          ...(translated.model || {})
+        };
+        if (Object.keys(translationMetadata).length) translationModel = translationMetadata;
         analysis = translated.text || JSON.stringify(structuredOutput, null, 2);
       } catch (translationError) {
         const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
         analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\n\n' +
           JSON.stringify(structuredOutput, null, 2);
       }
-      const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput);
+      const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput, translationModel);
       renderStructuredOutput(item, structuredDetails, structuredContent);
       renderFeedback(item, feedbackActions, feedbackStatus);
       void syncPredictionToGitHub(item);
