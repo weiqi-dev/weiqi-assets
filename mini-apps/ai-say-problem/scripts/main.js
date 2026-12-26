@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.11';
+  const APP_VERSION = '1.0.12';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -212,7 +212,24 @@
           window.setTimeout(() => { copy.textContent = '复制完整记录'; }, 1600);
         }
       });
-      actions.append(open, copy);
+      const remove = document.createElement('button');
+      remove.className = 'history-delete';
+      remove.type = 'button';
+      remove.title = '删除这条历史记录';
+      remove.setAttribute('aria-label', '删除这条历史记录');
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v6m4-6v6"/></svg>';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm('确定删除这条说题历史吗？此操作仅删除本机历史记录，不会删除已提交到 GitHub 的记录。')) return;
+        history = history.filter(entry => entry.id !== item.id);
+        if (selectedHistoryId === item.id) {
+          selectedHistoryId = null;
+          detailPanel.hidden = true;
+          rerunButton.disabled = true;
+        }
+        await persistHistory();
+        renderHistory();
+      });
+      actions.append(open, copy, remove);
       card.append(head, preview, actions);
       historyList.append(card);
     });
