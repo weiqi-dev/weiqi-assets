@@ -507,8 +507,8 @@
       let translationModel = { source: 'host-llm', version: 'unreported' };
       if (structuredOutput.generation?.status) {
         translationModel = { source: 'none', version: 'not-run' };
-        analysis = '实验模型尚未生成可解析的结构化棋理理解（' + structuredOutput.generation.status + '）。\\n' +
-          '原始模型输出：\\n' + (structuredOutput.generation.rawOutput || '（空输出）');
+        analysis = '实验模型尚未生成可解析的结构化棋理理解（' + structuredOutput.generation.status + '）。\n' +
+          '原始模型输出：\n' + (structuredOutput.generation.rawOutput || '（空输出）');
       } else {
         try {
           const translated = await window.miniapp.llm.execute({
@@ -526,7 +526,7 @@
           analysis = translated.text || JSON.stringify(structuredOutput, null, 2);
         } catch (translationError) {
           const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
-          analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\\n\\n' +
+          analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\n\n' +
             JSON.stringify(structuredOutput, null, 2);
         }
       }
