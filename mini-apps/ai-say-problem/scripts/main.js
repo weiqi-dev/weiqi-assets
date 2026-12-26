@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.12';
+  const APP_VERSION = '1.0.13';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -190,36 +190,14 @@
       const preview = document.createElement('p');
       preview.className = 'history-preview';
       preview.textContent = item.analysis;
-      const actions = document.createElement('div');
-      actions.className = 'history-actions';
-      const open = document.createElement('button');
-      open.className = 'history-open';
-      open.textContent = '查看题目与分析';
-      open.addEventListener('click', () => showHistoryDetail(item));
-      const copy = document.createElement('button');
-      copy.className = 'history-copy';
-      copy.textContent = '复制完整记录';
-      copy.addEventListener('click', async () => {
-        copy.disabled = true;
-        try {
-          await copyText(buildCopyText(item));
-          copy.textContent = '已复制';
-        } catch (error) {
-          status.textContent = error instanceof Error ? error.message : '复制失败，请重试。';
-          copy.textContent = '复制失败';
-        } finally {
-          copy.disabled = false;
-          window.setTimeout(() => { copy.textContent = '复制完整记录'; }, 1600);
-        }
-      });
       const remove = document.createElement('button');
       remove.className = 'history-delete';
       remove.type = 'button';
       remove.title = '删除这条历史记录';
       remove.setAttribute('aria-label', '删除这条历史记录');
       remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v6m4-6v6"/></svg>';
-      remove.addEventListener('click', async () => {
-        if (!window.confirm('确定删除这条说题历史吗？此操作仅删除本机历史记录，不会删除已提交到 GitHub 的记录。')) return;
+      remove.addEventListener('click', async (event) => {
+        event.stopPropagation();
         history = history.filter(entry => entry.id !== item.id);
         if (selectedHistoryId === item.id) {
           selectedHistoryId = null;
@@ -229,8 +207,18 @@
         await persistHistory();
         renderHistory();
       });
-      actions.append(open, copy, remove);
-      card.append(head, preview, actions);
+      card.append(head, preview, remove);
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', '查看 ' + formatDate(item.createdAt) + ' 的 AI 说题结果');
+      card.addEventListener('click', () => showHistoryDetail(item));
+      card.addEventListener('keydown', (event) => {
+        if (event.target !== card) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          showHistoryDetail(item);
+        }
+      });
       historyList.append(card);
     });
     if (selectedHistoryId) {
