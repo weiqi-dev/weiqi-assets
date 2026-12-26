@@ -266,7 +266,8 @@
     model: item.model || { source: 'host-llm', version: 'unreported' },
     prompt: item.prompt || analysisPrompt,
     problem: problemSnapshot(item),
-    output: item.analysis
+    output: item.analysis,
+    structuredOutput: item.structuredOutput || null
   });
 
   const syncPredictionToGitHub = async (item) => {
@@ -328,7 +329,8 @@
         verdict: item.feedback,
         problem: problemSnapshot(item),
         model: item.model || { source: 'host-llm', version: 'unreported' },
-        output: item.analysis
+        output: item.analysis,
+        structuredOutput: item.structuredOutput || null
       };
       const result = await window.miniapp.github.saveFeedback(record);
       item.githubFeedback = { status: 'synced', ...result };
@@ -369,7 +371,7 @@
     renderHistory();
   };
 
-  const saveHistory = async (analysis, position, metadata, puzzle, model) => {
+  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput) => {
     const item = {
       id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
       createdAt: Date.now(),
@@ -389,6 +391,7 @@
         variations: puzzle.variations
       } : null,
       model: model || { source: 'host-llm', version: 'unreported' },
+      structuredOutput: structuredOutput || null,
       prompt: analysisPrompt,
       analysis
     };
@@ -426,8 +429,12 @@
         prompt: analysisPrompt,
         input: problemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty })
       });
-      const analysis = result.text || '模型没有返回可显示的分析内容。';
-      const item = await saveHistory(analysis, position, metadata, puzzle, result.model || result.data?.model);
+      const structuredOutput = result.understanding || result.data?.understanding || null;
+      const model = result.model || structuredOutput?.model || result.data?.model;
+      const analysis = result.text || (structuredOutput
+        ? JSON.stringify(structuredOutput, null, 2)
+        : '模型没有返回可显示的分析内容。');
+      const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput);
       renderFeedback(item, feedbackActions, feedbackStatus);
       void syncPredictionToGitHub(item);
       if (fromHistory) {
