@@ -248,6 +248,11 @@
         : item.githubFeedback?.message || '已记录你的判断，等待同步到 GitHub。';
   };
 
+  const refreshFeedbackViews = (item) => {
+    if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
+    if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
+  };
+
   const predictionRecord = (item) => ({
     schemaVersion: '1.0.0',
     recordType: 'user-puzzle-prediction',
@@ -324,8 +329,7 @@
       const result = await window.miniapp.github.saveFeedback(record);
       item.githubFeedback = { status: 'synced', ...result };
       await persistHistory();
-      renderFeedback(item, selectedHistoryId === item.id ? historyFeedbackActions : feedbackActions,
-        selectedHistoryId === item.id ? historyFeedbackStatus : feedbackStatus);
+      refreshFeedbackViews(item);
       return true;
     } catch (error) {
       item.githubFeedback = {
@@ -333,8 +337,7 @@
         message: error instanceof Error ? error.message : 'GitHub 反馈提交失败。'
       };
       await persistHistory();
-      renderFeedback(item, selectedHistoryId === item.id ? historyFeedbackActions : feedbackActions,
-        selectedHistoryId === item.id ? historyFeedbackStatus : feedbackStatus);
+      refreshFeedbackViews(item);
       return false;
     }
   };
@@ -344,8 +347,7 @@
     item.feedback = verdict;
     item.githubFeedback = { status: 'pending', message: '正在保存反馈……' };
     await persistHistory();
-    renderFeedback(item, selectedHistoryId === item.id ? historyFeedbackActions : feedbackActions,
-      selectedHistoryId === item.id ? historyFeedbackStatus : feedbackStatus);
+    refreshFeedbackViews(item);
     await syncFeedbackToGitHub(item);
   };
 
