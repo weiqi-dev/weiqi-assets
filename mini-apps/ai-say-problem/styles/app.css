@@ -59,6 +59,27 @@ h2 { margin: 0; font-size: 16px; }
 .history-actions { display: flex; justify-content: flex-end; gap: 7px; }
 .history-copy { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); color: var(--green-dark); background: #f7f8f3; font-size: 11px; }
 .history-copy:active { background: #eaf0e8; }
+.history-delete {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid #eadbd5;
+  color: #9a5c4c;
+  background: #fff9f6;
+}
+.history-delete svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.history-delete:active { background: #f5eae5; }
+
 
 .tabs {
   display: grid;
