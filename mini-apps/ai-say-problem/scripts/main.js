@@ -257,6 +257,9 @@
 
   const syncPredictionToGitHub = async (item) => {
     if (item.githubPrediction?.status === 'synced') return true;
+    if (item.githubPrediction?.status === 'saving') return false;
+    item.githubPrediction = { status: 'saving' };
+    await persistHistory();
     try {
       const state = await window.miniapp.github.status();
       if (!state?.enabled) {
@@ -271,6 +274,7 @@
       await persistHistory();
       if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
       if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
+      if (item.feedback && item.githubFeedback?.status !== 'synced') void syncFeedbackToGitHub(item);
       return true;
     } catch (error) {
       item.githubPrediction = {
@@ -304,7 +308,7 @@
         predictionPath: item.githubPrediction.path,
         predictionCommitSha: item.githubPrediction.commitSha,
         predictionSha256: item.githubPrediction.contentSha256,
-        createdAt: new Date().toISOString(),
+        createdAt: item.feedbackCreatedAt || (item.feedbackCreatedAt = new Date().toISOString()),
         verdict: item.feedback,
         problem: problemSnapshot(item),
         model: item.model || { source: 'host-llm', version: 'unreported' },
@@ -387,9 +391,10 @@
   };
 
   const analysisPrompt = [
-    '你是一名围棋老师。请根据输入的棋盘数据，独立读懂当前局面，并向学生讲清楚最重要的棋理。',
-    '先判断棋盘上实际发生了什么，再说明关键着法、局部变化及其原因。请以棋盘为依据，不要猜测题目类型或难度，也不要罗列与当前局面无关的棋理。',
-    '坐标从 0 开始，x 从左向右，y 从上向下。若有无法确定的判断，请说明具体原因。'
+    '你是一名围棋老师。请根据完整题目、棋盘和提供的答案变化，独立读懂局面，并向学生讲清楚最重要的棋理。',
+    '先判断棋盘上实际发生了什么，再逐条分析变化分支中的关键着法、局部变化及其原因。分支 role 只是题库来源信息，不能代替你对棋理的判断。',
+    '请指出主要考点、相关棋子或棋块之间的关系，并说明关键因果。不要猜测题目类型或难度，不要罗列无关棋理；不确定时如实说明。',
+    '坐标从 0 开始，x 从左向右，y 从上向下。'
   ].join('\\n');
 
   const runAnalysis = async (position, metadata, fromHistory, puzzle) => {
@@ -406,11 +411,7 @@
     try {
       const result = await window.miniapp.llm.execute({
         prompt: analysisPrompt,
-        input: {
-          boardSize: position.boardSize,
-          nextPlayer: position.nextPlayer,
-          stones: position.stones.map(stone => ({ x: stone.x, y: stone.y, color: stone.color }))
-        }
+        input: problemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty })
       });
       const analysis = result.text || '模型没有返回可显示的分析内容。';
       const item = await saveHistory(analysis, position, metadata, puzzle, result.model || result.data?.model);
@@ -435,6 +436,7 @@
 
   randomButton.addEventListener('click', async () => {
     currentPosition = null;
+    currentPuzzle = null;
     analyzeButton.disabled = true;
     analysisPanel.hidden = true;
     positionPanel.hidden = true;
