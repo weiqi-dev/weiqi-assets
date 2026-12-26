@@ -114,3 +114,6 @@ h2 { margin: 0; font-size: 16px; }
 .feedback-incorrect { color: #815044; background: #f5eae5; }
 .feedback-retry { flex-basis: 100% !important; color: var(--green-dark); background: #f1f2eb; border: 1px solid var(--line); }
 .feedback-status { margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.structured-details { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.55); }
+.structured-details summary { color: var(--green-dark); font-size: 12px; font-weight: 600; cursor: pointer; }
+.structured-details pre { margin: 10px 0 0; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-size: 11px; line-height: 1.55; }
