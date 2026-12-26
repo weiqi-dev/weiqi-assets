@@ -74,10 +74,10 @@
       "id": "ai-say-problem",
       "type": "miniapp",
       "name": "AI说题",
-      "summary": "从内置围棋题库随机取题，直接将结构化棋盘数据交给 AI 独立分析，支持查看和重说历史记录。",
+      "summary": "从内置围棋题库随机取题，分析完整棋盘与答案变化，保存说题历史；可标记正确或错误，并将原题、模型输出和反馈提交到 GitHub 留档。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.7"
+      "version": "1.0.8"
     },
     {
       "id": "english-vocab-trainer",
