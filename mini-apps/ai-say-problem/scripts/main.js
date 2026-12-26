@@ -34,6 +34,9 @@
   const structuredContent = document.createElement('pre');
   structuredDetails.append(structuredSummary, structuredContent);
   analysisPanel.append(structuredDetails);
+  const modelMeta = document.createElement('p');
+  modelMeta.className = 'model-meta';
+  analysisPanel.append(modelMeta);
   const historyFeedbackActions = document.createElement('div');
   historyFeedbackActions.className = 'feedback-actions';
   const historyFeedbackStatus = document.createElement('p');
@@ -46,6 +49,9 @@
   const historyStructuredContent = document.createElement('pre');
   historyStructuredDetails.append(historyStructuredSummary, historyStructuredContent);
   detailPanel.append(historyStructuredDetails);
+  const historyModelMeta = document.createElement('p');
+  historyModelMeta.className = 'model-meta';
+  detailPanel.append(historyModelMeta);
   const HISTORY_KEY = 'ai-say-problem.history.v1';
   const HISTORY_LIMIT = 30;
   let currentPosition = null;
@@ -152,6 +158,7 @@
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
     detailAnalysis.textContent = item.analysis;
     renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
+    renderModelMeta(item, historyModelMeta);
     renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
     rerunButton.disabled = false;
     detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -218,6 +225,7 @@
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
         detailAnalysis.textContent = selected.analysis;
         renderStructuredOutput(selected, historyStructuredDetails, historyStructuredContent);
+        renderModelMeta(selected, historyModelMeta);
         renderFeedback(selected, historyFeedbackActions, historyFeedbackStatus);
       }
     }
@@ -278,6 +286,14 @@
       : item.githubFeedback?.status === 'synced'
         ? (item.feedback === 'correct' ? '已标记正确，反馈已保存到 GitHub。' : '已标记错误，反馈已保存到 GitHub。')
         : item.githubFeedback?.message || '已记录你的判断，等待同步到 GitHub。';
+  };
+
+  const renderModelMeta = (item, element) => {
+    const model = item.model || {};
+    const identity = model.modelId
+      ? model.modelId + (model.version ? '@' + model.version : '')
+      : (model.source || '实验模型');
+    element.textContent = identity + ' · 实验候选';
   };
 
   const renderStructuredOutput = (item, details, content) => {
@@ -510,6 +526,7 @@
       }
       const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput, translationModel);
       renderStructuredOutput(item, structuredDetails, structuredContent);
+      renderModelMeta(item, modelMeta);
       renderFeedback(item, feedbackActions, feedbackStatus);
       void syncPredictionToGitHub(item);
       if (fromHistory) {
