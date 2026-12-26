@@ -289,7 +289,9 @@
   };
 
   const syncFeedbackToGitHub = async (item) => {
-    if (!item.feedback) return false;
+    if (!item.feedback || item.githubFeedback?.status === 'synced' || item.githubFeedback?.status === 'saving') return false;
+    item.githubFeedback = { status: 'saving', message: '正在同步反馈到 GitHub……' };
+    await persistHistory();
     try {
       if (!item.githubPrediction?.path) {
         const saved = await syncPredictionToGitHub(item);
