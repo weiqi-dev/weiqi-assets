@@ -293,7 +293,7 @@
       head.append(date, tags);
       const preview = document.createElement('p');
       preview.className = 'history-preview';
-      renderAnalysisText(preview, item.analysis, item.position, detailBoard, (coordinate) => { showHistoryDetail(item); renderBoard(detailBoard, item.position, coordinate, item.puzzle?.imageDataUrl); });
+      renderAnalysisText(preview, item.analysis, item.position, detailBoard, (coordinate) => { showHistoryDetail(item); void renderBoard(detailBoard, item.position, coordinate); });
       const remove = document.createElement('button');
       remove.className = 'history-delete';
       remove.type = 'button';
@@ -331,7 +331,7 @@
     if (selectedHistoryId) {
       const selected = history.find(item => item.id === selectedHistoryId);
       if (selected) {
-        renderBoard(detailBoard, selected.position, activeCoordinate, selected.puzzle?.imageDataUrl);
+        void renderBoard(detailBoard, selected.position, activeCoordinate);
         detailMeta.textContent = formatDate(selected.createdAt) + ' · ' +
           (selected.type || '全部题型') + ' · ' + (selected.difficulty || '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
