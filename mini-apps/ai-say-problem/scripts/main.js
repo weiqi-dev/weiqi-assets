@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.23';
+  const APP_VERSION = '1.0.24';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -59,13 +59,13 @@
     node.append(number, caption);
     return node;
   };
-  const dashboardSection = (title, children) => {
+  const dashboardSection = (title, children, fullWidth = false) => {
     const section = document.createElement('section');
     section.className = 'dashboard-section';
     const heading = document.createElement('h3');
     heading.textContent = title;
     const body = document.createElement('div');
-    body.className = 'dashboard-section-body';
+    body.className = 'dashboard-section-body' + (fullWidth ? ' is-full-width' : '');
     children.forEach(child => body.append(child));
     section.append(heading, body);
     return section;
@@ -152,7 +152,7 @@
       dashboardContent.replaceChildren(
         dashboardSection('训练题目统计', trainingMetrics),
         dashboardSection('用户反馈统计', feedbackMetrics),
-        dashboardSection('机器人训练版本', [modelSection])
+        dashboardSection('机器人训练版本', [modelSection], true)
       );
       dashboardUpdated.textContent = '数据来自 GitHub · 更新于 ' + new Date().toLocaleString('zh-CN');
     } catch (error) {
