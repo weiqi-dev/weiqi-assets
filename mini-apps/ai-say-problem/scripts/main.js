@@ -135,6 +135,12 @@
   ].join('\n');
 
   let activeCoordinate = null;
+  const coordinatePoint = (value, boardSize) => {
+    const match = /^\(\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)$/.exec(value);
+    if (!match) return null;
+    const x = Number(match[1]), y = Number(match[2]);
+    return x >= 0 && x < boardSize && y >= 0 && y < boardSize ? { x, y } : null;
+  };
   const renderBoard = (element, position, highlight = null, imageDataUrl = null) => {
     if (!element || !position) return;
     element.replaceChildren();
@@ -158,65 +164,6 @@
       marker.style.top = ((point.y + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
       element.append(marker);
     }
-  };
-  const coordinatePoint = (value, boardSize) => {
-    const match = /^\(\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)$/.exec(value);
-    if (!match) return null;
-    const x=Number(match[1]), y=Number(match[2]);
-    return x>=0&&x<boardSize&&y>=0&&y<boardSize?{x,y}:null;
-  };
-  const drawBoard = (canvas,position,highlight=null) => {
-    if(!canvas||!position)return;
-    const size=Number(position.boardSize)||19;
-    const width=Math.max(240,canvas.parentElement?.clientWidth||360);
-    const dpr=Math.min(window.devicePixelRatio||1,2);
-    const cell=width/(size+1),pixelSize=Math.round(width*dpr);
-    if(canvas.width!==pixelSize||canvas.height!==pixelSize){
-      canvas.width=pixelSize;canvas.height=pixelSize;
-      canvas.style.width=width+'px';canvas.style.height=width+'px';
-    }
-    const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-    const bg=loadBoardImage('chessBoard_1.png');
-    if(bg.complete&&bg.naturalWidth)ctx.drawImage(bg,0,0,width,width);
-    else{ctx.fillStyle='#DCB35C';ctx.fillRect(0,0,width,width);}
-    ctx.strokeStyle='#8B7355';ctx.lineWidth=Math.max(1,cell*.015);
-    for(let i=1;i<=size;i++){
-      const p=i*cell;ctx.beginPath();ctx.moveTo(cell,p);ctx.lineTo(size*cell,p);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(p,cell);ctx.lineTo(p,size*cell);ctx.stroke();
-    }
-    ctx.fillStyle='#333';
-    for(const pt of hostStars[size]||[]){
-      ctx.beginPath();ctx.arc((pt[0]+1)*cell,(pt[1]+1)*cell,Math.max(2,cell*.1),0,Math.PI*2);ctx.fill();
-    }
-    for(const stone of position.stones||[]){
-      const x=(Number(stone.x)+1)*cell,y=(Number(stone.y)+1)*cell;
-      const img=loadBoardImage(stone.color==='black'?'blackStone1001.png':'whiteStone1001.png');
-      if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-cell*.5,y-cell*.5,cell,cell);
-      else{
-        const g=ctx.createRadialGradient(x-cell*.15,y-cell*.15,cell*.05,x,y,cell*.5);
-        g.addColorStop(0,stone.color==='black'?'#666':'#fff');g.addColorStop(1,stone.color==='black'?'#000':'#ccc');
-        ctx.beginPath();ctx.arc(x,y,cell*.5,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
-        ctx.strokeStyle=stone.color==='black'?'#000':'#999';ctx.stroke();
-      }
-    }
-    const pt=highlight?coordinatePoint(highlight,size):null;
-    if(pt){
-      const x=(pt.x+1)*cell,y=(pt.y+1)*cell;
-      ctx.beginPath();ctx.arc(x,y,cell*.34,0,Math.PI*2);
-      ctx.fillStyle='rgba(66,133,244,.18)';ctx.fill();
-      ctx.strokeStyle='#4285f4';ctx.lineWidth=Math.max(2,cell*.06);ctx.stroke();
-    }
-    canvas._boardPosition=position;canvas._boardHighlight=highlight;
-  };
-  const renderBoard = (element,position,highlight=null) => {
-    if(!element||!position)return;
-    let canvas=element.querySelector('canvas.go-board-canvas');
-    if(!canvas){
-      element.replaceChildren();canvas=document.createElement('canvas');
-      canvas.className='go-board-canvas';canvas.setAttribute('role','img');
-      canvas.setAttribute('aria-label',(Number(position.boardSize)||19)+' 路围棋棋盘');element.append(canvas);
-    }
-    drawBoard(canvas,position,highlight);
   };
   const appendInlineMarkdown = (parent,source,position,boardElement,onCoordinate) => {
     const pattern=/\(\s*\d{1,2}\s*,\s*\d{1,2}\s*\)|\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|\x60([^\x60]+)\x60|~~(.+?)~~/g;
