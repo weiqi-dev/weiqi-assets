@@ -144,6 +144,8 @@
   const renderBoard = (element, position, highlight = null, imageDataUrl = null) => {
     if (!element || !position) return;
     element.replaceChildren();
+    element._imageDataUrl = imageDataUrl || element._imageDataUrl || null;
+    imageDataUrl = element._imageDataUrl;
     if (!imageDataUrl) {
       const unavailable = document.createElement('p');
       unavailable.className = 'board-unavailable';
@@ -178,7 +180,7 @@
           button.setAttribute('aria-label','在棋盘上定位 '+token);
           button.addEventListener('click',event=>{
             event.stopPropagation();activeCoordinate=token;
-            if(onCoordinate)onCoordinate(token);else renderBoard(boardElement,position,token);
+            if(onCoordinate)onCoordinate(token);else renderBoard(boardElement,position,token,boardElement?._imageDataUrl);
             boardElement?.scrollIntoView({behavior:'smooth',block:'center'});
           });
           parent.append(button);
