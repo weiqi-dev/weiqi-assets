@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.14';
+  const APP_VERSION = '1.0.15';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -61,6 +61,7 @@
   let githubConfigured = false;
   let githubStatusChecked = false;
   let githubStatusPromise = null;
+  const historyFeedbackElements = new Map();
 
   const switchTab = (name) => {
     const showSay = name === 'say';
@@ -201,6 +202,7 @@
       remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v6m4-6v6"/></svg>';
       remove.addEventListener('click', async (event) => {
         event.stopPropagation();
+        historyFeedbackElements.delete(item.id);
         history = history.filter(entry => entry.id !== item.id);
         if (selectedHistoryId === item.id) {
           selectedHistoryId = null;
@@ -210,11 +212,20 @@
         await persistHistory();
         renderHistory();
       });
-      card.append(head, preview, remove);
+      const cardFeedbackActions = document.createElement('div');
+      cardFeedbackActions.className = 'feedback-actions history-feedback-actions';
+      const cardFeedbackStatus = document.createElement('p');
+      cardFeedbackStatus.className = 'feedback-status';
+      historyFeedbackElements.set(item.id, { actions: cardFeedbackActions, status: cardFeedbackStatus });
+      renderFeedback(item, cardFeedbackActions, cardFeedbackStatus);
+      card.append(head, preview, cardFeedbackActions, cardFeedbackStatus, remove);
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', '查看 ' + formatDate(item.createdAt) + ' 的 AI 说题结果');
-      card.addEventListener('click', () => showHistoryDetail(item));
+      card.addEventListener('click', (event) => {
+        if (event.target.closest('.feedback-actions, .history-delete')) return;
+        showHistoryDetail(item);
+      });
       card.addEventListener('keydown', (event) => {
         if (event.target !== card) return;
         if (event.key === 'Enter' || event.key === ' ') {
@@ -303,6 +314,8 @@
   const refreshFeedbackViews = (item) => {
     if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
     if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
+    const elements = historyFeedbackElements.get(item.id);
+    if (elements) renderFeedback(item, elements.actions, elements.status);
   };
 
   const predictionRecord = (item) => ({
@@ -330,6 +343,8 @@
           history.forEach(item => {
             if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
             if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
+            const elements = historyFeedbackElements.get(item.id);
+            if (elements) renderFeedback(item, elements.actions, elements.status);
           });
         });
     }
