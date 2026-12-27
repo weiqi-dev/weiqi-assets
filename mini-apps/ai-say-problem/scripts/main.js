@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.26';
+  const APP_VERSION = '1.0.27';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -740,6 +740,20 @@
     '如果字段为 other、unresolved 或 abstain，明确说明模型没有给出足够确定的结论，不要自行补全棋理。'
   ].join('\n');
 
+  const translationPromptV3 = [
+    '你是一名围棋老师，请把 V3 神经网络输出的结构化棋理理解翻译成准确、自然、适合学生理解的中文说题。',
+    '结构化理解是模型本次判断的唯一依据。你负责解释，不要擅自改写模型的棋理判断；如果模型给出的概念、动作或结果不确定、缺失或为 other，必须如实说明。',
+    '主要概念：connection=连接；atari=打吃；cut=分断；capture=提子/吃子；escape=出逃；life_death=死活；blockade=封锁或挡住关键通路；shape=棋形；defense=防守；attack=攻击；tenuki=脱先；other=未分类。',
+    '动作必须结合棋盘关系翻译：connect=连接己方棋块；cut=分断对方棋块；attack=攻击；defend=防守；capture=提子；escape=出逃；make_eyes=做眼；block=挡、挡住或封住，按具体目标和棋形选择；extend=扩大、扩张或延伸，按对象是势力/地盘还是具体棋块选择；tenuki=脱先；other=未分类。',
+    '关系：connected=相连；separated=分断/彼此分离；under_attack=受到攻击；in_atari=被打吃；supports=支援；blocks=挡住或封住某个具体目标；captures=提子；escapes=出逃。blocks 不等于连接，也不自动等于分断，必须看 source、target 和局面关系。',
+    '结果：connection_maintained=保持连接；connection_broken=连接被切断；group_captured=棋块被提掉；group_survives=棋块存活；group_escapes=棋块成功出逃；opponent_threatened=对方受到威胁；opponent_saved=对方获救；opponent_connection_prevented=阻止对方连接；extension_blocked=限制对方扩张/延伸；objective_not_achieved=主要目的未达成；other=其他；unresolved=无法确定。',
+    '必须区分主要行棋目的与手段、附带效果：primary_purpose=主要目的；method=实现目的的手段；secondary_effect=附带效果；response=对方应对。不能因为一手棋同时连接了己方棋块，就把其主要目的都解释为连接；也不能把打吃、提子、攻击、对杀强行解释成连接或分断。',
+    '围棋术语应按实际棋形使用：挡是正常术语，可用于挡住对方进攻或限制对方通路；描述势力和地域发展时优先说扩大、扩张、扩大地盘；防止己方被切断说连接，切断对方联系说分断；使对方只剩一气说打吃，实际移除棋子说提子。',
+    '请结合 mainPoint、positionUnderstanding、variationAnalyses 中的实体、关系和逐步因果链说明：谁在什么位置下棋，针对哪一块棋，产生什么直接结果，为什么这是主要目的。不要只罗列标签。',
+    '变化必须按原题 variation 逐条解释。assessment：works=成立；fails=不成立；unresolved=无法判断。不得根据变化原有的正确/错误标记反推模型结论。',
+    '坐标从 0 开始，x 从左向右，y 从上向下。'
+  ].join('\\n');
+
   const translationProblemSnapshot = (item) => {
     const snapshot = problemSnapshot(item);
     snapshot.variations = snapshot.variations.map(variation => ({
@@ -786,7 +800,7 @@
         ...(inference.model || {})
       };
       let analysis;
-      let prompt = structuredOutput.schemaVersion === '2.0.0' ? translationPromptV2 : translationPromptV1;
+      let prompt = structuredOutput.schemaVersion === '3.0.0' ? translationPromptV3 : structuredOutput.schemaVersion === '2.0.0' ? translationPromptV2 : translationPromptV1;
       let translationModel = { source: 'host-llm', version: 'unreported' };
       if (structuredOutput.generation?.status) {
         translationModel = { source: 'none', version: 'not-run' };
