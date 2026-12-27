@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.16';
+  const APP_VERSION = '1.0.17';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -131,80 +131,149 @@
     item.feedback || '尚未评价'
   ].join('\n');
 
-  const COORDINATE_COLUMNS = 'ABCDEFGHJKLMNOPQRST';
   let activeCoordinate = null;
-
-  const coordinatePoint = (value, boardSize) => {
-    const match = /^([A-HJ-T])(\d{1,2})$/i.exec(value);
-    if (!match) return null;
-    const x = COORDINATE_COLUMNS.indexOf(match[1].toUpperCase());
-    const row = Number(match[2]);
-    if (x < 0 || x >= boardSize || row < 1 || row > boardSize) return null;
-    return { x, y: boardSize - row };
-  };
-
-  const renderBoard = (element, position, highlight = null) => {
-    if (!element || !position) return;
-    const size = Number(position.boardSize) || 9;
-    const pad = 28;
-    const cell = 40;
-    const extent = pad * 2 + cell * (size - 1);
-    const lines = Array.from({ length: size }, (_, i) => {
-      const p = pad + i * cell;
-      return '<line x1="' + pad + '" y1="' + p + '" x2="' + (extent - pad) + '" y2="' + p + '"/>' +
-        '<line x1="' + p + '" y1="' + pad + '" x2="' + p + '" y2="' + (extent - pad) + '"/>';
-    }).join('');
-    const starIndexes = size === 19 ? [3, 9, 15] : size === 13 ? [3, 6, 9] : size === 9 ? [2, 4, 6] : [];
-    const stars = starIndexes.flatMap(x => starIndexes.map(y =>
-      '<circle cx="' + (pad + x * cell) + '" cy="' + (pad + y * cell) + '" r="2.8" fill="#59482f"/>'
-    )).join('');
-    const stones = (position.stones || []).map(stone => {
-      const x = pad + Number(stone.x) * cell;
-      const y = pad + Number(stone.y) * cell;
-      const black = stone.color === 'black';
-      return '<circle cx="' + x + '" cy="' + y + '" r="' + (cell * .46) + '" fill="' +
-        (black ? '#171917' : '#fff') + '" stroke="#282820" stroke-width="1.25"/>' +
-        (black ? '<circle cx="' + (x - 5) + '" cy="' + (y - 5) + '" r="3" fill="#555" opacity=".45"/>' : '');
-    }).join('');
-    const point = highlight ? coordinatePoint(highlight, size) : null;
-    const marker = point
-      ? '<circle cx="' + (pad + point.x * cell) + '" cy="' + (pad + point.y * cell) +
-        '" r="' + (cell * .48) + '" fill="none" stroke="#d34b35" stroke-width="3.2"/>' +
-        '<circle cx="' + (pad + point.x * cell) + '" cy="' + (pad + point.y * cell) +
-        '" r="3.2" fill="#d34b35"/>'
-      : '';
-    element.innerHTML = '<svg class="go-board-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
-      extent + ' ' + extent + '" role="img" aria-label="' + size + ' 路围棋棋盘">' +
-      '<rect width="100%" height="100%" rx="9" fill="#dfb978"/>' +
-      '<g stroke="#59482f" stroke-width="1.35">' + lines + '</g>' + stars + stones + marker + '</svg>';
-  };
-
-  const renderAnalysisText = (element, value, position, boardElement = boardImage, onCoordinate = null) => {
-    element.replaceChildren();
-    const text = String(value || '');
-    const pattern = /\b([A-HJ-T])(\d{1,2})\b/gi;
-    let offset = 0;
-    for (const match of text.matchAll(pattern)) {
-      const coordinate = match[0].toUpperCase();
-      if (!coordinatePoint(coordinate, Number(position?.boardSize) || 0)) continue;
-      const index = match.index;
-      element.append(document.createTextNode(text.slice(offset, index)));
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'coordinate-link';
-      button.textContent = coordinate;
-      button.setAttribute('aria-label', '在棋盘上定位 ' + coordinate);
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        activeCoordinate = coordinate;
-        if (onCoordinate) onCoordinate(coordinate);
-        else renderBoard(boardElement, position, coordinate);
-        boardElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const boardImages = {};
+  const BOARD_IMAGE_BASE = 'https://bot.weiqi.lol/images/board/';
+  const hostStars = {9:[[2,2],[2,6],[4,4],[6,2],[6,6]],13:[[3,3],[3,9],[6,6],[9,3],[9,9]],19:[[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]]};
+  const loadBoardImage = name => {
+    if (!boardImages[name]) {
+      const image = new Image(); image.crossOrigin = 'anonymous';
+      image.onload = () => document.querySelectorAll('.go-board-canvas').forEach(canvas => {
+        if (canvas._boardPosition) drawBoard(canvas, canvas._boardPosition, canvas._boardHighlight);
       });
-      element.append(button);
-      offset = index + match[0].length;
+      image.src = BOARD_IMAGE_BASE + name; boardImages[name] = image;
     }
-    element.append(document.createTextNode(text.slice(offset)));
+    return boardImages[name];
+  };
+  const coordinatePoint = (value, boardSize) => {
+    const match = /^\(\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)$/.exec(value);
+    if (!match) return null;
+    const x=Number(match[1]), y=Number(match[2]);
+    return x>=0&&x<boardSize&&y>=0&&y<boardSize?{x,y}:null;
+  };
+  const drawBoard = (canvas,position,highlight=null) => {
+    if(!canvas||!position)return;
+    const size=Number(position.boardSize)||19;
+    const width=Math.max(240,canvas.parentElement?.clientWidth||360);
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const cell=width/(size+1),pixelSize=Math.round(width*dpr);
+    if(canvas.width!==pixelSize||canvas.height!==pixelSize){
+      canvas.width=pixelSize;canvas.height=pixelSize;
+      canvas.style.width=width+'px';canvas.style.height=width+'px';
+    }
+    const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    const bg=loadBoardImage('chessBoard_1.png');
+    if(bg.complete&&bg.naturalWidth)ctx.drawImage(bg,0,0,width,width);
+    else{ctx.fillStyle='#DCB35C';ctx.fillRect(0,0,width,width);}
+    ctx.strokeStyle='#8B7355';ctx.lineWidth=Math.max(1,cell*.015);
+    for(let i=1;i<=size;i++){
+      const p=i*cell;ctx.beginPath();ctx.moveTo(cell,p);ctx.lineTo(size*cell,p);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(p,cell);ctx.lineTo(p,size*cell);ctx.stroke();
+    }
+    ctx.fillStyle='#333';
+    for(const pt of hostStars[size]||[]){
+      ctx.beginPath();ctx.arc((pt[0]+1)*cell,(pt[1]+1)*cell,Math.max(2,cell*.1),0,Math.PI*2);ctx.fill();
+    }
+    for(const stone of position.stones||[]){
+      const x=(Number(stone.x)+1)*cell,y=(Number(stone.y)+1)*cell;
+      const img=loadBoardImage(stone.color==='black'?'blackStone1001.png':'whiteStone1001.png');
+      if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-cell*.5,y-cell*.5,cell,cell);
+      else{
+        const g=ctx.createRadialGradient(x-cell*.15,y-cell*.15,cell*.05,x,y,cell*.5);
+        g.addColorStop(0,stone.color==='black'?'#666':'#fff');g.addColorStop(1,stone.color==='black'?'#000':'#ccc');
+        ctx.beginPath();ctx.arc(x,y,cell*.5,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+        ctx.strokeStyle=stone.color==='black'?'#000':'#999';ctx.stroke();
+      }
+    }
+    const pt=highlight?coordinatePoint(highlight,size):null;
+    if(pt){
+      const x=(pt.x+1)*cell,y=(pt.y+1)*cell;
+      ctx.beginPath();ctx.arc(x,y,cell*.34,0,Math.PI*2);
+      ctx.fillStyle='rgba(66,133,244,.18)';ctx.fill();
+      ctx.strokeStyle='#4285f4';ctx.lineWidth=Math.max(2,cell*.06);ctx.stroke();
+    }
+    canvas._boardPosition=position;canvas._boardHighlight=highlight;
+  };
+  const renderBoard = (element,position,highlight=null) => {
+    if(!element||!position)return;
+    let canvas=element.querySelector('canvas.go-board-canvas');
+    if(!canvas){
+      element.replaceChildren();canvas=document.createElement('canvas');
+      canvas.className='go-board-canvas';canvas.setAttribute('role','img');
+      canvas.setAttribute('aria-label',(Number(position.boardSize)||19)+' 路围棋棋盘');element.append(canvas);
+    }
+    drawBoard(canvas,position,highlight);
+  };
+  const appendInlineMarkdown = (parent,source,position,boardElement,onCoordinate) => {
+    const pattern=/\(\s*\d{1,2}\s*,\s*\d{1,2}\s*\)|\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|\x60([^\x60]+)\x60|~~(.+?)~~/g;
+    let offset=0;
+    for(const match of source.matchAll(pattern)){
+      const index=match.index,token=match[0];parent.append(document.createTextNode(source.slice(offset,index)));
+      if(token.startsWith('(')){
+        const pt=coordinatePoint(token,Number(position?.boardSize)||0);
+        if(!pt)parent.append(document.createTextNode(token));
+        else{
+          const button=document.createElement('button');button.type='button';button.className='coordinate-link';button.textContent=token;
+          button.setAttribute('aria-label','在棋盘上定位 '+token);
+          button.addEventListener('click',event=>{
+            event.stopPropagation();activeCoordinate=token;
+            if(onCoordinate)onCoordinate(token);else renderBoard(boardElement,position,token);
+            boardElement?.scrollIntoView({behavior:'smooth',block:'center'});
+          });
+          parent.append(button);
+        }
+      }else{
+        const tag=match[1]||match[2]?'strong':match[3]||match[4]?'em':match[5]?'code':'del';
+        const content=match[1]||match[2]||match[3]||match[4]||match[5]||match[6]||'';
+        const node=document.createElement(tag);node.textContent=content;parent.append(node);
+      }
+      offset=index+token.length;
+    }
+    parent.append(document.createTextNode(source.slice(offset)));
+  };
+  const renderAnalysisText = (element,value,position,boardElement=boardImage,onCoordinate=null) => {
+    element.replaceChildren();
+    const lines=String(value||'').replace(/\r/g,'').split('\n');
+    let paragraph=null,list=null,listType='',codeLines=null;
+    const closeParagraph=()=>{paragraph=null;},closeList=()=>{list=null;listType='';};
+    const appendInline=(parent,text)=>appendInlineMarkdown(parent,text,position,boardElement,onCoordinate);
+    for(const line of lines){
+      const trimmed=line.trim();
+      if(trimmed.startsWith(String.fromCharCode(96).repeat(3))){
+        closeParagraph();closeList();
+        if(codeLines){
+          const pre=document.createElement('pre'),code=document.createElement('code');
+          code.textContent=codeLines.join('\n');pre.append(code);element.append(pre);codeLines=null;
+        }else codeLines=[];
+        continue;
+      }
+      if(codeLines){codeLines.push(line);continue;}
+      if(!trimmed){closeParagraph();closeList();continue;}
+      const heading=/^(#{1,4})\s+(.+)$/.exec(trimmed);
+      const bullet=/^[-*+]\s+(.+)$/.exec(trimmed),numbered=/^\d+[.)、]\s+(.+)$/.exec(trimmed);
+      if(heading){
+        closeList();closeParagraph();const h=document.createElement('h'+Math.min(4,heading[1].length));
+        appendInline(h,heading[2]);element.append(h);continue;
+      }
+      if(bullet||numbered){
+        closeParagraph();const kind=bullet?'ul':'ol';
+        if(!list||listType!==kind){closeList();list=document.createElement(kind);listType=kind;element.append(list);}
+        const li=document.createElement('li');appendInline(li,(bullet||numbered)[1]);list.append(li);continue;
+      }
+      if(/^>\s?/.test(trimmed)){
+        closeList();closeParagraph();const quote=document.createElement('blockquote');
+        appendInline(quote,trimmed.replace(/^>\s?/,''));element.append(quote);continue;
+      }
+      if(/^[-*_]{3,}$/.test(trimmed)){closeList();closeParagraph();element.append(document.createElement('hr'));continue;}
+      closeList();
+      if(!paragraph){paragraph=document.createElement('p');element.append(paragraph);}
+      else paragraph.append(document.createElement('br'));
+      appendInline(paragraph,trimmed);
+    }
+    if(codeLines){
+      const pre=document.createElement('pre'),code=document.createElement('code');
+      code.textContent=codeLines.join('\n');pre.append(code);element.append(pre);
+    }
   };
 
   const showHistoryDetail = (item) => {
