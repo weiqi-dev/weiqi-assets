@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.21';
+  const APP_VERSION = '1.0.22';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -37,9 +37,9 @@
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dashboardOverlay.hidden) dashboardClose(); });
   const dashboardApi = 'https://api.github.com/repos/zhangbin2025/weiqi-evolution';
   const dashboardFetchJson = async url => {
-    const response = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+    const response = await window.miniapp.network.fetch(url, { Accept: 'application/vnd.github+json' });
     if (!response.ok) throw new Error('HTTP ' + response.status);
-    return response.json();
+    return JSON.parse(response.text);
   };
   const dashboardFetchFile = async path => {
     const file = await dashboardFetchJson(dashboardApi + '/contents/' + path.split('/').map(encodeURIComponent).join('/') + '?ref=main');
