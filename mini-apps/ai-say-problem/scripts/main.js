@@ -131,36 +131,92 @@
     item.feedback || '尚未评价'
   ].join('\n');
 
-  const boardDataUrl = (position) => {
+  const COORDINATE_COLUMNS = 'ABCDEFGHJKLMNOPQRST';
+  let activeCoordinate = null;
+
+  const coordinatePoint = (value, boardSize) => {
+    const match = /^([A-HJ-T])(\\d{1,2})$/i.exec(value);
+    if (!match) return null;
+    const x = COORDINATE_COLUMNS.indexOf(match[1].toUpperCase());
+    const row = Number(match[2]);
+    if (x < 0 || x >= boardSize || row < 1 || row > boardSize) return null;
+    return { x, y: boardSize - row };
+  };
+
+  const renderBoard = (element, position, highlight = null) => {
+    if (!element || !position) return;
     const size = Number(position.boardSize) || 9;
-    const pad = 24;
-    const cell = 36;
+    const pad = 28;
+    const cell = 40;
     const extent = pad * 2 + cell * (size - 1);
     const lines = Array.from({ length: size }, (_, i) => {
       const p = pad + i * cell;
       return '<line x1="' + pad + '" y1="' + p + '" x2="' + (extent - pad) + '" y2="' + p + '"/>' +
         '<line x1="' + p + '" y1="' + pad + '" x2="' + p + '" y2="' + (extent - pad) + '"/>';
     }).join('');
-    const stones = position.stones.map(stone => {
+    const starIndexes = size === 19 ? [3, 9, 15] : size === 13 ? [3, 6, 9] : size === 9 ? [2, 4, 6] : [];
+    const stars = starIndexes.flatMap(x => starIndexes.map(y =>
+      '<circle cx="' + (pad + x * cell) + '" cy="' + (pad + y * cell) + '" r="2.8" fill="#59482f"/>'
+    )).join('');
+    const stones = (position.stones || []).map(stone => {
       const x = pad + Number(stone.x) * cell;
       const y = pad + Number(stone.y) * cell;
-      return '<circle cx="' + x + '" cy="' + y + '" r="' + (cell * .43) + '" fill="' +
-        (stone.color === 'black' ? '#171917' : '#fff') + '" stroke="#282820" stroke-width="1.2"/>';
+      const black = stone.color === 'black';
+      return '<circle cx="' + x + '" cy="' + y + '" r="' + (cell * .46) + '" fill="' +
+        (black ? '#171917' : '#fff') + '" stroke="#282820" stroke-width="1.25"/>' +
+        (black ? '<circle cx="' + (x - 5) + '" cy="' + (y - 5) + '" r="3" fill="#555" opacity=".45"/>' : '');
     }).join('');
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + extent + '" height="' + extent +
-      '" viewBox="0 0 ' + extent + ' ' + extent + '"><rect width="100%" height="100%" rx="8" fill="#dfb978"/>' +
-      '<g stroke="#59482f" stroke-width="1.25">' + lines + '</g>' + stones + '</svg>';
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    const point = highlight ? coordinatePoint(highlight, size) : null;
+    const marker = point
+      ? '<circle cx="' + (pad + point.x * cell) + '" cy="' + (pad + point.y * cell) +
+        '" r="' + (cell * .48) + '" fill="none" stroke="#d34b35" stroke-width="3.2"/>' +
+        '<circle cx="' + (pad + point.x * cell) + '" cy="' + (pad + point.y * cell) +
+        '" r="3.2" fill="#d34b35"/>'
+      : '';
+    element.innerHTML = '<svg class="go-board-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
+      extent + ' ' + extent + '" role="img" aria-label="' + size + ' 路围棋棋盘">' +
+      '<rect width="100%" height="100%" rx="9" fill="#dfb978"/>' +
+      '<g stroke="#59482f" stroke-width="1.35">' + lines + '</g>' + stars + stones + marker + '</svg>';
+  };
+
+  const renderAnalysisText = (element, value, position) => {
+    element.replaceChildren();
+    const text = String(value || '');
+    const pattern = /\\b([A-HJ-T])(\\d{1,2})\\b/gi;
+    let offset = 0;
+    for (const match of text.matchAll(pattern)) {
+      const coordinate = match[0].toUpperCase();
+      if (!coordinatePoint(coordinate, Number(position?.boardSize) || 0)) continue;
+      const index = match.index;
+      element.append(document.createTextNode(text.slice(offset, index)));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'coordinate-link';
+      button.textContent = coordinate;
+      button.setAttribute('aria-label', '在棋盘上定位 ' + coordinate);
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        activeCoordinate = coordinate;
+        if (currentPosition) renderBoard(boardImage, currentPosition, coordinate);
+        const selected = history.find(item => item.id === selectedHistoryId);
+        if (selected) renderBoard(detailBoard, selected.position, coordinate);
+        const target = selected ? detailBoard : boardImage;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      element.append(button);
+      offset = index + match[0].length;
+    }
+    element.append(document.createTextNode(text.slice(offset)));
   };
 
   const showHistoryDetail = (item) => {
     selectedHistoryId = item.id;
     detailPanel.hidden = false;
-    detailBoard.src = boardDataUrl(item.position);
+    renderBoard(detailBoard, item.position, activeCoordinate);
     detailMeta.textContent = formatDate(item.createdAt) + ' · ' +
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
-    detailAnalysis.textContent = item.analysis;
+    renderAnalysisText(detailAnalysis, item.analysis, item.position);
     renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
     renderModelMeta(item, historyModelMeta);
     renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
@@ -194,7 +250,7 @@
       head.append(date, tags);
       const preview = document.createElement('p');
       preview.className = 'history-preview';
-      preview.textContent = item.analysis;
+      renderAnalysisText(preview, item.analysis, item.position);
       const remove = document.createElement('button');
       remove.className = 'history-delete';
       remove.type = 'button';
@@ -239,11 +295,11 @@
     if (selectedHistoryId) {
       const selected = history.find(item => item.id === selectedHistoryId);
       if (selected) {
-        detailBoard.src = boardDataUrl(selected.position);
+        renderBoard(detailBoard, selected.position, activeCoordinate);
         detailMeta.textContent = formatDate(selected.createdAt) + ' · ' +
           (selected.type || '全部题型') + ' · ' + (selected.difficulty || '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
-        detailAnalysis.textContent = selected.analysis;
+        renderAnalysisText(detailAnalysis, selected.analysis, selected.position);
         renderStructuredOutput(selected, historyStructuredDetails, historyStructuredContent);
         renderModelMeta(selected, historyModelMeta);
         renderFeedback(selected, historyFeedbackActions, historyFeedbackStatus);
@@ -522,10 +578,10 @@
     analyzeButton.disabled = true;
     rerunButton.disabled = true;
     if (fromHistory) {
-      detailAnalysis.textContent = '实验模型正在重新分析这道题……';
+      renderAnalysisText(detailAnalysis, '实验模型正在重新分析这道题……', position);
     } else {
       analysisPanel.hidden = false;
-      analysisContent.textContent = '实验模型正在生成结构化理解……';
+      renderAnalysisText(analysisContent, '实验模型正在生成结构化理解……', position);
     }
     setBusy(true, '正在运行实验模型并整理说题……');
     try {
@@ -587,16 +643,16 @@
       renderFeedback(item, feedbackActions, feedbackStatus);
       void syncPredictionToGitHub(item);
       if (fromHistory) {
-        detailAnalysis.textContent = analysis;
+        renderAnalysisText(detailAnalysis, analysis, position);
         renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
       } else {
-        analysisContent.textContent = analysis;
+        renderAnalysisText(analysisContent, analysis, position);
       }
       setBusy(false, '分析完成。已自动保存到说题历史。');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'AI 分析失败。';
-      if (fromHistory) detailAnalysis.textContent = message;
-      else analysisContent.textContent = message;
+      if (fromHistory) renderAnalysisText(detailAnalysis, message, position);
+      else renderAnalysisText(analysisContent, message, position);
       setBusy(false, '模型分析失败，请检查实验模型和输入后重试。');
     }
     randomButton.disabled = false;
@@ -623,7 +679,7 @@
         nextPlayer: result.nextPlayer,
         stones: result.stones
       };
-      boardImage.src = result.imageDataUrl;
+      renderBoard(boardImage, currentPosition);
       positionMeta.textContent = result.boardSize + ' 路棋盘 · ' +
         (result.nextPlayer === 'black' ? '黑先' : '白先') + ' · ' + result.stones.length + ' 子';
       positionPanel.hidden = false;
