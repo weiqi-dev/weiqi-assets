@@ -79,13 +79,16 @@
           <p class="history-empty">还没有说题记录。</p>
         </div>
       </section>
-      <section id="history-detail" class="panel history-detail" hidden>
+      <section id="history-detail" class="panel history-detail" hidden role="dialog" aria-modal="true" aria-labelledby="history-detail-title">
         <div class="section-heading">
           <div>
-            <h2>题目详情</h2>
+            <h2 id="history-detail-title">说题内容</h2>
             <p id="history-detail-meta" class="muted"></p>
           </div>
-          <button id="history-rerun" class="secondary">AI说题</button>
+          <div class="history-detail-actions">
+            <button id="history-rerun" class="secondary">重新说题</button>
+            <button id="history-detail-close" class="secondary" aria-label="关闭详情">关闭</button>
+          </div>
         </div>
         <div id="history-board" class="board history-board" aria-label="历史记录中的围棋题目"></div>
         <div id="history-detail-analysis" class="analysis-content history-detail-analysis"></div>
