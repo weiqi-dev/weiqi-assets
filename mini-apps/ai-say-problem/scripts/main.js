@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.15';
+  const APP_VERSION = '1.0.16';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -135,7 +135,7 @@
   let activeCoordinate = null;
 
   const coordinatePoint = (value, boardSize) => {
-    const match = /^([A-HJ-T])(\\d{1,2})$/i.exec(value);
+    const match = /^([A-HJ-T])(\d{1,2})$/i.exec(value);
     if (!match) return null;
     const x = COORDINATE_COLUMNS.indexOf(match[1].toUpperCase());
     const row = Number(match[2]);
@@ -179,10 +179,10 @@
       '<g stroke="#59482f" stroke-width="1.35">' + lines + '</g>' + stars + stones + marker + '</svg>';
   };
 
-  const renderAnalysisText = (element, value, position) => {
+  const renderAnalysisText = (element, value, position, boardElement = boardImage, onCoordinate = null) => {
     element.replaceChildren();
     const text = String(value || '');
-    const pattern = /\\b([A-HJ-T])(\\d{1,2})\\b/gi;
+    const pattern = /\b([A-HJ-T])(\d{1,2})\b/gi;
     let offset = 0;
     for (const match of text.matchAll(pattern)) {
       const coordinate = match[0].toUpperCase();
@@ -197,11 +197,9 @@
       button.addEventListener('click', (event) => {
         event.stopPropagation();
         activeCoordinate = coordinate;
-        if (currentPosition) renderBoard(boardImage, currentPosition, coordinate);
-        const selected = history.find(item => item.id === selectedHistoryId);
-        if (selected) renderBoard(detailBoard, selected.position, coordinate);
-        const target = selected ? detailBoard : boardImage;
-        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (onCoordinate) onCoordinate(coordinate);
+        else renderBoard(boardElement, position, coordinate);
+        boardElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
       element.append(button);
       offset = index + match[0].length;
@@ -216,7 +214,7 @@
     detailMeta.textContent = formatDate(item.createdAt) + ' · ' +
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
-    renderAnalysisText(detailAnalysis, item.analysis, item.position);
+    renderAnalysisText(detailAnalysis, item.analysis, item.position, detailBoard);
     renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
     renderModelMeta(item, historyModelMeta);
     renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
@@ -250,7 +248,7 @@
       head.append(date, tags);
       const preview = document.createElement('p');
       preview.className = 'history-preview';
-      renderAnalysisText(preview, item.analysis, item.position);
+      renderAnalysisText(preview, item.analysis, item.position, detailBoard, (coordinate) => { showHistoryDetail(item); renderBoard(detailBoard, item.position, coordinate); });
       const remove = document.createElement('button');
       remove.className = 'history-delete';
       remove.type = 'button';
@@ -299,7 +297,7 @@
         detailMeta.textContent = formatDate(selected.createdAt) + ' · ' +
           (selected.type || '全部题型') + ' · ' + (selected.difficulty || '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
-        renderAnalysisText(detailAnalysis, selected.analysis, selected.position);
+        renderAnalysisText(detailAnalysis, selected.analysis, selected.position, detailBoard);
         renderStructuredOutput(selected, historyStructuredDetails, historyStructuredContent);
         renderModelMeta(selected, historyModelMeta);
         renderFeedback(selected, historyFeedbackActions, historyFeedbackStatus);
@@ -578,7 +576,7 @@
     analyzeButton.disabled = true;
     rerunButton.disabled = true;
     if (fromHistory) {
-      renderAnalysisText(detailAnalysis, '实验模型正在重新分析这道题……', position);
+      renderAnalysisText(detailAnalysis, '实验模型正在重新分析这道题……', position, detailBoard);
     } else {
       analysisPanel.hidden = false;
       renderAnalysisText(analysisContent, '实验模型正在生成结构化理解……', position);
@@ -643,7 +641,7 @@
       renderFeedback(item, feedbackActions, feedbackStatus);
       void syncPredictionToGitHub(item);
       if (fromHistory) {
-        renderAnalysisText(detailAnalysis, analysis, position);
+        renderAnalysisText(detailAnalysis, analysis, position, detailBoard);
         renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
       } else {
         renderAnalysisText(analysisContent, analysis, position);
@@ -651,7 +649,7 @@
       setBusy(false, '分析完成。已自动保存到说题历史。');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'AI 分析失败。';
-      if (fromHistory) renderAnalysisText(detailAnalysis, message, position);
+      if (fromHistory) renderAnalysisText(detailAnalysis, message, position, detailBoard);
       else renderAnalysisText(analysisContent, message, position);
       setBusy(false, '模型分析失败，请检查实验模型和输入后重试。');
     }
@@ -663,6 +661,7 @@
   randomButton.addEventListener('click', async () => {
     currentPosition = null;
     currentPuzzle = null;
+    activeCoordinate = null;
     analyzeButton.disabled = true;
     analysisPanel.hidden = true;
     positionPanel.hidden = true;
