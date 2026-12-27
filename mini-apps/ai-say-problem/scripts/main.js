@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.17';
+  const APP_VERSION = '1.0.18';
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -61,7 +61,6 @@
   let githubConfigured = false;
   let githubStatusChecked = false;
   let githubStatusPromise = null;
-  const historyFeedbackElements = new Map();
 
   const switchTab = (name) => {
     const showSay = name === 'say';
@@ -74,6 +73,10 @@
   };
   sayTab.addEventListener('click', () => switchTab('say'));
   historyTab.addEventListener('click', () => switchTab('history'));
+  $('history-detail-close').addEventListener('click', () => {
+    detailPanel.hidden = true;
+    selectedHistoryId = null;
+  });
 
   for (let k = 15; k >= 1; k--) {
     const option = document.createElement('option');
@@ -132,18 +135,29 @@
   ].join('\n');
 
   let activeCoordinate = null;
-  const boardImages = {};
-  const BOARD_IMAGE_BASE = 'https://bot.weiqi.lol/images/board/';
-  const hostStars = {9:[[2,2],[2,6],[4,4],[6,2],[6,6]],13:[[3,3],[3,9],[6,6],[9,3],[9,9]],19:[[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]]};
-  const loadBoardImage = name => {
-    if (!boardImages[name]) {
-      const image = new Image(); image.crossOrigin = 'anonymous';
-      image.onload = () => document.querySelectorAll('.go-board-canvas').forEach(canvas => {
-        if (canvas._boardPosition) drawBoard(canvas, canvas._boardPosition, canvas._boardHighlight);
-      });
-      image.src = BOARD_IMAGE_BASE + name; boardImages[name] = image;
+  const renderBoard = (element, position, highlight = null, imageDataUrl = null) => {
+    if (!element || !position) return;
+    element.replaceChildren();
+    if (!imageDataUrl) {
+      const unavailable = document.createElement('p');
+      unavailable.className = 'board-unavailable';
+      unavailable.textContent = '这条较早的历史记录没有保存棋盘图片。';
+      element.append(unavailable);
+      return;
     }
-    return boardImages[name];
+    const image = document.createElement('img');
+    image.className = 'board-host-image';
+    image.alt = (Number(position.boardSize) || 19) + ' 路围棋棋盘';
+    image.src = imageDataUrl;
+    element.append(image);
+    const point = highlight ? coordinatePoint(highlight, Number(position.boardSize) || 19) : null;
+    if (point) {
+      const marker = document.createElement('span');
+      marker.className = 'board-coordinate-highlight';
+      marker.style.left = ((point.x + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
+      marker.style.top = ((point.y + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
+      element.append(marker);
+    }
   };
   const coordinatePoint = (value, boardSize) => {
     const match = /^\(\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)$/.exec(value);
@@ -225,7 +239,10 @@
       }else{
         const tag=match[1]||match[2]?'strong':match[3]||match[4]?'em':match[5]?'code':'del';
         const content=match[1]||match[2]||match[3]||match[4]||match[5]||match[6]||'';
-        const node=document.createElement(tag);node.textContent=content;parent.append(node);
+        const node=document.createElement(tag);
+        if (tag === 'code') node.textContent = content;
+        else appendInlineMarkdown(node, content, position, boardElement, onCoordinate);
+        parent.append(node);
       }
       offset=index+token.length;
     }
@@ -279,7 +296,7 @@
   const showHistoryDetail = (item) => {
     selectedHistoryId = item.id;
     detailPanel.hidden = false;
-    renderBoard(detailBoard, item.position, activeCoordinate);
+    renderBoard(detailBoard, item.position, activeCoordinate, item.puzzle?.imageDataUrl);
     detailMeta.textContent = formatDate(item.createdAt) + ' · ' +
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
@@ -317,7 +334,7 @@
       head.append(date, tags);
       const preview = document.createElement('p');
       preview.className = 'history-preview';
-      renderAnalysisText(preview, item.analysis, item.position, detailBoard, (coordinate) => { showHistoryDetail(item); renderBoard(detailBoard, item.position, coordinate); });
+      renderAnalysisText(preview, item.analysis, item.position, detailBoard, (coordinate) => { showHistoryDetail(item); renderBoard(detailBoard, item.position, coordinate, item.puzzle?.imageDataUrl); });
       const remove = document.createElement('button');
       remove.className = 'history-delete';
       remove.type = 'button';
@@ -326,7 +343,6 @@
       remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 3v6m4-6v6"/></svg>';
       remove.addEventListener('click', async (event) => {
         event.stopPropagation();
-        historyFeedbackElements.delete(item.id);
         history = history.filter(entry => entry.id !== item.id);
         if (selectedHistoryId === item.id) {
           selectedHistoryId = null;
@@ -336,13 +352,7 @@
         await persistHistory();
         renderHistory();
       });
-      const cardFeedbackActions = document.createElement('div');
-      cardFeedbackActions.className = 'feedback-actions history-feedback-actions';
-      const cardFeedbackStatus = document.createElement('p');
-      cardFeedbackStatus.className = 'feedback-status';
-      historyFeedbackElements.set(item.id, { actions: cardFeedbackActions, status: cardFeedbackStatus });
-      renderFeedback(item, cardFeedbackActions, cardFeedbackStatus);
-      card.append(head, preview, cardFeedbackActions, cardFeedbackStatus, remove);
+      card.append(head, preview, remove);
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', '查看 ' + formatDate(item.createdAt) + ' 的 AI 说题结果');
@@ -362,7 +372,7 @@
     if (selectedHistoryId) {
       const selected = history.find(item => item.id === selectedHistoryId);
       if (selected) {
-        renderBoard(detailBoard, selected.position, activeCoordinate);
+        renderBoard(detailBoard, selected.position, activeCoordinate, selected.puzzle?.imageDataUrl);
         detailMeta.textContent = formatDate(selected.createdAt) + ' · ' +
           (selected.type || '全部题型') + ' · ' + (selected.difficulty || '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
@@ -438,8 +448,6 @@
   const refreshFeedbackViews = (item) => {
     if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
     if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
-    const elements = historyFeedbackElements.get(item.id);
-    if (elements) renderFeedback(item, elements.actions, elements.status);
   };
 
   const predictionRecord = (item) => ({
@@ -467,8 +475,6 @@
           history.forEach(item => {
             if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
             if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
-            const elements = historyFeedbackElements.get(item.id);
-            if (elements) renderFeedback(item, elements.actions, elements.status);
           });
         });
     }
@@ -592,7 +598,8 @@
         boardSize: puzzle.boardSize,
         nextPlayer: puzzle.nextPlayer,
         stones: puzzle.stones,
-        variations: puzzle.variations
+        variations: puzzle.variations,
+        imageDataUrl: puzzle.imageDataUrl || null
       } : null,
       model: model || { source: 'host-llm', version: 'unreported' },
       structuredOutput: structuredOutput || null,
@@ -747,7 +754,7 @@
         nextPlayer: result.nextPlayer,
         stones: result.stones
       };
-      renderBoard(boardImage, currentPosition);
+      renderBoard(boardImage, currentPosition, null, result.imageDataUrl);
       positionMeta.textContent = result.boardSize + ' 路棋盘 · ' +
         (result.nextPlayer === 'black' ? '黑先' : '白先') + ' · ' + result.stones.length + ' 子';
       positionPanel.hidden = false;
