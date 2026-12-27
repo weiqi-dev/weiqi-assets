@@ -58,6 +58,9 @@
   let currentPuzzle = null;
   let history = [];
   let selectedHistoryId = null;
+  let githubConfigured = false;
+  let githubStatusChecked = false;
+  let githubStatusPromise = null;
 
   const switchTab = (name) => {
     const showSay = name === 'say';
@@ -263,6 +266,9 @@
 
   const renderFeedback = (item, container, message) => {
     container.replaceChildren();
+    container.hidden = !githubConfigured;
+    message.hidden = !githubConfigured;
+    if (!githubConfigured) return;
     const correct = document.createElement('button');
     correct.className = 'feedback-correct';
     correct.textContent = item.feedback === 'correct' ? '已标记正确' : '正确';
@@ -274,23 +280,9 @@
     incorrect.disabled = Boolean(item.feedback);
     incorrect.addEventListener('click', () => void markFeedback(item, 'incorrect'));
     container.append(correct, incorrect);
-    const needsRetry = (item.feedback && item.githubFeedback?.status !== 'synced')
-      || (item.githubPrediction?.status && item.githubPrediction.status !== 'synced');
-    if (needsRetry) {
-      const retry = document.createElement('button');
-      retry.className = 'feedback-retry';
-      retry.textContent = '重试 GitHub 同步';
-      retry.disabled = item.githubPrediction?.status === 'saving' || item.githubFeedback?.status === 'saving';
-      retry.addEventListener('click', () => void (item.feedback
-        ? syncFeedbackToGitHub(item)
-        : syncPredictionToGitHub(item)));
-      container.append(retry);
-    }
     message.textContent = !item.feedback
       ? '只需判断这次说题是否正确，不需要提供正确答案。'
-      : item.githubFeedback?.status === 'synced'
-        ? (item.feedback === 'correct' ? '已标记正确，反馈已保存到 GitHub。' : '已标记错误，反馈已保存到 GitHub。')
-        : item.githubFeedback?.message || '已记录你的判断，等待同步到 GitHub。';
+      : (item.feedback === 'correct' ? '已标记正确。' : '已标记错误。');
   };
 
   const renderModelMeta = (item, element) => {
@@ -327,20 +319,35 @@
     translationModel: item.translationModel || { source: 'host-llm', version: 'unreported' }
   });
 
+  const ensureGitHubConfigured = async () => {
+    if (githubStatusChecked) return githubConfigured;
+    if (!githubStatusPromise) {
+      githubStatusPromise = window.miniapp.github.status()
+        .then(state => { githubConfigured = Boolean(state?.enabled); })
+        .catch(() => { githubConfigured = false; })
+        .finally(() => {
+          githubStatusChecked = true;
+          history.forEach(item => {
+            if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
+            if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
+          });
+        });
+    }
+    await githubStatusPromise;
+    return githubConfigured;
+  };
+
   const syncPredictionToGitHub = async (item) => {
+    if (!(await ensureGitHubConfigured())) {
+      item.githubPrediction = { status: 'unavailable' };
+      await persistHistory();
+      return false;
+    }
     if (item.githubPrediction?.status === 'synced') return true;
     if (item.githubPrediction?.status === 'saving') return false;
     item.githubPrediction = { status: 'saving' };
     await persistHistory();
     try {
-      const state = await window.miniapp.github.status();
-      if (!state?.enabled) {
-        item.githubPrediction = { status: 'unavailable', message: 'GitHub 插件未启用或未配置凭据。' };
-        await persistHistory();
-        if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
-        if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
-        return false;
-      }
       const result = await window.miniapp.github.savePrediction(predictionRecord(item));
       item.githubPrediction = { status: 'synced', ...result };
       await persistHistory();
@@ -407,9 +414,9 @@
   };
 
   const markFeedback = async (item, verdict) => {
-    if (item.feedback) return;
+    if (!githubConfigured || item.feedback) return;
     item.feedback = verdict;
-    item.githubFeedback = { status: 'pending', message: '正在保存反馈……' };
+    item.githubFeedback = { status: 'pending' };
     await persistHistory();
     refreshFeedbackViews(item);
     await syncFeedbackToGitHub(item);
@@ -620,5 +627,11 @@
     if (item) runAnalysis(item.position, { type: item.type, difficulty: item.difficulty }, true, item.puzzle);
   });
 
-  loadHistory();
+  loadHistory().then(async () => {
+    if (!(await ensureGitHubConfigured())) return;
+    for (const item of history) {
+      if (item.githubPrediction?.status !== 'synced') await syncPredictionToGitHub(item);
+      if (item.feedback && item.githubFeedback?.status !== 'synced') await syncFeedbackToGitHub(item);
+    }
+  });
 })();
