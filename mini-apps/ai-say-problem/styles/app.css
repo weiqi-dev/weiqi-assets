@@ -173,6 +173,7 @@ h2 { margin: 0; font-size: 16px; }
 .dashboard-section { margin-top: 13px; }
 .dashboard-section h3 { margin: 0 0 8px; font-size: 13px; }
 .dashboard-section-body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.dashboard-section-body.is-full-width { display: block; }
 .dashboard-metric { min-width: 0; padding: 10px 7px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.52); text-align: center; }
 .dashboard-metric strong { display: block; font-size: 21px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .dashboard-metric span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.35; }
