@@ -35,19 +35,7 @@
   dashboardOverlay.querySelector('.dashboard-close').addEventListener('click', dashboardClose);
   dashboardOverlay.addEventListener('click', event => { if (event.target === dashboardOverlay) dashboardClose(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dashboardOverlay.hidden) dashboardClose(); });
-  const dashboardApi = 'https://api.github.com/repos/zhangbin2025/weiqi-evolution';
-  const dashboardFetchJson = async url => {
-    const response = await window.miniapp.network.fetch(url, { Accept: 'application/vnd.github+json' });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return JSON.parse(response.text);
-  };
-  const dashboardFetchFile = async path => {
-    const file = await dashboardFetchJson(dashboardApi + '/contents/' + path.split('/').map(encodeURIComponent).join('/') + '?ref=main');
-    if (!file.content || file.encoding !== 'base64') throw new Error('GitHub 文件内容不可用：' + path);
-    const binary = atob(file.content.replace(/\\s/g, ''));
-    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-    return new TextDecoder('utf-8').decode(bytes);
-  };
+  const dashboardFetchFile = path => window.miniapp.github.readFile(path);
   const dashboardFiles = value => Array.isArray(value) ? value.filter(file => file.type === 'file' && file.name.endsWith('.json')) : [];
   const dashboardMetric = (label, value) => {
     const node = document.createElement('div');
@@ -81,12 +69,12 @@
     dashboardUpdated.textContent = '';
     try {
       const [inbox, reviews, feedbackFilesRaw, predictionFilesRaw, candidatesRaw, runsData, targetsText] = await Promise.all([
-        dashboardFetchJson(dashboardApi + '/contents/teacher/inbox?ref=main&per_page=100'),
-        dashboardFetchJson(dashboardApi + '/contents/teacher/reviews?ref=main&per_page=100'),
-        dashboardFetchJson(dashboardApi + '/contents/teacher/experience/feedback?ref=main&per_page=100'),
-        dashboardFetchJson(dashboardApi + '/contents/teacher/experience/predictions?ref=main&per_page=100'),
-        dashboardFetchJson(dashboardApi + '/contents/models/candidates-v3?ref=main&per_page=100'),
-        dashboardFetchJson(dashboardApi + '/actions/runs?per_page=20'),
+        window.miniapp.github.listDirectory('teacher/inbox'),
+        window.miniapp.github.listDirectory('teacher/reviews'),
+        window.miniapp.github.listDirectory('teacher/experience/feedback'),
+        window.miniapp.github.listDirectory('teacher/experience/predictions'),
+        window.miniapp.github.listDirectory('models/candidates-v3'),
+        window.miniapp.github.listWorkflowRuns(20),
         dashboardFetchFile('data/labels/accepted-targets-v3.jsonl')
       ]);
       const inboxFiles = dashboardFiles(inbox);
@@ -548,8 +536,10 @@
     link.type = 'button';
     link.className = 'model-dashboard-link';
     link.textContent = '进化看板';
+    link.hidden = true;
     link.addEventListener('click', () => void dashboardOpen(identity));
     element.append(link);
+    void ensureGitHubConfigured().then(enabled => { link.hidden = !enabled; });
   };
 
   const renderStructuredOutput = (item, details, content) => {
