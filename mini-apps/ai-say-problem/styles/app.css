@@ -37,11 +37,21 @@ h2 { margin: 0; font-size: 16px; }
 .muted { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
 .position-panel { padding: 14px; }
 .board { display: block; width: calc(100% + 20px); max-width: 660px; margin: 0 -10px; border-radius: 10px; overflow: hidden; }
-.go-board-svg { display: block; width: 100%; height: auto; }
-.coordinate-link { display: inline; min-height: 0; margin: 0 1px; padding: 0 3px; border-radius: 4px; color: var(--green-dark); background: #e8f0e7; font: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; vertical-align: baseline; }
+.go-board-canvas { display: block; width: 100%; height: auto; margin: 0 auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); background: #DCB35C; }
+.coordinate-link { display: inline; width: auto; min-height: 0; margin: 0 1px; padding: 0 3px; border: 0; border-radius: 4px; color: #4338ca; background: #eef1ff; font: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; vertical-align: baseline; }
 .coordinate-link:active { color: #fff; background: var(--green); }
 .ai-mark { color: var(--green); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
-.analysis-content { color: #41443d; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
+.analysis-content { color: #41443d; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.analysis-content p { margin: 0 0 10px; }
+.analysis-content p:last-child { margin-bottom: 0; }
+.analysis-content h1, .analysis-content h2, .analysis-content h3, .analysis-content h4 { margin: 15px 0 6px; color: var(--green-dark); line-height: 1.45; }
+.analysis-content h1 { font-size: 18px; } .analysis-content h2 { font-size: 16px; } .analysis-content h3 { font-size: 14px; } .analysis-content h4 { font-size: 13px; }
+.analysis-content ul, .analysis-content ol { margin: 4px 0 12px; padding-left: 1.5em; }
+.analysis-content li { padding-left: 2px; margin: 3px 0; }
+.analysis-content blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid #9aaf9b; color: #666; background: #f5f7f2; }
+.analysis-content code { padding: 1px 4px; border-radius: 4px; background: #f0eee7; font-size: .92em; }
+.analysis-content pre { padding: 10px; overflow-x: auto; border-radius: 8px; background: #f0eee7; }
+.analysis-content hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
 .analysis-content h3 { margin: 15px 0 4px; color: var(--green-dark); font-size: 13px; }
 .analysis-content h3:first-child { margin-top: 0; }
 .status { min-height: 22px; margin: 10px 4px; color: var(--muted); font-size: 12px; text-align: center; }
