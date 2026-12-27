@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.20';
+  const APP_VERSION = '1.0.21';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -36,16 +36,17 @@
   dashboardOverlay.addEventListener('click', event => { if (event.target === dashboardOverlay) dashboardClose(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dashboardOverlay.hidden) dashboardClose(); });
   const dashboardApi = 'https://api.github.com/repos/zhangbin2025/weiqi-evolution';
-  const dashboardRaw = 'https://raw.githubusercontent.com/zhangbin2025/weiqi-evolution/main/';
   const dashboardFetchJson = async url => {
     const response = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return response.json();
   };
-  const dashboardFetchText = async url => {
-    const response = await fetch(url, { cache: 'no-store' });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return response.text();
+  const dashboardFetchFile = async path => {
+    const file = await dashboardFetchJson(dashboardApi + '/contents/' + path.split('/').map(encodeURIComponent).join('/') + '?ref=main');
+    if (!file.content || file.encoding !== 'base64') throw new Error('GitHub 文件内容不可用：' + path);
+    const binary = atob(file.content.replace(/\\s/g, ''));
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    return new TextDecoder('utf-8').decode(bytes);
   };
   const dashboardFiles = value => Array.isArray(value) ? value.filter(file => file.type === 'file' && file.name.endsWith('.json')) : [];
   const dashboardMetric = (label, value) => {
@@ -86,7 +87,7 @@
         dashboardFetchJson(dashboardApi + '/contents/teacher/experience/predictions?ref=main&per_page=100'),
         dashboardFetchJson(dashboardApi + '/contents/models/candidates-v3?ref=main&per_page=100'),
         dashboardFetchJson(dashboardApi + '/actions/runs?per_page=20'),
-        dashboardFetchText(dashboardRaw + 'data/labels/accepted-targets-v3.jsonl')
+        dashboardFetchFile('data/labels/accepted-targets-v3.jsonl')
       ]);
       const inboxFiles = dashboardFiles(inbox);
       const reviewFiles = dashboardFiles(reviews);
@@ -95,13 +96,13 @@
       const reviewedIds = new Set(reviewFiles.map(file => file.name.replace(/\.json$/, '')));
       const reviewedSubmissions = inboxFiles.filter(file => reviewedIds.has(file.name.replace(/\.json$/, ''))).length;
       const acceptedCount = targetsText.split('\n').filter(line => line.trim()).length;
-      const feedbackRecords = await Promise.all(feedbackFiles.map(file => dashboardFetchJson(file.download_url)));
+      const feedbackRecords = await Promise.all(feedbackFiles.map(async file => JSON.parse(await dashboardFetchFile(file.path))));
       const correctCount = feedbackRecords.filter(record => record.verdict === 'correct').length;
       const incorrectCount = feedbackRecords.filter(record => record.verdict === 'incorrect').length;
       const candidateFolders = (Array.isArray(candidatesRaw) ? candidatesRaw : []).filter(item => item.type === 'dir').sort((a,b) => b.name.localeCompare(a.name));
       const candidateReports = await Promise.all(candidateFolders.map(async folder => {
         try {
-          const report = await dashboardFetchJson(dashboardRaw + 'models/candidates-v3/' + encodeURIComponent(folder.name) + '/training-report.json');
+          const report = JSON.parse(await dashboardFetchFile('models/candidates-v3/' + folder.name + '/training-report.json'));
           return report;
         } catch { return null; }
       }));
