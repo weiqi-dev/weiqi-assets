@@ -21,7 +21,154 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.18';
+  const APP_VERSION = '1.0.20';
+
+  const dashboardOverlay = document.createElement('div');
+  dashboardOverlay.className = 'dashboard-overlay';
+  dashboardOverlay.hidden = true;
+  dashboardOverlay.innerHTML = '<section class="dashboard-dialog" role="dialog" aria-modal="true" aria-labelledby="dashboard-title"><header class="dashboard-header"><div><h2 id="dashboard-title">V3 进化看板</h2><p class="dashboard-subtitle">训练与真实使用反馈统计</p></div><div class="dashboard-header-actions"><button type="button" class="dashboard-refresh">刷新</button><button type="button" class="dashboard-close" aria-label="关闭">×</button></div></header><div class="dashboard-current-model"></div><div class="dashboard-content"><p class="dashboard-loading">正在读取项目数据…</p></div><p class="dashboard-updated"></p></section>';
+  document.body.append(dashboardOverlay);
+  const dashboardContent = dashboardOverlay.querySelector('.dashboard-content');
+  const dashboardModel = dashboardOverlay.querySelector('.dashboard-current-model');
+  const dashboardUpdated = dashboardOverlay.querySelector('.dashboard-updated');
+  const dashboardClose = () => { dashboardOverlay.hidden = true; };
+  dashboardOverlay.querySelector('.dashboard-close').addEventListener('click', dashboardClose);
+  dashboardOverlay.addEventListener('click', event => { if (event.target === dashboardOverlay) dashboardClose(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dashboardOverlay.hidden) dashboardClose(); });
+  const dashboardApi = 'https://api.github.com/repos/zhangbin2025/weiqi-evolution';
+  const dashboardRaw = 'https://raw.githubusercontent.com/zhangbin2025/weiqi-evolution/main/';
+  const dashboardFetchJson = async url => {
+    const response = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.json();
+  };
+  const dashboardFetchText = async url => {
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.text();
+  };
+  const dashboardFiles = value => Array.isArray(value) ? value.filter(file => file.type === 'file' && file.name.endsWith('.json')) : [];
+  const dashboardMetric = (label, value) => {
+    const node = document.createElement('div');
+    node.className = 'dashboard-metric';
+    const number = document.createElement('strong');
+    number.textContent = String(value);
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    node.append(number, caption);
+    return node;
+  };
+  const dashboardSection = (title, children) => {
+    const section = document.createElement('section');
+    section.className = 'dashboard-section';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const body = document.createElement('div');
+    body.className = 'dashboard-section-body';
+    children.forEach(child => body.append(child));
+    section.append(heading, body);
+    return section;
+  };
+  const dashboardOpen = async modelIdentity => {
+    dashboardOverlay.hidden = false;
+    dashboardModel.textContent = '本次说题模型：' + (modelIdentity || '尚无运行时模型记录');
+    dashboardContent.replaceChildren();
+    const loading = document.createElement('p');
+    loading.className = 'dashboard-loading';
+    loading.textContent = '正在读取项目数据…';
+    dashboardContent.append(loading);
+    dashboardUpdated.textContent = '';
+    try {
+      const [inbox, reviews, feedbackFilesRaw, predictionFilesRaw, candidatesRaw, runsData, targetsText] = await Promise.all([
+        dashboardFetchJson(dashboardApi + '/contents/teacher/inbox?ref=main&per_page=100'),
+        dashboardFetchJson(dashboardApi + '/contents/teacher/reviews?ref=main&per_page=100'),
+        dashboardFetchJson(dashboardApi + '/contents/teacher/experience/feedback?ref=main&per_page=100'),
+        dashboardFetchJson(dashboardApi + '/contents/teacher/experience/predictions?ref=main&per_page=100'),
+        dashboardFetchJson(dashboardApi + '/contents/models/candidates-v3?ref=main&per_page=100'),
+        dashboardFetchJson(dashboardApi + '/actions/runs?per_page=20'),
+        dashboardFetchText(dashboardRaw + 'data/labels/accepted-targets-v3.jsonl')
+      ]);
+      const inboxFiles = dashboardFiles(inbox);
+      const reviewFiles = dashboardFiles(reviews);
+      const feedbackFiles = dashboardFiles(feedbackFilesRaw);
+      const predictionFiles = dashboardFiles(predictionFilesRaw);
+      const reviewedIds = new Set(reviewFiles.map(file => file.name.replace(/\.json$/, '')));
+      const reviewedSubmissions = inboxFiles.filter(file => reviewedIds.has(file.name.replace(/\.json$/, ''))).length;
+      const acceptedCount = targetsText.split('\n').filter(line => line.trim()).length;
+      const feedbackRecords = await Promise.all(feedbackFiles.map(file => dashboardFetchJson(file.download_url)));
+      const correctCount = feedbackRecords.filter(record => record.verdict === 'correct').length;
+      const incorrectCount = feedbackRecords.filter(record => record.verdict === 'incorrect').length;
+      const candidateFolders = (Array.isArray(candidatesRaw) ? candidatesRaw : []).filter(item => item.type === 'dir').sort((a,b) => b.name.localeCompare(a.name));
+      const candidateReports = await Promise.all(candidateFolders.map(async folder => {
+        try {
+          const report = await dashboardFetchJson(dashboardRaw + 'models/candidates-v3/' + encodeURIComponent(folder.name) + '/training-report.json');
+          return report;
+        } catch { return null; }
+      }));
+      const reports = candidateReports.filter(Boolean).sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      const latestRun = (runsData.workflow_runs || []).filter(run => /v3.*(candidate|training)|candidate.*v3/i.test(run.name || '')).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+      const modelSection = document.createElement('div');
+      modelSection.className = 'dashboard-model-list';
+      if (!reports.length) {
+        const empty = document.createElement('p');
+        empty.textContent = '暂无已发布的训练候选模型。';
+        modelSection.append(empty);
+      } else {
+        reports.forEach(report => {
+          const row = document.createElement('div');
+          row.className = 'dashboard-model-row';
+          const name = document.createElement('strong');
+          name.textContent = (report.modelId || 'weiqi-explainer') + ' · ' + (report.modelVersion || '版本未知');
+          const detail = document.createElement('span');
+          const statusText = report.generalizationQualified ? '泛化评估通过' : (report.generalizationEvaluated ? '已评估，仍需提升' : '尚未完成泛化评估');
+          const score = Number.isFinite(report.heldOutScore) ? ' · 留出集得分 ' + (report.heldOutScore * 100).toFixed(1) + '%' : '';
+          detail.textContent = statusText + score + ' · ' + (report.problemCount || 0) + ' 道题';
+          row.append(name, detail);
+          modelSection.append(row);
+        });
+      }
+      const runInfo = document.createElement('p');
+      runInfo.className = 'dashboard-run-info';
+      if (latestRun) {
+        const runStatus = latestRun.status === 'in_progress' || latestRun.status === 'queued'
+          ? '训练任务进行中'
+          : (latestRun.conclusion === 'success' ? '最近训练任务成功' : '最近训练任务：' + (latestRun.conclusion || latestRun.status));
+        runInfo.textContent = runStatus + ' · ' + new Date(latestRun.updated_at || latestRun.created_at).toLocaleString('zh-CN');
+      } else runInfo.textContent = '暂未找到 V3 训练任务记录。';
+      modelSection.prepend(runInfo);
+      const trainingMetrics = [
+        dashboardMetric('机器人提交题目', inboxFiles.length),
+        dashboardMetric('已审核题目', reviewedSubmissions),
+        dashboardMetric('待审核题目', Math.max(0, inboxFiles.length - reviewedSubmissions)),
+        dashboardMetric('已纳入训练目标', acceptedCount)
+      ];
+      const feedbackMetrics = [
+        dashboardMetric('用户反馈题目', feedbackFiles.length),
+        dashboardMetric('标记正确', correctCount),
+        dashboardMetric('标记错误', incorrectCount),
+        dashboardMetric('已记录说题', predictionFiles.length)
+      ];
+      dashboardContent.replaceChildren(
+        dashboardSection('训练题目统计', trainingMetrics),
+        dashboardSection('用户反馈统计', feedbackMetrics),
+        dashboardSection('机器人训练版本', [modelSection])
+      );
+      dashboardUpdated.textContent = '数据来自 GitHub · 更新于 ' + new Date().toLocaleString('zh-CN');
+    } catch (error) {
+      dashboardContent.replaceChildren();
+      const message = document.createElement('p');
+      message.className = 'dashboard-error';
+      message.textContent = '看板数据暂时无法读取，请检查网络后重试。' + (error?.message ? '（' + error.message + '）' : '');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'dashboard-retry';
+      retry.textContent = '重新加载';
+      retry.addEventListener('click', () => void dashboardOpen(modelIdentity));
+      dashboardContent.append(message, retry);
+    }
+  };
+  dashboardOverlay.querySelector('.dashboard-refresh').addEventListener('click', () => void dashboardOpen(dashboardModel.textContent.replace('本次说题模型：', '')));
+
   const feedbackActions = document.createElement('div');
   feedbackActions.className = 'feedback-actions';
   const feedbackStatus = document.createElement('p');
@@ -395,7 +542,13 @@
       ? model.modelId + (model.version ? '@' + model.version : '')
       : (model.source || '实验模型');
     const generationStatus = item.structuredOutput?.generation?.status;
-    element.textContent = identity + (generationStatus ? ' · 输出未解析' : ' · 实验模型');
+    element.replaceChildren(document.createTextNode(identity + (generationStatus ? ' · 输出未解析 · ' : ' · 实验模型 · ')));
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'model-dashboard-link';
+    link.textContent = '进化看板';
+    link.addEventListener('click', () => void dashboardOpen(identity));
+    element.append(link);
   };
 
   const renderStructuredOutput = (item, details, content) => {
