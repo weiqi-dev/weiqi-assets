@@ -242,10 +242,29 @@
     }
   };
 
+  const ensureHistoryBoard = async (item) => {
+    if (item.puzzle?.imageDataUrl) return item.puzzle.imageDataUrl;
+    try {
+      const imageDataUrl = await window.miniapp.puzzle.render({
+        boardSize: item.position.boardSize,
+        stones: item.position.stones
+      });
+      item.puzzle = { ...(item.puzzle || {}), imageDataUrl };
+      await persistHistory();
+      if (selectedHistoryId === item.id) {
+        renderBoard(detailBoard, item.position, activeCoordinate, imageDataUrl);
+      }
+      return imageDataUrl;
+    } catch {
+      return null;
+    }
+  };
+
   const showHistoryDetail = (item) => {
     selectedHistoryId = item.id;
     detailPanel.hidden = false;
     renderBoard(detailBoard, item.position, activeCoordinate, item.puzzle?.imageDataUrl);
+    if (!item.puzzle?.imageDataUrl) void ensureHistoryBoard(item);
     detailMeta.textContent = formatDate(item.createdAt) + ' · ' +
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
