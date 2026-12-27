@@ -144,7 +144,7 @@
   const renderBoard = (element, position, highlight = null, imageDataUrl = null) => {
     if (!element || !position) return;
     element.replaceChildren();
-    element._imageDataUrl = imageDataUrl || element._imageDataUrl || null;
+    element._imageDataUrl = imageDataUrl || null;
     imageDataUrl = element._imageDataUrl;
     if (!imageDataUrl) {
       const unavailable = document.createElement('p');
