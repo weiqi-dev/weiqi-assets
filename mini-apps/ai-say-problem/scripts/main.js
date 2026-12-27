@@ -141,30 +141,41 @@
     const x = Number(match[1]), y = Number(match[2]);
     return x >= 0 && x < boardSize && y >= 0 && y < boardSize ? { x, y } : null;
   };
-  const renderBoard = (element, position, highlight = null, imageDataUrl = null) => {
+  const renderBoard = async (element, position, highlight = null) => {
     if (!element || !position) return;
+    const requestId = (element._boardRenderRequest || 0) + 1;
+    element._boardRenderRequest = requestId;
     element.replaceChildren();
-    element._imageDataUrl = imageDataUrl || null;
-    imageDataUrl = element._imageDataUrl;
-    if (!imageDataUrl) {
-      const unavailable = document.createElement('p');
-      unavailable.className = 'board-unavailable';
-      unavailable.textContent = '这条较早的历史记录没有保存棋盘图片。';
-      element.append(unavailable);
-      return;
-    }
-    const image = document.createElement('img');
-    image.className = 'board-host-image';
-    image.alt = (Number(position.boardSize) || 19) + ' 路围棋棋盘';
-    image.src = imageDataUrl;
-    element.append(image);
-    const point = highlight ? coordinatePoint(highlight, Number(position.boardSize) || 19) : null;
-    if (point) {
-      const marker = document.createElement('span');
-      marker.className = 'board-coordinate-highlight';
-      marker.style.left = ((point.x + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
-      marker.style.top = ((point.y + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
-      element.append(marker);
+    const loading = document.createElement('p');
+    loading.className = 'board-unavailable';
+    loading.textContent = '棋盘加载中…';
+    element.append(loading);
+    try {
+      const imageDataUrl = await window.miniapp.puzzle.render({
+        boardSize: position.boardSize,
+        stones: position.stones
+      });
+      if (element._boardRenderRequest !== requestId) return;
+      element.replaceChildren();
+      const image = document.createElement('img');
+      image.className = 'board-host-image';
+      image.alt = (Number(position.boardSize) || 19) + ' 路围棋棋盘';
+      image.src = imageDataUrl;
+      element.append(image);
+      const point = highlight ? coordinatePoint(highlight, Number(position.boardSize) || 19) : null;
+      if (point) {
+        const marker = document.createElement('span');
+        marker.className = 'board-coordinate-highlight';
+        marker.style.left = ((point.x + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
+        marker.style.top = ((point.y + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
+        element.append(marker);
+      }
+    } catch {
+      if (element._boardRenderRequest !== requestId) return;
+      const error = document.createElement('p');
+      error.className = 'board-unavailable';
+      error.textContent = '棋盘暂时无法显示，请稍后重试。';
+      element.replaceChildren(error);
     }
   };
   const appendInlineMarkdown = (parent,source,position,boardElement,onCoordinate) => {
@@ -180,7 +191,7 @@
           button.setAttribute('aria-label','在棋盘上定位 '+token);
           button.addEventListener('click',event=>{
             event.stopPropagation();activeCoordinate=token;
-            if(onCoordinate)onCoordinate(token);else renderBoard(boardElement,position,token,boardElement?._imageDataUrl);
+            if(onCoordinate)onCoordinate(token);else void renderBoard(boardElement,position,token);
             boardElement?.scrollIntoView({behavior:'smooth',block:'center'});
           });
           parent.append(button);
@@ -242,29 +253,10 @@
     }
   };
 
-  const ensureHistoryBoard = async (item) => {
-    if (item.puzzle?.imageDataUrl) return item.puzzle.imageDataUrl;
-    try {
-      const imageDataUrl = await window.miniapp.puzzle.render({
-        boardSize: item.position.boardSize,
-        stones: item.position.stones
-      });
-      item.puzzle = { ...(item.puzzle || {}), imageDataUrl };
-      await persistHistory();
-      if (selectedHistoryId === item.id) {
-        renderBoard(detailBoard, item.position, activeCoordinate, imageDataUrl);
-      }
-      return imageDataUrl;
-    } catch {
-      return null;
-    }
-  };
-
   const showHistoryDetail = (item) => {
     selectedHistoryId = item.id;
     detailPanel.hidden = false;
-    renderBoard(detailBoard, item.position, activeCoordinate, item.puzzle?.imageDataUrl);
-    if (!item.puzzle?.imageDataUrl) void ensureHistoryBoard(item);
+    void renderBoard(detailBoard, item.position, activeCoordinate);
     detailMeta.textContent = formatDate(item.createdAt) + ' · ' +
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
@@ -566,7 +558,6 @@
         nextPlayer: puzzle.nextPlayer,
         stones: puzzle.stones,
         variations: puzzle.variations,
-        imageDataUrl: puzzle.imageDataUrl || null
       } : null,
       model: model || { source: 'host-llm', version: 'unreported' },
       structuredOutput: structuredOutput || null,
@@ -721,7 +712,7 @@
         nextPlayer: result.nextPlayer,
         stones: result.stones
       };
-      renderBoard(boardImage, currentPosition, null, result.imageDataUrl);
+      void renderBoard(boardImage, currentPosition);
       positionMeta.textContent = result.boardSize + ' 路棋盘 · ' +
         (result.nextPlayer === 'black' ? '黑先' : '白先') + ' · ' + result.stones.length + ' 子';
       positionPanel.hidden = false;
