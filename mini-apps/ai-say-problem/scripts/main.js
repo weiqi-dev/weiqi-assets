@@ -170,6 +170,7 @@
 
   const renderHistory = () => {
     historyCount.textContent = String(history.length);
+    historyFeedbackElements.clear();
     historyList.replaceChildren();
     if (!history.length) {
       const empty = document.createElement('p');
