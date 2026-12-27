@@ -86,7 +86,8 @@
 
   function generate(players, rounds, roundNumber) {
     const eligible = players.filter(player =>
-      !(player.withdrawFromRound && player.withdrawFromRound <= roundNumber));
+      !(player.withdrawFromRound && player.withdrawFromRound <= roundNumber) &&
+      !(Array.isArray(player.absentRounds) && player.absentRounds.includes(roundNumber)));
     if (eligible.length < 2) throw new Error('参与本轮编排的选手不足 2 人。');
     const history = rounds.flatMap(round => round.matches || []);
     let bye = null;
