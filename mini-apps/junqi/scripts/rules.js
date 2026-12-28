@@ -110,26 +110,26 @@
     }
     const seen=new Set();return moves.filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true;});
   }
-  function remove(s,p){if(!p)return;const pos=p.pos;if(pos&&s.board[pos]===p.id)delete s.board[pos];p.alive=false;p.pos=null;if(p.type==='commander'){const f=s.pieces.find(x=>x.side===p.side&&x.type==='flag'&&x.alive);if(f)f.revealed=true;}}
+  function remove(s,p,record){if(!p)return;const pos=p.pos;if(record)record.removed.push({side:p.side,type:p.type,pos});if(pos&&s.board[pos]===p.id)delete s.board[pos];p.alive=false;p.pos=null;if(p.type==='commander'){const f=s.pieces.find(x=>x.side===p.side&&x.type==='flag'&&x.alive);if(f)f.revealed=true;}}
   function move(s,action){
     const attacker=pieceAt(s,action.from);
     if(!attacker||attacker.side!==s.turn)throw Error('棋子状态已变化');
     if(!legalMoves(s,s.turn).some(m=>m.from===action.from&&m.to===action.to))throw Error('不合法的行棋');
-    const defender=pieceAt(s,action.to),record={side:attacker.side,from:action.from,to:action.to,piece:attacker.type,target:defender?.type||null,result:'移动'};
+    const defender=pieceAt(s,action.to),record={side:attacker.side,from:action.from,to:action.to,piece:attacker.type,target:defender?.type||null,result:'移动',removed:[]};
     let winner=null;
     if(!defender){delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;}
     else{
       attacker.revealed=true;defender.revealed=true;
       if(defender.type==='flag'){
-        remove(s,defender);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;winner=attacker.side;record.result='夺旗获胜';
+        remove(s,defender,record);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;winner=attacker.side;record.result='夺旗获胜';
       }else if(attacker.type==='bomb'||defender.type==='bomb'){
-        remove(s,attacker);remove(s,defender);record.result='炸弹同归于尽';
+        remove(s,attacker,record);remove(s,defender,record);record.result='炸弹同归于尽';
       }else if(defender.type==='mine'){
-        if(attacker.type==='engineer'){remove(s,defender);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;record.result='工兵排雷成功';}
-        else{remove(s,attacker);record.result='触雷阵亡';}
-      }else if(attacker.rank>defender.rank){remove(s,defender);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;record.result='进攻方胜';}
-      else if(attacker.rank<defender.rank){remove(s,attacker);record.result='防守方胜';}
-      else{remove(s,attacker);remove(s,defender);record.result='同级同归于尽';}
+        if(attacker.type==='engineer'){remove(s,defender,record);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;record.result='工兵排雷成功';}
+        else{remove(s,attacker,record);record.result='触雷阵亡';}
+      }else if(attacker.rank>defender.rank){remove(s,defender,record);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;record.result='进攻方胜';}
+      else if(attacker.rank<defender.rank){remove(s,attacker,record);record.result='防守方胜';}
+      else{remove(s,attacker,record);remove(s,defender,record);record.result='同级同归于尽';}
     }
     s.history.push(record);s.winner=winner;s.ended=!!winner;s.turn=attacker.side==='red'?'blue':'red';assertState(s);return record;
   }
