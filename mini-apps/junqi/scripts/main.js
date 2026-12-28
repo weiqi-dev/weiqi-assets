@@ -3,36 +3,43 @@
   const boardEl=$('board'),phaseEl=$('phase'),messageEl=$('message'),lastEl=$('last-move'),thinkingEl=$('thinking'),retryEl=$('retry'),newGameEl=$('new-game'),levelEl=$('ai-level');
   let game=null,busy=false,selected=null,focused=[],difficulty='standard',gameToken=0;
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let toastTimer=null;
+  function showToast(text){const el=$('toast');if(!el)return;el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
   const AI_PACING={flip:650,move:900};
   const coord=p=>{const [r,c]=R.parse(p);return String.fromCharCode(65+r)+(c+1);};
   const actorForSide=side=>side===game.humanSide?'human':'ai';
+  const stations=new Map();
   function drawRoutes(){
     boardEl.innerHTML=window.JUNQI_BOARD_SVG;
     const svg=boardEl.querySelector('svg');
     svg.classList.add('board-svg');
     svg.setAttribute('aria-label','传统陆战棋棋盘');
+    const xs=[100,350,600,850,1100],ys=[75,225,375,525,675,825,1275,1425,1575,1725,1875,2025];
+    for(let r=0;r<12;r++)for(let c=0;c<5;c++){
+      const pos=R.key(r,c),cell=document.createElement('button');
+      cell.type='button';cell.className='station';cell.dataset.pos=pos;
+      cell.style.left=(xs[c]/1200*100)+'%';cell.style.top=(ys[r]/2100*100)+'%';
+      cell.style.width=150/1200*100+'%';cell.style.height=(R.isCamp(pos)?100:50)/2100*100+'%';
+      if(R.isCamp(pos))cell.classList.add('camp');if(R.isHQ(pos))cell.classList.add('hq');
+      cell.addEventListener('click',()=>onStation(pos));
+      stations.set(pos,cell);boardEl.append(cell);
+    }
   }
   function render(){
     if(!game)return;
-    boardEl.replaceChildren();drawRoutes();
+    if(!stations.size)drawRoutes();
     const actor=game.phase==='battle'?actorForSide(game.turn):game.turn;
     const legal=game.phase==='battle'&&actor==='human'&&selected&&!busy?R.legalMoves(game,game.humanSide).filter(m=>m.from===selected):[];
     const targets=new Map(legal.map(m=>[m.to,m]));
-    for(let r=0;r<12;r++)for(let c=0;c<5;c++){
-      const pos=R.key(r,c),piece=R.pieceAt(game,pos),cell=document.createElement('button');
-      cell.type='button';cell.className='station';cell.dataset.pos=pos;
-      const xs=[100,350,600,850,1100],ys=[75,225,375,525,675,825,1275,1425,1575,1725,1875,2025];
-      cell.style.left=(xs[c]/1200*100)+'%';cell.style.top=(ys[r]/2100*100)+'%';
-      cell.style.width=150/1200*100+'%';
-      cell.style.height=(R.isCamp(pos)?100:50)/2100*100+'%';
-      if(R.isCamp(pos))cell.classList.add('camp');if(R.isHQ(pos))cell.classList.add('hq');
-      if(selected===pos)cell.classList.add('selected');
-      if(focused.includes(pos))cell.classList.add('focused');
-      if(targets.has(pos))cell.classList.add(piece?'attack':'legal');
+    for(const [pos,cell] of stations){
+      const piece=R.pieceAt(game,pos);
+      cell.classList.toggle('selected',selected===pos||focused.includes(pos));
+      cell.classList.toggle('legal',targets.has(pos)&&!piece);
+      cell.classList.toggle('attack',targets.has(pos)&&!!piece);
+      cell.replaceChildren();
       if(piece){const token=document.createElement('span');token.className='piece '+(piece.revealed?piece.side:'back');token.textContent=piece.revealed?R.name(piece.type):'';cell.append(token);}
       const label=piece?(piece.revealed?R.name(piece.type)+' '+(piece.side==='red'?'红方':'蓝方'):'未翻棋子'):(R.isCamp(pos)?'行营':R.isHQ(pos)?'大本营':'空兵站');
       cell.setAttribute('aria-label',coord(pos)+' '+label);
-      cell.addEventListener('click',()=>onStation(pos));boardEl.append(cell);
     }
     thinkingEl.hidden=!busy;retryEl.hidden=!game.error;newGameEl.disabled=false;
     if(game.ended){phaseEl.textContent='对局结束';messageEl.textContent=game.winner===game.humanSide?'你赢了！':'本地 AI 获胜。';}
@@ -48,7 +55,7 @@
         const rec=R.reveal(game,pos,'human');
         lastEl.textContent='你翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
         focused=[pos];selected=null;
-        if(game.phase==='battle')messageEl.textContent='你连续翻出两枚同色棋，获得该阵营，开始对抗！';
+        if(game.phase==='battle'){messageEl.textContent='你连续翻出两枚同色棋，获得该阵营，开始对抗！';showToast('阵营确定：你执'+(game.humanSide==='red'?'红方':'蓝方')+'，AI执'+(game.aiSide==='red'?'红方':'蓝方'));}
         render();
         if(game.phase==='flip'&&game.turn==='ai')void requestAiFlip();
         else if(game.phase==='battle'&&actorForSide(game.turn)==='ai')void requestAiMove();
@@ -89,7 +96,7 @@
       const rec=R.reveal(game,pos,'ai');
       lastEl.textContent='本地 AI 翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';focused=[pos];
       busy=false;game.error=false;
-      if(game.phase==='battle')messageEl.textContent='连续翻出两枚同色棋，确定阵营，开始对抗！';
+      if(game.phase==='battle'){messageEl.textContent='连续翻出两枚同色棋，确定阵营，开始对抗！';showToast('阵营确定：你执'+(game.humanSide==='red'?'红方':'蓝方')+'，AI执'+(game.aiSide==='red'?'红方':'蓝方'));}
       render();
       if(game.phase==='battle'&&actorForSide(game.turn)==='ai')requestAiMove();
     }catch(e){if(game!==activeGame||token!==gameToken)return;busy=false;game.error=true;messageEl.textContent='本地翻棋失败：'+e.message;render();}
@@ -121,10 +128,10 @@
     catch(e){messageEl.textContent=e.message;render();}
   }
   function finishTurn(record){
-    if(game.ended){render();return;}
+    if(game.ended){showToast(game.winner===game.humanSide?'恭喜获胜！':'对局结束，AI 获胜');render();return;}
     const next=R.legalMoves(game,game.turn);
     const hidden=R.stations.some(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
-    if(!next.length&&!hidden){game.ended=true;game.winner=game.turn===game.humanSide?game.aiSide:game.humanSide;messageEl.textContent=(game.winner===game.humanSide?'你':'本地 AI')+'获胜：对方无棋可走。';render();return;}
+    if(!next.length&&!hidden){game.ended=true;game.winner=game.turn===game.humanSide?game.aiSide:game.humanSide;messageEl.textContent=(game.winner===game.humanSide?'你':'本地 AI')+'获胜：对方无棋可走。';showToast(game.winner===game.humanSide?'恭喜获胜！对方无棋可走':'对局结束，AI 获胜');render();return;}
     const actor=actorForSide(game.turn);messageEl.textContent=(record.result||'行棋完成')+'。'+(actor==='human'?'轮到你':'等待 本地 AI');render();
     if(actor==='ai')void requestAiMove();
   }
