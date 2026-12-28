@@ -3,7 +3,7 @@
   "name": "军棋",
   "description": "传统陆战棋翻棋模式，与 LLM 进行暗棋对战。",
   "type": "miniapp",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "entry": "index.html",
   "files": [
     "index.html",
