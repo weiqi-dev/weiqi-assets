@@ -1,7 +1,7 @@
 (() => {
   const R=window.JunqiRules,$=id=>document.getElementById(id);
   const boardEl=$('board'),phaseEl=$('phase'),messageEl=$('message'),lastEl=$('last-move'),thinkingEl=$('thinking'),retryEl=$('retry'),newGameEl=$('new-game'),levelEl=$('ai-level');
-  let game=null,busy=false,selected=null,requestId=0,difficulty='standard';
+  let game=null,busy=false,selected=null,difficulty='standard';
   const coord=p=>{const [r,c]=R.parse(p);return String.fromCharCode(65+r)+(c+1);};
   const actorForSide=side=>side===game.humanSide?'human':'ai';
   function drawRoutes(){
@@ -32,9 +32,9 @@
       cell.addEventListener('click',()=>onStation(pos));boardEl.append(cell);
     }
     thinkingEl.hidden=!busy;retryEl.hidden=!game.error;newGameEl.disabled=false;
-    if(game.ended){phaseEl.textContent='对局结束';messageEl.textContent=game.winner===game.humanSide?'你赢了！':'LLM 获胜。';}
-    else if(game.phase==='flip'){phaseEl.textContent='翻棋定阵营 · '+(game.flipCount+1)+'手';messageEl.textContent=actor==='human'?'轮到你翻棋，请选择任意一枚暗棋。':'等待 LLM 翻棋…';}
-    else{phaseEl.textContent='对抗中 · '+(actor==='human'?'你执'+(game.humanSide==='red'?'红':'蓝'):'LLM 执'+(game.aiSide==='red'?'红':'蓝'));if(!busy&&actor==='human')messageEl.textContent='轮到你：可以翻开暗棋，或移动己方已翻开的棋子。';}
+    if(game.ended){phaseEl.textContent='对局结束';messageEl.textContent=game.winner===game.humanSide?'你赢了！':'本地 AI 获胜。';}
+    else if(game.phase==='flip'){phaseEl.textContent='翻棋定阵营 · '+(game.flipCount+1)+'手';messageEl.textContent=actor==='human'?'轮到你翻棋，请选择任意一枚暗棋。':'等待 本地 AI 翻棋…';}
+    else{phaseEl.textContent='对抗中 · '+(actor==='human'?'你执'+(game.humanSide==='red'?'红':'蓝'):'本地 AI 执'+(game.aiSide==='red'?'红':'蓝'));if(!busy&&actor==='human')messageEl.textContent='轮到你：可以翻开暗棋，或移动己方已翻开的棋子。';}
   }
   function onStation(pos){
     if(!game||busy||game.ended)return;
@@ -119,68 +119,80 @@
       return {...safeActions([m])[0],score:Math.round(score),tacticalNotes:notes.join('；')||'无直接战术收益'};
     });
   }
-  function parseResult(result){
-    let v=result?.data??result?.text??result;
-    if(typeof v==='string'){const match=v.match(/\{[\s\S]*\}/);if(!match)throw Error('LLM 未返回 JSON');v=JSON.parse(match[0]);}
-    if(v?.data&&typeof v.data==='object')v=v.data;return v;
+  const pieceValue={commander:100,general:82,division:64,brigade:48,regiment:36,battalion:27,company:19,platoon:13,engineer:11,bomb:38,mine:42,flag:1000};
+  function knownCombatScore(attacker,target){
+    if(target.type==='flag')return 10000;
+    if(attacker.type==='bomb')return (pieceValue[target.type]||20)*0.8-25;
+    if(target.type==='bomb')return -(pieceValue[attacker.type]||20)*0.85;
+    if(target.type==='mine')return attacker.type==='engineer'?55:-(pieceValue[attacker.type]||20)*1.4;
+    if(attacker.rank>target.rank)return (pieceValue[target.type]||10)*1.25-(pieceValue[attacker.type]||10)*0.12;
+    if(attacker.rank<target.rank)return -(pieceValue[attacker.type]||10);
+    return (pieceValue[target.type]||10)*0.25-(pieceValue[attacker.type]||10)*0.25;
   }
-  async function ask(prompt,input){
-    const schema={type:'object',additionalProperties:false,properties:{actionId:{type:'string'},reason:{type:'string'}},required:['actionId','reason']};
-    const result=await window.miniapp.llm.execute({prompt,input,output:{format:'json',schema}},{showProgress:false});
-    return parseResult(result);
-  }
-  async function requestAiFlip(){
-    if(!game||game.phase!=='flip'||game.turn!=='ai'||busy||game.ended)return;
-    busy=true;game.error=false;const id=++requestId;render();
-    try{
-      const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
-      const actions=hidden.map(pos=>({actionId:pos,position:pos}));
-      const decision=await ask('你正在进行中国陆战棋翻棋阶段。选择一个尚未翻开的棋子位置。你看不到任何未翻棋子的颜色和身份，不得推测其内容。只从 legalActions 中选择 actionId，reason 简短。',{board:R.boardView(game,null),legalActions:actions});
-      if(id!==requestId||!game||game.ended)return;
-      const pos=hidden.includes(decision?.actionId)?decision.actionId:hidden[0];if(!pos)throw Error('没有可翻开的棋子');
-      const p=R.pieceAt(game,pos),rec=R.reveal(game,pos,'ai');
-      lastEl.textContent='LLM 翻开 '+coord(pos)+'：'+R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）';
-      busy=false;game.error=false;
-      if(game.phase==='battle')messageEl.textContent='LLM 连续翻出两枚同色棋，获得该阵营，开始对抗！';
-      render();if(game.phase==='battle'&&actorForSide(game.turn)==='ai')void requestAiMove();
-    }catch(e){if(id!==requestId)return;busy=false;game.error=true;messageEl.textContent='LLM 翻棋失败：'+(e.message||'未知错误')+'。可以重新请求。';render();}
-  }
-  async function requestAiMove(){
-    if(!game||game.phase!=='battle'||game.ended||actorForSide(game.turn)!=='ai'||busy)return;
-    busy=true;game.error=false;selected=null;const id=++requestId;render();
-    try{
-      const moves=R.legalMoves(game,game.aiSide);
-      const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
-      const moveActions=difficulty==='beginner'?safeActions(moves):evaluatedActions(moves);
-      if(difficulty!=='beginner')moveActions.sort((a,b)=>b.score-a.score);
-      const actions=[...moveActions,...hidden.map(pos=>({actionId:'flip@'+pos,position:pos,actionType:'翻棋'}))];
-      if(!actions.length)throw Error('LLM 已无合法行动');
-      const prompt=[
-        '你正在进行传统中国陆战棋翻棋对局。你执'+(game.aiSide==='red'?'红':'蓝')+'方。',
-        '规则：司令>军长>师长>旅长>团长>营长>连长>排长>工兵；大吃小，同级同归于尽；炸弹与任何棋子同归于尽；地雷大于除工兵外所有棋子，工兵可排雷；军旗被吃即输，但必须先挖掉对方三颗地雷才能夺旗；行营中的棋子不能被攻击；军旗和地雷不能移动。',
-        '行棋硬规则：公路每次只能沿一条公路边走到相邻站点一步，绝不能沿公路连续走多格；铁路允许沿连续铁路边多步移动。非工兵在铁路上必须保持同一方向直线前进，不能在任何路口转弯；只有工兵可以沿铁路转弯。任何棋子都不能越过中途被占据的站点。大本营可正常进出，行营中的棋子不能被攻击。',
-        '信息限制：未翻开的棋子身份未知，包括你自己的未翻棋子。只知道已经翻开的棋子；不得猜测或利用暗棋真实身份。',
-        '每回合可以翻开一枚暗棋，或移动己方已翻开的棋子。所有可选行动均由规则引擎按真实棋盘路线生成，不能自行创造、延长或改变走法。',
-        (difficulty==='beginner'?'当前棋力：初级。优先选择规则简单、风险直观的行动；避免明显送掉大子，能安全吃子时优先吃子。':
-         difficulty==='advanced'?'当前棋力：高级。必须结合每个行动的 score 和 tacticalNotes，评估走后对手已知棋子的反击、交换得失、关键棋子安全与后续机动性；避免只看眼前吃子。优先选择综合收益最高的行动。':
-         '当前棋力：标准。比较已知吃子收益与己方棋子价值，优先有利交换，注意已知敌棋的威胁并保护司令、军长等大子。'),
-        '只从 legalActions 选择行动。输出 JSON：actionId 必须与合法行动列表完全一致；reason 用不超过40字中文说明。'
-      ].join('\n');
-      const decision=await ask(prompt,{game:R.llmView(game),legalActions:actions});
-      if(id!==requestId||!game||game.ended)return;
-      const chosen=String(decision?.actionId||'');
-      if(chosen.startsWith('flip@')){
-        const pos=chosen.slice(5);if(!hidden.includes(pos))throw Error('LLM 选择了列表之外的翻棋位置');
-        const rec=R.revealBattle(game,pos,game.aiSide);busy=false;game.error=false;selected=null;
-        lastEl.textContent='LLM 翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
-        finishTurn({result:'翻棋'});
-      }else{
-        const action=moves.find(m=>m.id===chosen);if(!action)throw Error('LLM 选择了列表之外的着法');
-        const record=R.move(game,action);busy=false;game.error=false;selected=null;
-        lastEl.textContent='LLM：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result+(decision.reason?' · '+String(decision.reason).slice(0,40):'');
-        finishTurn(record);
+  function scoreMove(move,enemyMoves){
+    const attacker=R.pieceAt(game,move.from),target=move.target&&move.target!=='unknown'?R.pieceAt(game,move.to):null;
+    if(move.target==='unknown')return -pieceValue[attacker.type]*0.42-4;
+    if(target)return knownCombatScore(attacker,target);
+    const [r,c]=R.parse(move.to);
+    let score=(2-Math.abs(2-c))*0.8;
+    const knownEnemies=game.pieces.filter(p=>p.alive&&p.revealed&&p.side!==game.aiSide);
+    if(knownEnemies.length){
+      const before=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-R.parse(move.from)[0])+Math.abs(ec-R.parse(move.from)[1]);}));
+      const after=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-r)+Math.abs(ec-c);}));
+      score+=(before-after)*0.9;
+    }
+    if(difficulty==='advanced'){
+      for(const threat of enemyMoves){
+        if(threat.to!==move.to)continue;
+        const enemy=R.pieceAt(game,threat.from);if(!enemy)continue;
+        if(enemy.type==='bomb'||enemy.rank>=attacker.rank)score-=pieceValue[attacker.type]*(enemy.type==='bomb'?0.9:enemy.rank===attacker.rank?0.35:0.75);
       }
-    }catch(e){if(id!==requestId)return;busy=false;game.error=true;messageEl.textContent='LLM 决策失败：'+(e.message||'未知错误')+'。可以重新请求，不会由程序代替行棋。';render();}
+    }
+    return score;
+  }
+  function chooseLocalAction(){
+    const moves=R.aiMoves(game,game.aiSide),hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
+    const enemySide=game.aiSide==='red'?'blue':'red',enemyMoves=difficulty==='advanced'?R.aiMoves(game,enemySide):[];
+    const candidates=moves.map(m=>({kind:'move',move:m,score:scoreMove(m,enemyMoves)}));
+    if(hidden.length)candidates.push({kind:'flip',pos:hidden[Math.floor(Math.random()*hidden.length)],score:hidden.length>10?9:4});
+    if(!candidates.length)return null;
+    if(difficulty==='beginner')return candidates[Math.floor(Math.random()*candidates.length)];
+    candidates.sort((a,b)=>b.score-a.score);
+    const best=candidates[0].score,margin=difficulty==='advanced'?1:2.5;
+    const top=candidates.filter(x=>x.score>=best-margin);
+    return top[Math.floor(Math.random()*top.length)];
+  }
+  function requestAiFlip(){
+    if(!game||game.phase!=='flip'||game.turn!=='ai'||busy||game.ended)return;
+    busy=true;game.error=false;render();
+    try{
+      const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
+      if(!hidden.length)throw Error('没有可翻开的棋子');
+      const pos=hidden[Math.floor(Math.random()*hidden.length)],p=R.pieceAt(game,pos);
+      const rec=R.reveal(game,pos,'ai');
+      lastEl.textContent='本地 AI 翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
+      busy=false;game.error=false;
+      if(game.phase==='battle')messageEl.textContent='连续翻出两枚同色棋，确定阵营，开始对抗！';
+      render();
+      if(game.phase==='battle'&&actorForSide(game.turn)==='ai')requestAiMove();
+    }catch(e){busy=false;game.error=true;messageEl.textContent='本地翻棋失败：'+e.message;render();}
+  }
+  function requestAiMove(){
+    if(!game||game.phase!=='battle'||game.ended||actorForSide(game.turn)!=='ai'||busy)return;
+    busy=true;game.error=false;selected=null;render();
+    try{
+      const choice=chooseLocalAction();
+      if(!choice)throw Error('没有合法移动或可翻棋子');
+      if(choice.kind==='flip'){
+        const rec=R.revealBattle(game,choice.pos,game.aiSide);
+        lastEl.textContent='本地 AI 翻开 '+coord(choice.pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
+        busy=false;game.error=false;finishTurn({result:'翻棋'});
+      }else{
+        const record=R.move(game,choice.move);
+        lastEl.textContent='本地 AI：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result;
+        busy=false;game.error=false;finishTurn(record);
+      }
+    }catch(e){busy=false;game.error=true;messageEl.textContent='本地 AI 决策失败：'+e.message;render();}
   }
   function playMove(action){
     try{const rec=R.move(game,action);lastEl.textContent='你：'+coord(rec.from)+' → '+coord(rec.to)+' · '+rec.result;finishTurn(rec);}
@@ -190,16 +202,16 @@
     if(game.ended){render();return;}
     const next=R.legalMoves(game,game.turn);
     const hidden=R.stations.some(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
-    if(!next.length&&!hidden){game.ended=true;game.winner=game.turn===game.humanSide?game.aiSide:game.humanSide;messageEl.textContent=(game.winner===game.humanSide?'你':'LLM')+'获胜：对方无棋可走。';render();return;}
-    const actor=actorForSide(game.turn);messageEl.textContent=(record.result||'行棋完成')+'。'+(actor==='human'?'轮到你':'等待 LLM');render();
+    if(!next.length&&!hidden){game.ended=true;game.winner=game.turn===game.humanSide?game.aiSide:game.humanSide;messageEl.textContent=(game.winner===game.humanSide?'你':'本地 AI')+'获胜：对方无棋可走。';render();return;}
+    const actor=actorForSide(game.turn);messageEl.textContent=(record.result||'行棋完成')+'。'+(actor==='human'?'轮到你':'等待 本地 AI');render();
     if(actor==='ai')void requestAiMove();
   }
   function newGame(){
-    requestId++;busy=false;selected=null;game=R.createGame();game.error=false;
+    busy=false;selected=null;game=R.createGame();game.error=false;
     lastEl.textContent='棋子已随机暗置，双方轮流翻棋。';messageEl.textContent='你先翻棋。连续两次翻出同色棋子即可确定阵营。';render();
   }
-  levelEl?.addEventListener('change',()=>{difficulty=levelEl.value||'standard';});
+  levelEl?.addEventListener('change',()=>{difficulty=levelEl.value||'standard';if(game)messageEl.textContent='本地 AI 难度已切换为'+levelEl.options[levelEl.selectedIndex].text+'。';});
   newGameEl.addEventListener('click',newGame);
   retryEl.addEventListener('click',()=>{if(!game||busy)return;if(game.phase==='flip'&&game.turn==='ai')void requestAiFlip();else if(game.phase==='battle'&&actorForSide(game.turn)==='ai')void requestAiMove();});
-  if(!window.miniapp?.llm||typeof window.miniapp.llm.execute!=='function'){messageEl.textContent='宿主未提供 LLM 执行接口，无法开始对局。';newGameEl.disabled=true;}else newGame();
+  if(!window.miniapp?.localAi||typeof window.miniapp.localAi.execute!=='function'){messageEl.textContent='宿主未提供 本地 AI 执行接口，无法开始对局。';newGameEl.disabled=true;}else newGame();
 })();
