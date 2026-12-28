@@ -3,7 +3,7 @@
   "name": "军棋",
   "description": "与 LLM 进行双人暗棋军棋对战，检验模型的军棋规则理解与行棋决策能力。",
   "type": "miniapp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "entry": "index.html",
   "files": [
     "index.html",
