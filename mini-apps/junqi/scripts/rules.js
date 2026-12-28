@@ -42,12 +42,27 @@
     for(const [type,meta] of Object.entries(TYPES))for(let i=0;i<meta.count;i++)out.push({id:side+'-'+type+'-'+i,side,type,rank:meta.rank,alive:true,revealed:false,pos:null});
     return out;
   }
+  function assertState(s){
+    const occupied=new Set();
+    for(const p of s.pieces){
+      if(p.alive){
+        if(!p.pos||occupied.has(p.pos)||s.board[p.pos]!==p.id)throw Error('棋子状态异常：'+p.id);
+        occupied.add(p.pos);
+      }else if(p.pos!==null)throw Error('已阵亡棋子仍占据位置：'+p.id);
+    }
+    for(const [pos,id] of Object.entries(s.board)){
+      const p=s.pieces.find(x=>x.id===id);
+      if(!p||!p.alive||p.pos!==pos)throw Error('棋盘位置与棋子记录不一致：'+pos);
+    }
+    return true;
+  }
   function createGame(){
     const red=makeArmy('red'),blue=makeArmy('blue'),pieces=[...red,...blue];
     const positions=shuffled(stations);
     pieces.forEach((p,i)=>p.pos=positions[i]);
     const board={};pieces.forEach(p=>board[p.pos]=p.id);
-    return {pieces,board,phase:'flip',turn:'human',flipLast:{human:null,ai:null},flipStreak:{human:0,ai:0},flipCount:0,history:[],humanSide:null,aiSide:null,selected:null,winner:null,ended:false};
+    const game={pieces,board,phase:'flip',turn:'human',flipLast:{human:null,ai:null},flipStreak:{human:0,ai:0},flipCount:0,history:[],humanSide:null,aiSide:null,selected:null,winner:null,ended:false};
+    assertState(game);return game;
   }
   function pieceAt(s,pos){const id=s.board[pos];return id?s.pieces.find(p=>p.id===id&&p.alive)||null:null;}
   function minesLost(s,side){return s.pieces.filter(p=>p.side===side&&p.type==='mine'&&!p.alive).length;}
@@ -95,7 +110,7 @@
     }
     const seen=new Set();return moves.filter(m=>{if(seen.has(m.id))return false;seen.add(m.id);return true;});
   }
-  function remove(s,p){if(!p)return;p.alive=false;delete s.board[p.pos];p.pos=null;if(p.type==='commander'){const f=s.pieces.find(x=>x.side===p.side&&x.type==='flag'&&x.alive);if(f)f.revealed=true;}}
+  function remove(s,p){if(!p)return;const pos=p.pos;if(pos&&s.board[pos]===p.id)delete s.board[pos];p.alive=false;p.pos=null;if(p.type==='commander'){const f=s.pieces.find(x=>x.side===p.side&&x.type==='flag'&&x.alive);if(f)f.revealed=true;}}
   function move(s,action){
     const attacker=pieceAt(s,action.from);
     if(!attacker||attacker.side!==s.turn)throw Error('棋子状态已变化');
@@ -116,7 +131,7 @@
       else if(attacker.rank<defender.rank){remove(s,attacker);record.result='防守方胜';}
       else{remove(s,attacker);remove(s,defender);record.result='同级同归于尽';}
     }
-    s.history.push(record);s.winner=winner;s.ended=!!winner;s.turn=attacker.side==='red'?'blue':'red';return record;
+    s.history.push(record);s.winner=winner;s.ended=!!winner;s.turn=attacker.side==='red'?'blue':'red';assertState(s);return record;
   }
   function reveal(s,pos,player){
     if(s.phase!=='flip'||s.ended||s.turn!==player)throw Error('当前不能翻棋');
@@ -130,13 +145,19 @@
       s.aiSide=s.humanSide==='red'?'blue':'red';s.phase='battle';
       s.turn=s.humanSide;
     }else s.turn=player==='human'?'ai':'human';
-    return record;
+    assertState(s);return record;
   }
   function revealBattle(s,pos,side){
     if(s.phase!=='battle'||s.ended||s.turn!==side)throw Error('当前不能翻棋');
     const p=pieceAt(s,pos);if(!p||p.revealed)throw Error('请选择未翻开的棋子');
-    p.revealed=true;s.turn=side==='red'?'blue':'red';
+    p.revealed=true;s.turn=side==='red'?'blue':'red';assertState(s);
     return {side:p.side,type:p.type,pos};
+  }
+  function aiMoves(s,side){
+    return legalMoves(s,side).map(m=>{
+      const target=pieceAt(s,m.to);
+      return {id:m.id,from:m.from,to:m.to,piece:m.piece,target:target?(target.revealed?target.type:'unknown'):null};
+    });
   }
   function boardView(s,viewerSide){
     return Array.from({length:12},(_,r)=>Array.from({length:5},(_,c)=>{
@@ -154,5 +175,5 @@
     })),ownPieces:s.pieces.filter(p=>p.side===side&&p.alive&&p.revealed).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos})),revealedEnemy:s.pieces.filter(p=>p.side!==side&&p.revealed).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos,alive:p.alive})),minesRemaining:{own:3-minesLost(s,side),enemy:3-minesLost(s,side==='red'?'blue':'red')},recentHistory:s.history.slice(-20).map(h=>({side:h.side===side?'己方':'对方',from:h.from,to:h.to,attacker:h.side===side||s.pieces.find(p=>p.type===h.piece&&p.side===h.side&&p.revealed)?TYPES[h.piece].name:'未知棋子',defender:h.target?TYPES[h.target].name:null,result:h.result}))};
   }
   function name(type){return TYPES[type]?.name||'未知';}
-  window.JunqiRules={TYPES,key,parse,stations,nodes,camps,isCamp,isHQ,railEdge,roadEdge,createGame,pieceAt,legalMoves,move,reveal,revealBattle,boardView,llmView,name};
+  window.JunqiRules={TYPES,key,parse,stations,nodes,camps,isCamp,isHQ,railEdge,roadEdge,createGame,pieceAt,legalMoves,aiMoves,move,reveal,revealBattle,boardView,name,assertState};
 })();
