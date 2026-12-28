@@ -20,7 +20,7 @@
     if(ar===br&&Math.abs(ac-bc)===1&&railRows.has(ar))return true;
     if(ac===bc&&Math.abs(ar-br)===1){
       const lo=Math.min(ar,br),hi=Math.max(ar,br);
-      if((ac===0||ac===4)&&lo>=0&&hi<=11)return true;
+      if((ac===0||ac===4)&&lo>=1&&hi<=10)return true;
       if(ac===2&&lo===5&&hi===6)return true;
     }
     return false;
