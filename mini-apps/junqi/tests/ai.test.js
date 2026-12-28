@@ -96,3 +96,41 @@ test('self-play simulation keeps every action legal and board state consistent',
     }
   }
 });
+
+test('engineer can turn at a rail junction and capture a revealed mine beyond the turn', () => {
+  const game = R.createGame();
+  game.board = {};
+  for (const piece of game.pieces) { piece.alive = false; piece.pos = null; }
+  const engineer = game.pieces.find(p => p.side === 'red' && p.type === 'engineer');
+  const mine = game.pieces.find(p => p.side === 'blue' && p.type === 'mine');
+  Object.assign(engineer, { alive: true, revealed: true, pos: '1,0' });
+  Object.assign(mine, { alive: true, revealed: true, pos: '5,4' });
+  game.board[engineer.pos] = engineer.id;
+  game.board[mine.pos] = mine.id;
+  game.turn = 'red';
+  assert.ok(R.railEdge('5,3', '5,4'));
+  assert.ok(R.legalMoves(game, 'red').some(m => m.from === '1,0' && m.to === '5,4'));
+});
+
+test('ordinary pieces cannot turn on railway junctions', () => {
+  const game = R.createGame();
+  game.board = {};
+  for (const piece of game.pieces) { piece.alive = false; piece.pos = null; }
+  const commander = game.pieces.find(p => p.side === 'red' && p.type === 'commander');
+  const mine = game.pieces.find(p => p.side === 'blue' && p.type === 'mine');
+  Object.assign(commander, { alive: true, revealed: true, pos: '1,0' });
+  Object.assign(mine, { alive: true, revealed: true, pos: '5,4' });
+  game.board[commander.pos] = commander.id;
+  game.board[mine.pos] = mine.id;
+  game.turn = 'red';
+  assert.ok(!R.legalMoves(game, 'red').some(m => m.from === '1,0' && m.to === '5,4'));
+});
+
+test('AI prefers revealing a hidden piece over an aimless move when no tactic is urgent', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  for (const piece of game.pieces.filter(p => p.alive)) piece.revealed = true;
+  const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 777 });
+  assert.equal(choice.kind, 'flip');
+  assert.ok(choice.reason.includes('先翻开暗棋'));
+});
