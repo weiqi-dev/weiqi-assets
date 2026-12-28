@@ -126,7 +126,7 @@
   }
   function newGame(){
     requestToken++;busy=false;selected=null;
-    try{game=R.createGame();game.aiError=false;lastMoveEl.textContent='双方已随机布阵。LLM 先行。';statusEl.textContent='新对局开始，正在请求 LLM 决定第一步。';render();void requestAiMove();}
+    try{game=R.createGame();game.aiError=false;lastMoveEl.textContent='双方已随机布阵。你先行。';statusEl.textContent='新对局开始，请选择棋子行棋。';render();}
     catch(error){statusEl.textContent='创建棋局失败：'+error.message;}
   }
   newGameButton.addEventListener('click',newGame);
