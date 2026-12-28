@@ -153,3 +153,24 @@ test('a revealed division can enter an empty headquarters along its road connect
   game.board[division.pos] = division.id; game.turn = 'red';
   assert.ok(R.legalMoves(game, 'red').some(m => m.from === '1,1' && m.to === '0,1'));
 });
+
+
+test('AI urgently retreats a threatened valuable piece into an available camp', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  game.board = {};
+  for (const piece of game.pieces) { piece.alive = false; piece.pos = null; piece.revealed = true; }
+  const general = game.pieces.find(p => p.side === 'red' && p.type === 'general');
+  const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
+  Object.assign(general, { alive: true, pos: '3,2' });
+  Object.assign(commander, { alive: true, pos: '3,3' });
+  game.board[general.pos] = general.id;
+  game.board[commander.pos] = commander.id;
+  const view = R.publicState(game, 'red');
+  assert.ok(R.aiMoves(game, 'blue').some(m => m.from === '3,3' && m.to === '3,2'));
+  assert.ok(R.aiMoves(game, 'red').some(m => m.from === '3,2' && m.to === '4,3'));
+  const choice = await AI.chooseAction(view, { iterations: 8, seed: 20261228 });
+  assert.equal(choice.kind, 'move');
+  assert.deepEqual(JSON.parse(JSON.stringify(choice.move)), { from: '3,2', to: '4,3' });
+  assert.match(choice.reason, /危险预警.*行营避险/);
+});
