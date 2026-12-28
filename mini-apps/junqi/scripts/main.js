@@ -122,7 +122,7 @@
   const pieceValue={commander:100,general:82,division:64,brigade:48,regiment:36,battalion:27,company:19,platoon:13,engineer:11,bomb:38,mine:42,flag:1000};
   function knownCombatScore(attacker,target){
     if(target.type==='flag')return 10000;
-    if(attacker.type==='bomb')return (pieceValue[target.type]||20)*0.8-25;
+    if(attacker.type==='bomb')return (pieceValue[target.type]||20)-pieceValue.bomb;
     if(target.type==='bomb')return -(pieceValue[attacker.type]||20)*0.85;
     if(target.type==='mine')return attacker.type==='engineer'?55:-(pieceValue[attacker.type]||20)*1.4;
     if(attacker.rank>target.rank)return (pieceValue[target.type]||10)*1.25-(pieceValue[attacker.type]||10)*0.12;
