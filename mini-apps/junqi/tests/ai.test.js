@@ -11,7 +11,9 @@ const R = context.window.JunqiRules;
 const AI = context.window.JunqiAI;
 
 function movePiece(game, piece, to) {
-  const old = piece.pos, occupant = R.pieceAt(game, to);
+  const old = piece.pos;
+  if (old === to) { piece.revealed = true; return; }
+  const occupant = R.pieceAt(game, to);
   delete game.board[old];
   if (occupant) { occupant.pos = old; game.board[old] = occupant.id; }
   piece.pos = to; piece.revealed = true; game.board[to] = piece.id;
