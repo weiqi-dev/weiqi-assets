@@ -247,7 +247,7 @@
       "summary": "传统陆战棋翻棋模式：由本地规则引擎和本地 AI 决策，不依赖 LLM；严格执行公路、铁路与工兵转弯规则。",
       "path": "mini-apps/junqi/miniapp.json",
       "category": "生活",
-      "version": "2.5.4"
+      "version": "2.5.5"
     }
   ]
 }
