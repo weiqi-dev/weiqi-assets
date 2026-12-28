@@ -21,3 +21,7 @@ jobs:
           node --check mini-apps/ai-say-problem/scripts/main.js
           node --check mini-apps/pairing-organizer/scripts/pairing.js
           node --test mini-apps/pairing-organizer/tests/pairing.test.mjs
+          node --check mini-apps/junqi/scripts/rules.js
+          node --check mini-apps/junqi/scripts/ai.js
+          node --check mini-apps/junqi/scripts/main.js
+          node --test mini-apps/junqi/tests/*.test.js
