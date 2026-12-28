@@ -247,7 +247,7 @@
       "summary": "传统陆战棋翻棋模式：随机暗置、翻棋确定阵营，再与 LLM 进行完整对抗。",
       "path": "mini-apps/junqi/miniapp.json",
       "category": "生活",
-      "version": "2.0.1"
+      "version": "2.0.2"
     }
   ]
 }
