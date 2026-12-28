@@ -9,7 +9,7 @@
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('class','routes');svg.setAttribute('viewBox','0 0 500 1200');svg.setAttribute('preserveAspectRatio','none');
     const edges=new Map();
-    for(const a of R.stations)for(const b of R.stations){
+    for(const a of R.nodes)for(const b of R.nodes){
       if(a>=b)continue;
       if(R.roadEdge(a,b))edges.set('r:'+a+'|'+b,{a,b,rail:false});
       if(R.railEdge(a,b))edges.set('t:'+a+'|'+b,{a,b,rail:true});
