@@ -7,7 +7,7 @@ h1{margin:0;color:#25350d;font-family:serif;font-weight:1000;font-size:30px;lett
 .statusbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:0 3px;font-size:13px;font-weight:700}
 #phase{color:#76552a}#thinking{color:#24527d}
 .board-frame{padding:7px;border:5px solid #765333;background:#ad8350;box-shadow:0 3px 12px #4e3b2450}
-.board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));aspect-ratio:5/12;background:repeating-linear-gradient(0deg,#d9bd8c 0,#d9bd8c 22px,#d2b582 23px,#d2b582 24px);border:1px solid #89683f;overflow:hidden}
+.board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));aspect-ratio:0.62;background:repeating-linear-gradient(0deg,#d9bd8c 0,#d9bd8c 22px,#d2b582 23px,#d2b582 24px);border:1px solid #89683f;overflow:hidden}
 .routes{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .station{position:relative;z-index:1;min-width:0;min-height:0;border:0;background:transparent;padding:2px;display:flex;align-items:center;justify-content:center}
 .station:focus-visible{outline:2px solid #f4e76d;outline-offset:-3px}
