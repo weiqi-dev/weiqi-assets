@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9dfc9">
+  <title>军棋</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">JUNQI · LLM MATCH</p>
+        <h1>军棋</h1>
+        <p class="subtitle">你执红棋 · LLM 执蓝棋</p>
+      </div>
+      <button id="new-game" class="new-game">新局</button>
+    </header>
+
+    <section class="game-info">
+      <span id="turn-label">正在准备棋局…</span>
+      <span id="thinking" hidden>LLM 思考中…</span>
+    </section>
+
+    <section class="board-wrap" aria-label="军棋棋盘">
+      <div class="side-label ai-label"><span class="side-dot blue"></span>LLM</div>
+      <div id="board" class="board" aria-label="12行5列军棋棋盘"></div>
+      <div class="side-label human-label"><span class="side-dot red"></span>你</div>
+    </section>
+
+    <section class="message-panel">
+      <p id="status" role="status">正在开始新对局。</p>
+      <p id="last-move" class="last-move"></p>
+      <button id="retry-ai" class="retry" hidden>重新请求 LLM</button>
+    </section>
+
+    <footer>暗棋 · 双方随机布阵 · LLM 决策 · 不支持悔棋</footer>
+  </main>
+  <script src="scripts/rules.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
