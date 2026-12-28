@@ -11,8 +11,8 @@
   const campCoords=[[2,1],[2,3],[3,2],[4,1],[4,3],[7,1],[7,3],[8,2],[9,1],[9,3]];
   const camps=new Set(campCoords.map(([r,c])=>key(r,c)));
   const hqs=new Set(['0,1','0,3','11,1','11,3']);
-  const stations=[];
-  for(let r=0;r<12;r++)for(let c=0;c<5;c++)if(!camps.has(key(r,c)))stations.push(key(r,c));
+  const stations=[],nodes=[];
+  for(let r=0;r<12;r++)for(let c=0;c<5;c++){nodes.push(key(r,c));if(!camps.has(key(r,c)))stations.push(key(r,c));}
   const isCamp=p=>camps.has(p),isHQ=p=>hqs.has(p);
   const railRows=new Set([1,4,7,10]);
   function railEdge(a,b){
