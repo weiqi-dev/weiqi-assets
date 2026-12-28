@@ -32,7 +32,7 @@
       if(selected===pos)cell.classList.add('selected');
       if(targets.has(pos))cell.classList.add(piece?'attack':'legal');
       const ground=document.createElement('span');ground.className='ground';
-      if(piece){const token=document.createElement('span');token.className='piece '+(piece.revealed?piece.side:'back');token.textContent=piece.revealed?R.name(piece.type):'军';cell.append(token);}
+      if(piece){const token=document.createElement('span');token.className='piece '+(piece.revealed?piece.side:'back');token.textContent=piece.revealed?R.name(piece.type):'';if(!piece.revealed)cell.append(ground);cell.append(token);}
       else cell.append(ground);
       const label=piece?(piece.revealed?R.name(piece.type)+' '+(piece.side==='red'?'红方':'蓝方'):'未翻棋子'):(R.isCamp(pos)?'行营':R.isHQ(pos)?'大本营':'空兵站');
       cell.setAttribute('aria-label',coord(pos)+' '+label);
