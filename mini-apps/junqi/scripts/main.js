@@ -103,7 +103,7 @@
     const moves=R.aiMoves(game,game.aiSide),hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
     const enemySide=game.aiSide==='red'?'blue':'red',enemyMoves=difficulty==='advanced'?R.aiMoves(game,enemySide):[];
     const candidates=moves.map(m=>({kind:'move',move:m,score:scoreMove(m,enemyMoves)}));
-    if(hidden.length)candidates.push({kind:'flip',pos:hidden[Math.floor(Math.random()*hidden.length)],score:hidden.length>10?9:4});
+    if(hidden.length)candidates.push({kind:'flip',pos:hidden[Math.floor(Math.random()*hidden.length)],score:hidden.length>10?0.65:0.25});
     if(!candidates.length)return null;
     if(difficulty==='beginner')return candidates[Math.floor(Math.random()*candidates.length)];
     candidates.sort((a,b)=>b.score-a.score);
