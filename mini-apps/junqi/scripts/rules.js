@@ -158,6 +158,10 @@
     piece.alive=false;
     delete state.board[piece.pos];
     piece.pos=null;
+    if(piece.type==='commander') {
+      const flag=state.pieces.find(p=>p.side===piece.side&&p.type==='flag'&&p.alive);
+      if(flag) flag.revealed=true;
+    }
   }
   function move(state,move) {
     const attacker=pieceAt(state,move.from);
