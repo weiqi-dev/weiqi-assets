@@ -68,57 +68,6 @@
     }else{selected=null;messageEl.textContent='只能移动己方已翻开的可移动棋子，或翻开暗棋。';}
     render();
   }
-  function safeActions(moves){
-    return moves.map(m=>{const t=R.pieceAt(game,m.to),hidden=t&&!t.revealed;return{actionId:m.id,from:m.from,to:m.to,piece:R.name(m.piece),target:t?(hidden?'未知棋子':R.name(t.type)):null,actionType:t?'攻击':'移动'};});
-  }
-  const pieceValue={commander:100,general:82,division:64,brigade:48,regiment:36,battalion:27,company:19,platoon:13,engineer:11,mine:42,bomb:38,flag:1000};
-  function evaluatedActions(moves){
-    return moves.map(m=>{
-      const attacker=R.pieceAt(game,m.from),target=R.pieceAt(game,m.to);
-      let score=0;const notes=[];
-      if(target?.revealed){
-        if(target.type==='flag')score+=10000;
-        else if(attacker.type==='bomb'){
-          score+=(pieceValue[target.type]||20)-(pieceValue[attacker.type]||38);
-          notes.push(target.type==='bomb'?'炸弹互换':'炸弹换子');
-        }else if(target.type==='bomb'){
-          score+=(pieceValue[target.type]||38)-(pieceValue[attacker.type]||20);
-          notes.push('攻击方将与炸弹同归于尽');
-        }else if(target.type==='mine'){
-          if(attacker.type==='engineer'){score+=42;notes.push('工兵排雷');}
-          else{score-=pieceValue[attacker.type]||20;notes.push('攻击地雷阵亡');}
-        }else{
-          score+=(pieceValue[target.type]||10)*0.7-(pieceValue[attacker.type]||10)*0.25;
-          notes.push('可吃已知'+R.name(target.type));
-        }
-      }else if(target){notes.push('目标身份未知，不预判战果');}
-      if(difficulty==='advanced'&&(!target||target.revealed)){
-        try{
-          const copy=JSON.parse(JSON.stringify(game));
-          R.move(copy,{from:m.from,to:m.to});
-          const survivor=R.pieceAt(copy,m.to);
-          if(survivor?.id===attacker.id){
-            const replies=R.legalMoves(copy,copy.turn).filter(reply=>reply.to===m.to);
-            let worst=null;
-            for(const reply of replies){
-              const enemy=R.pieceAt(copy,reply.from);
-              if(!enemy)continue;
-              const canTake=enemy.type==='bomb'||(enemy.type!=='mine'&&enemy.rank>=survivor.rank);
-              if(canTake&&(!worst||(pieceValue[enemy.type]||0)>(pieceValue[worst.type]||0)))worst=enemy;
-            }
-            if(worst){
-              const penalty=worst.type==='bomb'?0.85:worst.rank===survivor.rank?0.35:0.65;
-              score-=(pieceValue[survivor.type]||20)*penalty;
-              notes.push('走后受已知'+R.name(worst.type)+'威胁');
-            }
-            const mobility=R.legalMoves(copy,survivor.side).filter(next=>next.from===m.to).length;
-            score+=Math.min(mobility,6)*1.5;
-          }
-        }catch(_){}
-      }
-      return {...safeActions([m])[0],score:Math.round(score),tacticalNotes:notes.join('；')||'无直接战术收益'};
-    });
-  }
   const pieceValue={commander:100,general:82,division:64,brigade:48,regiment:36,battalion:27,company:19,platoon:13,engineer:11,bomb:38,mine:42,flag:1000};
   function knownCombatScore(attacker,target){
     if(target.type==='flag')return 10000;
