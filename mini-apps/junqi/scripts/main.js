@@ -78,14 +78,15 @@
       let score=0;const notes=[];
       if(target?.revealed){
         if(target.type==='flag')score+=10000;
-        else if(target.type==='mine'){
-          if(attacker.type==='engineer'){score+=38;notes.push('工兵排雷');}
-          else{score-=pieceValue[attacker.type]||20;notes.push('攻击地雷有阵亡风险');}
+        else if(attacker.type==='bomb'){
+          score+=(pieceValue[target.type]||20)-(pieceValue[attacker.type]||38);
+          notes.push(target.type==='bomb'?'炸弹互换':'炸弹换子');
         }else if(target.type==='bomb'){
-          score+=(pieceValue[target.type]||38)-(pieceValue[attacker.type]||20)*0.45;
-          notes.push('与炸弹交战');
-        }else if(attacker.type==='bomb'){
-          score+=(pieceValue[target.type]||20)-24;notes.push('炸弹换子');
+          score+=(pieceValue[target.type]||38)-(pieceValue[attacker.type]||20);
+          notes.push('攻击方将与炸弹同归于尽');
+        }else if(target.type==='mine'){
+          if(attacker.type==='engineer'){score+=42;notes.push('工兵排雷');}
+          else{score-=pieceValue[attacker.type]||20;notes.push('攻击地雷阵亡');}
         }else{
           score+=(pieceValue[target.type]||10)*0.7-(pieceValue[attacker.type]||10)*0.25;
           notes.push('可吃已知'+R.name(target.type));
@@ -151,6 +152,7 @@
       const moves=R.legalMoves(game,game.aiSide);
       const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
       const moveActions=difficulty==='beginner'?safeActions(moves):evaluatedActions(moves);
+      if(difficulty!=='beginner')moveActions.sort((a,b)=>b.score-a.score);
       const actions=[...moveActions,...hidden.map(pos=>({actionId:'flip@'+pos,position:pos,actionType:'翻棋'}))];
       if(!actions.length)throw Error('LLM 已无合法行动');
       const prompt=[
