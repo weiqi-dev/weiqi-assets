@@ -247,7 +247,7 @@
       "summary": "与 LLM 进行双人暗棋军棋对战，双方随机布阵，由 LLM 决定每一步行棋。",
       "path": "mini-apps/junqi/miniapp.json",
       "category": "未分类",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }
