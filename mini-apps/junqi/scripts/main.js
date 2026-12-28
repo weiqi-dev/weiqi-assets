@@ -189,13 +189,13 @@
         busy=false;game.error=false;finishTurn({result:'翻棋'});
       }else{
         const record=R.move(game,choice.move);
-        lastEl.textContent='本地 AI：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result;
+        lastEl.textContent='本地 AI：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result+(record.removed?.length?' · 阵亡：'+record.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'');
         busy=false;game.error=false;finishTurn(record);
       }
     }catch(e){busy=false;game.error=true;messageEl.textContent='本地 AI 决策失败：'+e.message;render();}
   }
   function playMove(action){
-    try{const rec=R.move(game,action);lastEl.textContent='你：'+coord(rec.from)+' → '+coord(rec.to)+' · '+rec.result;finishTurn(rec);}
+    try{const rec=R.move(game,action);lastEl.textContent='你：'+coord(rec.from)+' → '+coord(rec.to)+' · '+rec.result+(rec.removed?.length?' · 阵亡：'+rec.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'');finishTurn(rec);}
     catch(e){messageEl.textContent=e.message;render();}
   }
   function finishTurn(record){
@@ -213,5 +213,5 @@
   levelEl?.addEventListener('change',()=>{difficulty=levelEl.value||'standard';if(game)messageEl.textContent='本地 AI 难度已切换为'+levelEl.options[levelEl.selectedIndex].text+'。';});
   newGameEl.addEventListener('click',newGame);
   retryEl.addEventListener('click',()=>{if(!game||busy)return;if(game.phase==='flip'&&game.turn==='ai')void requestAiFlip();else if(game.phase==='battle'&&actorForSide(game.turn)==='ai')void requestAiMove();});
-  if(!window.miniapp?.localAi||typeof window.miniapp.localAi.execute!=='function'){messageEl.textContent='宿主未提供 本地 AI 执行接口，无法开始对局。';newGameEl.disabled=true;}else newGame();
+  newGame();
 })();
