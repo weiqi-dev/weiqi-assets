@@ -83,3 +83,8 @@ footer a{color:inherit}
 #message{font-size:14px;line-height:1.55;color:#304238}
 #last-move{margin-top:10px;color:#788579;font-size:12px;line-height:1.5;white-space:normal}
 #retry{margin-top:12px}
+
+@media(min-width:601px){
+  .board-frame{width:100%}
+  .board{width:100%;height:auto;max-width:100%;max-height:100%}
+}
