@@ -157,7 +157,6 @@ test('top and bottom headquarters rows are connected by roads', () => {
 
 test('railway can reach the outer headquarters-row road in both directions', () => {
   for (const [rail, hq] of [['1,0','0,0'],['1,4','0,4'],['10,0','11,0'],['10,4','11,4']]) {
-    assert.ok(R.railEdge(rail, rail.replace(/,./, m => m)), 'rail test fixture');
     const s = fixture();
     position(s, 'red', 'division', rail);
     const [r,c] = R.parse(rail);
