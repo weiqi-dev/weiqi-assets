@@ -186,9 +186,35 @@
     }
     return null;
   }
+  function safeEvade(view,seed){
+    const sampleSeed=seed??0x2d3a4b5c;
+    const world=buildWorld(view,random(sampleSeed));
+    const threats=R.aiMoves(world,opposite(view.turn)).filter(m=>{
+      const target=R.pieceAt(world,m.to);
+      return target&&combatValue(m.piece,target.type)>0;
+    });
+    if(!threats.length)return null;
+    const threatened=new Set(threats.map(m=>m.to));
+    const candidates=R.aiMoves(world,view.turn).filter(m=>threatened.has(m.from));
+    const safe=[];
+    for(let i=0;i<candidates.length;i++){
+      const m=candidates[i],action={kind:'move',move:{from:m.from,to:m.to}};
+      const probe=buildWorld(view,random((sampleSeed+0x9e3779b9+i*2654435761)>>>0));
+      apply(probe,action);
+      const moved=R.pieceAt(probe,m.to);
+      if(!moved||moved.side!==view.turn)continue;
+      const replies=R.aiMoves(probe,probe.turn).filter(reply=>reply.to===m.to);
+      if(replies.some(reply=>combatValue(reply.piece,moved.type)>0))continue;
+      safe.push({action,score:moveScore(world,{...action,piece:m.piece,target:m.target})});
+    }
+    if(!safe.length)return null;
+    safe.sort((a,b)=>b.score-a.score);
+    return safe[0].action;
+  }
   async function chooseAction(view,options={}){
     if(!view||view.phase!=='battle'||view.ended||view.turn!==view.viewerSide)return null;
     const tactical=safeCapture(view,options.seed);if(tactical)return tactical;
+    const escape=safeEvade(view,options.seed);if(escape)return escape;
     const level=options.level||'standard';
     const iterations=options.iterations||(level==='advanced'?180:level==='beginner'?32:80);
     const rng=random(options.seed??Math.floor(Math.random()*0xffffffff));
