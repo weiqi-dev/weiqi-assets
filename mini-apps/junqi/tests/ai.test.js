@@ -64,3 +64,35 @@ test('search escapes a publicly visible immediate losing attack', async () => {
   assert.equal(choice.move.from, '3,1');
   assert.notEqual(choice.move.to, '3,1');
 });
+
+test('self-play simulation keeps every action legal and board state consistent', async () => {
+  for (let gameNo = 0; gameNo < 2; gameNo++) {
+    const game = R.createGame();
+    let flipNo = 0;
+    while (game.phase === 'flip' && flipNo < 80) {
+      const hidden = R.stations.filter(pos => {
+        const piece = R.pieceAt(game, pos);
+        return piece && !piece.revealed;
+      });
+      assert.ok(hidden.length);
+      const pos = hidden[(flipNo * 7 + gameNo * 3) % hidden.length];
+      R.reveal(game, pos, game.turn);
+      flipNo++;
+    }
+    assert.equal(game.phase, 'battle');
+    for (let ply = 0; ply < 36 && !game.ended; ply++) {
+      const side = game.turn;
+      const view = R.publicState(game, side);
+      const action = await AI.chooseAction(view, { iterations: 8, seed: 3000 + gameNo * 100 + ply });
+      assert.ok(action);
+      if (action.kind === 'flip') {
+        assert.ok(view.hidden.includes(action.pos));
+        R.revealBattle(game, action.pos, side);
+      } else {
+        assert.ok(R.aiMoves(game, side).some(m => m.from === action.move.from && m.to === action.move.to));
+        R.move(game, action.move);
+      }
+      assert.equal(R.assertState(game), true);
+    }
+  }
+});
