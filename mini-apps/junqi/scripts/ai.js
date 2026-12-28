@@ -205,7 +205,10 @@
       if(!moved||moved.side!==view.turn)continue;
       const replies=R.aiMoves(probe,probe.turn).filter(reply=>reply.to===m.to);
       if(replies.some(reply=>combatValue(reply.piece,moved.type)>0))continue;
-      safe.push({action,score:moveScore(world,{...action,piece:m.piece,target:m.target})});
+      const threatenedPiece=R.pieceAt(world,m.from);
+      const campBonus=R.isCamp(m.to)?90:0;
+      const survivalBonus=Math.min(VALUE[threatenedPiece?.type]||15,100)*0.08;
+      safe.push({action,score:moveScore(world,{...action,piece:m.piece,target:m.target})+campBonus+survivalBonus});
     }
     if(!safe.length)return null;
     safe.sort((a,b)=>b.score-a.score);
@@ -213,15 +216,16 @@
   }
   async function chooseAction(view,options={}){
     if(!view||view.phase!=='battle'||view.ended||view.turn!==view.viewerSide)return null;
+    const escape=safeEvade(view,options.seed);
+    if(escape){
+      const piece=view.board[escape.move.from];
+      if(R.isCamp(escape.move.to))return {...escape,reason:'危险预警：'+R.name(piece?.type)+'已处于已知敌棋的攻击范围，优先进入行营避险，避免下一回合被吃。'};
+      return {...escape,reason:'危险预警：己方'+R.name(piece?.type)+'受到已知敌棋威胁，先撤离攻击范围。'};
+    }
     const tactical=safeCapture(view,options.seed);
     if(tactical){
       const target=view.board[tactical.move.to],attacker=view.board[tactical.move.from];
       return {...tactical,reason:'用'+R.name(attacker?.type)+'吃掉已知的'+R.name(target?.type)+'，这次交战有利且没有已知反击。'};
-    }
-    const escape=safeEvade(view,options.seed);
-    if(escape){
-      const piece=view.board[escape.move.from];
-      return {...escape,reason:'已发现己方'+R.name(piece?.type)+'受到已知敌棋威胁，先撤到相对安全的位置。'};
     }
     const visibleThreat=(()=>{
       const world=buildWorld(view,random(options.seed??0x2d3a4b5c));
