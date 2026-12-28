@@ -18,7 +18,11 @@
   function railEdge(a,b){
     const [ar,ac]=parse(a),[br,bc]=parse(b);
     if(ar===br&&Math.abs(ac-bc)===1&&railRows.has(ar))return true;
-    if(ac===bc&&Math.abs(ar-br)===1&&(ac===0||ac===2||ac===4))return true;
+    if(ac===bc&&Math.abs(ar-br)===1){
+      const lo=Math.min(ar,br),hi=Math.max(ar,br);
+      if((ac===0||ac===4)&&lo>=1&&hi<=10)return true;
+      if(ac===2&&lo===5&&hi===6)return true;
+    }
     return false;
   }
   function roadEdge(a,b){
