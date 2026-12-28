@@ -21,7 +21,7 @@
       cell.type='button';cell.className='station';cell.dataset.pos=pos;
       const xs=[100,350,600,850,1100],ys=[75,225,375,525,675,825,1275,1425,1575,1725,1875,2025];
       cell.style.left=(xs[c]/1200*100)+'%';cell.style.top=(ys[r]/2100*100)+'%';
-      cell.style.width=(R.isHQ(pos)?150:R.isCamp(pos)?100:100)/1200*100+'%';
+      cell.style.width=150/1200*100+'%';
       cell.style.height=(R.isCamp(pos)?100:50)/2100*100+'%';
       if(R.isCamp(pos))cell.classList.add('camp');if(R.isHQ(pos))cell.classList.add('hq');
       if(selected===pos)cell.classList.add('selected');
