@@ -208,3 +208,40 @@ test('AI avoids moving a piece onto a square where a known stronger enemy can im
   assert.equal(choice.kind, 'move');
   assert.notEqual(choice.move.to, '2,2', 'do not step directly into the commander attack');
 });
+
+
+test('AI resigns instead of sacrificing trapped pieces when every move loses them immediately', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  game.board = {};
+  for (const piece of game.pieces) {
+    piece.alive = false; piece.pos = null; piece.revealed = true;
+  }
+  const place = (side, type, pos) => {
+    const piece = game.pieces.find(p => p.side === side && p.type === type && !p.alive);
+    assert.ok(piece, side + ' ' + type + ' fixture piece');
+    Object.assign(piece, {alive:true, pos, revealed:true});
+    game.board[pos] = piece.id;
+    return piece;
+  };
+  place('red', 'division', '3,1');
+  place('red', 'regiment', '3,4');
+  place('blue', 'general', '3,0');
+  place('blue', 'commander', '3,2');
+  place('blue', 'division', '2,1');
+  place('blue', 'brigade', '4,1');
+  place('blue', 'division', '3,3');
+  const view = R.publicState(game, 'red');
+  const moves = R.aiMoves(game, 'red');
+  assert.ok(moves.length > 0, 'the fixture offers only losing attacks');
+  for (const move of moves) {
+    const probe = structuredClone(game);
+    assert.throws(() => {
+      // Every available attack must remove its own attacker.
+      R.move(probe, {from:move.from, to:move.to});
+      assert.ok(R.pieceAt(probe, move.to)?.side === 'red');
+    });
+  }
+  const choice = await AI.chooseAction(view, {iterations:24, seed:20261228});
+  assert.equal(choice, null, 'AI must concede rather than sacrifice a trapped piece to open space');
+});
