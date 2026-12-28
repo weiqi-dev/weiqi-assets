@@ -5,19 +5,11 @@
   const coord=p=>{const [r,c]=R.parse(p);return String.fromCharCode(65+r)+(c+1);};
   const actorForSide=side=>side===game.humanSide?'human':'ai';
   function drawRoutes(){
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('class','routes');svg.setAttribute('viewBox','0 0 500 1200');svg.setAttribute('preserveAspectRatio','none');
-    for(const a of R.nodes)for(const b of R.nodes){
-      if(a>=b)continue;
-      const rail=R.railEdge(a,b),road=R.roadEdge(a,b);if(!rail&&!road)continue;
-      const [ar,ac]=R.parse(a),[br,bc]=R.parse(b),line=document.createElementNS(svg.namespaceURI,'line');
-      line.setAttribute('x1',String(ac*100+50));line.setAttribute('y1',String(ar*100+50));
-      line.setAttribute('x2',String(bc*100+50));line.setAttribute('y2',String(br*100+50));
-      line.setAttribute('stroke',rail?'#352f27':'#8c7049');line.setAttribute('stroke-width',rail?'9':'2');
-      if(rail){line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-dasharray','10 12');}
-      svg.append(line);
-    }
-    boardEl.append(svg);
+    const image=document.createElement('img');
+    image.className='board-reference';
+    image.alt='传统陆战棋棋盘：兵站、行营、大本营、前线、山界及铁路';
+    image.src='https://upload.wikimedia.org/wikipedia/commons/b/b1/%E9%99%B8%E6%88%B0%E6%A3%8B_board.svg';
+    boardEl.append(image);
   }
   function render(){
     if(!game)return;
@@ -27,7 +19,7 @@
     const targets=new Map(legal.map(m=>[m.to,m]));
     for(let r=0;r<12;r++)for(let c=0;c<5;c++){
       const pos=R.key(r,c),piece=R.pieceAt(game,pos),cell=document.createElement('button');
-      cell.type='button';cell.className='station';cell.dataset.pos=pos;
+      cell.type='button';cell.className='station';cell.dataset.pos=pos;cell.style.gridRow=String(r<6?r+1:r+2);cell.style.gridColumn=String(c+1);
       if(R.isCamp(pos))cell.classList.add('camp');if(R.isHQ(pos))cell.classList.add('hq');
       if(selected===pos)cell.classList.add('selected');
       if(targets.has(pos))cell.classList.add(piece?'attack':'legal');
