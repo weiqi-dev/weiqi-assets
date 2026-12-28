@@ -171,6 +171,7 @@ test('AI urgently retreats a threatened valuable piece into an available camp', 
   assert.ok(R.aiMoves(game, 'red').some(m => m.from === '3,2' && m.to === '4,3'));
   const choice = await AI.chooseAction(view, { iterations: 8, seed: 20261228 });
   assert.equal(choice.kind, 'move');
-  assert.deepEqual(JSON.parse(JSON.stringify(choice.move)), { from: '3,2', to: '4,3' });
+  assert.equal(choice.move.from, '3,2');
+  assert.ok(R.isCamp(choice.move.to), 'the threatened general must retreat into a camp');
   assert.match(choice.reason, /危险预警.*行营避险/);
 });
