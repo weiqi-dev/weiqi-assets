@@ -215,6 +215,16 @@
     safe.sort((a,b)=>b.score-a.score);
     return safe[0].action;
   }
+  function survivesKnownReply(view,action,seed){
+    if(action.kind!=='move')return true;
+    const probe=buildWorld(view,random(seed));
+    apply(probe,action);
+    if(probe.ended&&probe.winner===view.viewerSide)return true;
+    const moved=R.pieceAt(probe,action.move.to);
+    if(!moved||moved.side!==view.turn)return false;
+    const replies=R.aiMoves(probe,probe.turn).filter(m=>m.to===action.move.to);
+    return !replies.some(m=>combatValue(m.piece,moved.type)>0);
+  }
   async function chooseAction(view,options={}){
     if(!view||view.phase!=='battle'||view.ended||view.turn!==view.viewerSide)return null;
     const escape=safeEvade(view,options.seed);
@@ -269,8 +279,9 @@
     }
     const root=tree.get(rootKey||keyOf(view));
     if(!root?.edges.length)return null;
-    root.edges.sort((a,b)=>b.visits-a.visits||(b.value/(b.visits||1))-(a.value/(a.visits||1)));
-    const action=root.edges[0].action;
+    const ranked=root.edges.slice().sort((a,b)=>b.visits-a.visits||(b.value/(b.visits||1))-(a.value/(a.visits||1)));
+    const safe=ranked.filter((edge,i)=>survivesKnownReply(view,edge.action,(options.seed??0x6a09e667)+i*2654435761>>>0));
+    const action=(safe.length?safe[0]:ranked[0]).action;
     if(action.kind==='flip')return {...action,reason:'搜索认为翻开这枚暗棋比当前可选移动更有价值，可以获得新的公开信息。'};
     const attacker=view.board[action.move.from],target=view.board[action.move.to];
     let reason='暗棋已无可翻，调整'+R.name(attacker?.type)+'的位置，改善后续行动路线。';
