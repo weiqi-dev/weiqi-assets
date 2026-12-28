@@ -37,3 +37,6 @@ footer small{font-size:8px}
 footer a{color:inherit}
 @media(max-width:370px){body{padding-left:3px;padding-right:3px}.game-card{padding:0 2px 3px;border-radius:10px}.titlebar{margin-left:-2px;margin-right:-2px}.board-frame{padding:0}.titlebar{min-height:49px}.title-mark{width:32px;height:32px}.controls{padding:6px 8px}#message{font-size:11px}}
 @media(max-height:600px){.titlebar{min-height:43px;padding-top:4px;padding-bottom:4px}.title-mark{width:30px;height:30px}h1{font-size:19px}.title-copy p{display:none}.statusbar{min-height:25px;margin-bottom:3px}.controls{margin-top:4px;padding:4px 8px}footer{display:none}}
+
+.station.focused:after{content:"";position:absolute;inset:-3px;border:3px solid #f0c83e;border-radius:6px;box-shadow:0 0 0 2px #fff,0 0 12px #d49b1d;z-index:4;pointer-events:none;animation:focus-pulse 1.15s ease-in-out 2}
+@keyframes focus-pulse{0%,100%{opacity:1}50%{opacity:.42}}
