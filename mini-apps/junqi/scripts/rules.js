@@ -47,7 +47,7 @@
     for(const p of s.pieces.filter(x=>x.alive&&x.revealed&&x.side===side&&x.type!=='flag'&&x.type!=='mine')){
       const [r,c]=parse(p.pos);
       for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
-        if(Math.abs(dr)+Math.abs(dc)!==1)continue;
+        if(!dr&&!dc)continue;
         const nr=r+dr,nc=c+dc,to=key(nr,nc);
         if(inside(nr,nc)&&roadEdge(p.pos,to))push(p,to);
       }
