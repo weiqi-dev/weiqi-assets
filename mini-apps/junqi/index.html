@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#79d1ed"><title>军棋·翻棋</title><link rel="stylesheet" href="styles/app.css"></head>
 <body><main class="app"><div class="game-card">
-<header class="titlebar"><div class="title-mark">陆</div><div class="title-copy"><h1>军棋</h1><p>经典翻棋 · 智弈对决</p></div><button id="new-game">新局</button></header>
+<header class="titlebar"><div class="title-mark">陆</div><div class="title-copy"><h1>军棋</h1><p>经典翻棋 · 智弈对决</p></div><select id="ai-level" aria-label="LLM棋力"><option value="beginner">初级</option><option value="standard" selected>标准</option><option value="advanced">高级</option></select><button id="new-game">新局</button></header>
 <div class="statusbar"><span id="phase">翻棋定阵营</span><span id="thinking" hidden>LLM 思考中…</span></div>
 <section class="board-frame" aria-label="传统军棋棋盘"><div id="board" class="board"></div></section>
 <section class="controls"><div class="message-label">当前提示</div><div id="message" role="status">双方轮流翻棋，连续两次翻出同色棋子即可确定阵营。</div><div id="last-move"></div><button id="retry" hidden>重新请求 LLM</button></section>
