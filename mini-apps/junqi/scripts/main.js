@@ -80,36 +80,47 @@
   }
   function scoreMove(move,enemyMoves){
     const attacker=R.pieceAt(game,move.from),target=move.target&&move.target!=='unknown'?R.pieceAt(game,move.to):null;
-    if(move.target==='unknown')return -pieceValue[attacker.type]*0.42-4;
-    if(target)return knownCombatScore(attacker,target);
-    const [r,c]=R.parse(move.to);
-    let score=(2-Math.abs(2-c))*0.8;
-    const knownEnemies=game.pieces.filter(p=>p.alive&&p.revealed&&p.side!==game.aiSide);
-    if(knownEnemies.length){
-      const before=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-R.parse(move.from)[0])+Math.abs(ec-R.parse(move.from)[1]);}));
-      const after=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-r)+Math.abs(ec-c);}));
-      score+=(before-after)*0.9;
+    let score;
+    if(move.target==='unknown')score=-pieceValue[attacker.type]*0.42-4;
+    else if(target)score=knownCombatScore(attacker,target);
+    else{
+      const [r,c]=R.parse(move.to);
+      score=(2-Math.abs(2-c))*0.8;
+      const knownEnemies=game.pieces.filter(p=>p.alive&&p.revealed&&p.side!==game.aiSide);
+      if(knownEnemies.length){
+        const [fr,fc]=R.parse(move.from);
+        const before=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-fr)+Math.abs(ec-fc);}));
+        const after=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-r)+Math.abs(ec-c);}));
+        score+=(before-after)*0.9;
+      }
     }
-    if(difficulty==='advanced'){
-      for(const threat of enemyMoves){
-        if(threat.to!==move.to)continue;
-        const enemy=R.pieceAt(game,threat.from);if(!enemy)continue;
-        if(enemy.type==='bomb'||enemy.rank>=attacker.rank)score-=pieceValue[attacker.type]*(enemy.type==='bomb'?0.9:enemy.rank===attacker.rank?0.35:0.75);
+    // 所有难度都评估公开敌棋的威胁：优先脱离可被吃的位置，避免主动走进敌方攻击范围。
+    for(const threat of enemyMoves){
+      const enemy=R.pieceAt(game,threat.from);if(!enemy)continue;
+      if(threat.to===move.to&&(enemy.type==='bomb'||enemy.rank>=attacker.rank)){
+        score-=pieceValue[attacker.type]*(enemy.type==='bomb'?1:enemy.rank===attacker.rank?0.55:0.9);
+      }
+      if(threat.to===move.from&&move.to!==move.from&&(enemy.type==='bomb'||enemy.rank>=attacker.rank)){
+        score+=pieceValue[attacker.type]*(enemy.type==='bomb'?0.7:enemy.rank===attacker.rank?0.5:0.8);
       }
     }
     return score;
   }
   function chooseLocalAction(){
-    const moves=R.aiMoves(game,game.aiSide),hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
-    const enemySide=game.aiSide==='red'?'blue':'red',enemyMoves=difficulty==='advanced'?R.aiMoves(game,enemySide):[];
-    const candidates=moves.map(m=>({kind:'move',move:m,score:scoreMove(m,enemyMoves)}));
-    if(hidden.length)candidates.push({kind:'flip',pos:hidden[Math.floor(Math.random()*hidden.length)],score:hidden.length>10?0.65:0.25});
-    if(!candidates.length)return null;
-    if(difficulty==='beginner')return candidates[Math.floor(Math.random()*candidates.length)];
-    candidates.sort((a,b)=>b.score-a.score);
-    const best=candidates[0].score,margin=difficulty==='advanced'?1:2.5;
-    const top=candidates.filter(x=>x.score>=best-margin);
-    return top[Math.floor(Math.random()*top.length)];
+    const moves=R.aiMoves(game,game.aiSide);
+    // 对抗阶段只要有合法行棋，就必须行棋；不再让无关翻棋压过进攻、防守或调动。
+    if(moves.length){
+      if(difficulty==='beginner')return {kind:'move',move:moves[Math.floor(Math.random()*moves.length)]};
+      const enemySide=game.aiSide==='red'?'blue':'red',enemyMoves=R.aiMoves(game,enemySide);
+      const candidates=moves.map(move=>({move,score:scoreMove(move,enemyMoves)}));
+      candidates.sort((a,b)=>b.score-a.score);
+      const best=candidates[0].score,margin=difficulty==='advanced'?1:2.5;
+      const top=candidates.filter(x=>x.score>=best-margin);
+      return {kind:'move',move:top[Math.floor(Math.random()*top.length)].move};
+    }
+    const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
+    if(hidden.length)return {kind:'flip',pos:hidden[Math.floor(Math.random()*hidden.length)]};
+    return null;
   }
   function requestAiFlip(){
     if(!game||game.phase!=='flip'||game.turn!=='ai'||busy||game.ended)return;
