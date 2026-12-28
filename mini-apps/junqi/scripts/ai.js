@@ -172,15 +172,16 @@
     const sampleSeed=seed??0x51f15e;
     const world=buildWorld(view,random(sampleSeed));
     const candidates=R.aiMoves(world,view.turn)
-      .map(m=>({action:{kind:'move',move:{from:m.from,to:m.to}},score:combatValue(m.piece,m.target)}))
-      .filter(x=>x.score>0)
+      .map(m=>({action:{kind:'move',move:{from:m.from,to:m.to}},piece:m.piece,score:combatValue(m.piece,m.target)}))
+      .filter(x=>x.score>0&&x.piece!=='bomb')
       .sort((a,b)=>b.score-a.score);
     for(let i=0;i<candidates.length;i++){
       const candidate=candidates[i],probe=buildWorld(view,random((sampleSeed+i*2654435761)>>>0));
       apply(probe,candidate.action);
       if(probe.ended&&probe.winner===view.viewerSide)return candidate.action;
       const moved=R.pieceAt(probe,candidate.action.move.to);
-      if(!moved)return candidate.action;
+      // A mutual destruction is never a "safe capture"; in particular, an attacking bomb dies too.
+      if(!moved||moved.side!==view.turn)continue;
       const threats=R.aiMoves(probe,probe.turn).filter(m=>m.to===candidate.action.move.to);
       if(!threats.some(m=>combatValue(m.piece,moved.type)>0))return candidate.action;
     }
