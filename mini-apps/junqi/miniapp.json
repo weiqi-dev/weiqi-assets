@@ -3,13 +3,14 @@
   "name": "军棋",
   "description": "传统陆战棋翻棋模式，由本地规则引擎与本地 AI 完成完整对局，不依赖 LLM。",
   "type": "miniapp",
-  "version": "2.3.6",
+  "version": "2.3.7",
   "entry": "index.html",
   "files": [
     "index.html",
     "styles/app.css",
     "scripts/board.js",
     "scripts/rules.js",
+    "scripts/ai.js",
     "scripts/main.js",
     "assets/board.svg"
   ]
