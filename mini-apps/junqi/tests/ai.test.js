@@ -165,16 +165,16 @@ test('AI urgently retreats a threatened valuable piece into an available camp', 
   for (const piece of game.pieces) { piece.alive = false; piece.pos = null; piece.revealed = true; }
   const general = game.pieces.find(p => p.side === 'red' && p.type === 'general');
   const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
-  Object.assign(general, { alive: true, pos: '3,2' });
-  Object.assign(commander, { alive: true, pos: '3,3' });
+  Object.assign(general, { alive: true, pos: '3,1' });
+  Object.assign(commander, { alive: true, pos: '3,0' });
   game.board[general.pos] = general.id;
   game.board[commander.pos] = commander.id;
   const view = R.publicState(game, 'red');
-  assert.ok(R.aiMoves(game, 'blue').some(m => m.from === '3,3' && m.to === '3,2'));
-  assert.ok(R.aiMoves(game, 'red').some(m => m.from === '3,2' && m.to === '4,3'));
+  assert.ok(R.aiMoves(game, 'blue').some(m => m.from === '3,0' && m.to === '3,1'));
+  assert.ok(R.aiMoves(game, 'red').some(m => m.from === '3,1' && m.to === '4,1'));
   const choice = await AI.chooseAction(view, { iterations: 8, seed: 20261228 });
   assert.equal(choice.kind, 'move');
-  assert.equal(choice.move.from, '3,2');
+  assert.equal(choice.move.from, '3,1');
   assert.ok(R.isCamp(choice.move.to), 'the threatened general must retreat into a camp');
   assert.match(choice.reason, /危险预警.*行营避险/);
 });
@@ -213,7 +213,7 @@ test('AI avoids moving a piece onto a square where a known stronger enemy can im
 });
 
 
-test('AI resigns instead of sacrificing trapped pieces when every move loses them immediately', async () => {
+test('AI resigns instead of sacrificing its two trapped pieces when every move loses them immediately', async () => {
   const game = R.createGame();
   game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
   game.board = {};
@@ -228,17 +228,17 @@ test('AI resigns instead of sacrificing trapped pieces when every move loses the
     return piece;
   };
   place('red', 'division', '3,1');
-  place('red', 'regiment', '3,4');
+  place('red', 'regiment', '3,3');
   place('blue', 'general', '3,0');
   place('blue', 'commander', '3,2');
+  place('blue', 'division', '3,4');
   place('blue', 'division', '2,1');
   place('blue', 'brigade', '4,1');
-  place('blue', 'division', '3,3');
   place('blue', 'company', '2,3');
   place('blue', 'regiment', '4,3');
   const view = R.publicState(game, 'red');
   const moves = R.aiMoves(game, 'red');
-  assert.ok(moves.length > 0, 'the fixture offers only losing attacks');
+  assert.equal(moves.length, 4, 'both trapped pieces have only losing attacks');
   for (const move of moves) {
     const probe = structuredClone(game);
     const record = R.move(probe, {from:move.from, to:move.to});
