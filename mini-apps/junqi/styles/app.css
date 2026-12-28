@@ -62,3 +62,24 @@ footer a{color:inherit}
   .controls{height:108px;min-height:108px;flex:0 0 108px;margin:6px 6px 0}
   footer{margin:4px 0 6px}
 }
+
+
+/* Desktop: let the rounded game container use the available width. */
+@media(min-width:601px){
+  .app{width:100%;max-width:none}
+  .game-card{width:100%}
+}
+.title-copy p{font-size:12px;letter-spacing:.5px}
+#hint-button{margin-left:auto;border:1px solid #e8dfc8;border-radius:8px;padding:6px 12px;background:#fffaf0;color:#40543d;font-size:12px;font-weight:750}
+#ai-level{margin-left:0}
+.thinking{flex:none;text-align:center;padding:3px 8px;color:#315f85;font-size:11px;font-weight:700}
+.piece,.station.hq .piece{width:98%;height:88%;aspect-ratio:auto;font-size:clamp(12px,2.4vw,27px);line-height:1;letter-spacing:0}
+.hint-backdrop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#15251dcc}
+.hint-backdrop[hidden]{display:none}
+.hint-panel{width:min(440px,100%);max-height:min(70vh,520px);overflow:auto;padding:16px;border:1px solid #dfe7d9;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 12px 40px #101c1680}
+.hint-panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hint-panel header strong{font-family:serif;font-size:18px}
+#hint-close{border:1px solid #dfe5dc;border-radius:8px;padding:6px 12px;background:#f7f9f5;color:#40543d}
+#message{font-size:14px;line-height:1.55;color:#304238}
+#last-move{margin-top:10px;color:#788579;font-size:12px;line-height:1.5;white-space:normal}
+#retry{margin-top:12px}
