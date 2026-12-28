@@ -18,8 +18,8 @@ h1{margin:0;font-family:serif;font-size:22px;line-height:1.1;letter-spacing:3px;
 .board-svg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .station{position:absolute;z-index:1;transform:translate(-50%,-50%);min-width:0;min-height:0;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .station:focus-visible{outline:2px solid #d8b63e;outline-offset:-2px}
-.piece{width:98%;height:96%;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid #76502c;border-radius:3px;background:linear-gradient(#668f43,#47752e);box-shadow:inset 0 1px 2px #ffffff45,0 1px 2px #33251630;font-size:clamp(9px,2.7vw,16px);font-weight:900;line-height:1;white-space:nowrap}
-.station.hq .piece{width:98%;height:96%}
+.piece{width:98%;height:auto;aspect-ratio:4/3;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid #76502c;border-radius:3px;background:linear-gradient(#668f43,#47752e);box-shadow:inset 0 1px 2px #ffffff45,0 1px 2px #33251630;font-size:clamp(9px,2.7vw,16px);font-weight:900;line-height:1;white-space:nowrap}
+.station.hq .piece{width:98%;height:auto;aspect-ratio:4/3}
 .piece.red{color:#fff8e9;border-color:#87372d;background:linear-gradient(145deg,#c85d4d,#96372e);text-shadow:0 1px 1px #68251f}
 .piece.blue{color:#f4f8ff;border-color:#234c70;background:linear-gradient(145deg,#4c83aa,#285477);text-shadow:0 1px 1px #173a57}
 .piece.back{color:transparent;border-color:#6f9250;background:linear-gradient(145deg,#b7d18d,#91b66a);box-shadow:inset 0 1px 2px #fff9,0 1px 2px #273c1d30}
