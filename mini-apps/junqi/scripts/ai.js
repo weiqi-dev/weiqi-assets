@@ -281,7 +281,8 @@
     if(!root?.edges.length)return null;
     const ranked=root.edges.slice().sort((a,b)=>b.visits-a.visits||(b.value/(b.visits||1))-(a.value/(a.visits||1)));
     const safe=ranked.filter((edge,i)=>survivesKnownReply(view,edge.action,(options.seed??0x6a09e667)+i*2654435761>>>0));
-    const action=(safe.length?safe[0]:ranked[0]).action;
+    if(!safe.length)return null;
+    const action=safe[0].action;
     if(action.kind==='flip')return {...action,reason:'搜索认为翻开这枚暗棋比当前可选移动更有价值，可以获得新的公开信息。'};
     const attacker=view.board[action.move.from],target=view.board[action.move.to];
     let reason='暗棋已无可翻，调整'+R.name(attacker?.type)+'的位置，改善后续行动路线。';
