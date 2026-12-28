@@ -1,7 +1,7 @@
 :root{color-scheme:light;--ink:#26352d;--muted:#758278;--green:#47734e;--green-dark:#315b3b;--gold:#bd9654;--red:#a63832;--blue:#285d86}
 *{box-sizing:border-box}
-html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#f4f6f2;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-body{height:100dvh;padding:max(4px,env(safe-area-inset-top)) 6px max(4px,env(safe-area-inset-bottom))}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#52775a;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{height:100vh;height:100svh;padding:max(4px,env(safe-area-inset-top)) 6px max(4px,env(safe-area-inset-bottom))}
 button{font:inherit}
 .app{width:min(100%,560px);height:100%;margin:0 auto}
 .game-card{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0 3px 4px;background:#fff;border:1px solid #e6ebe6;border-radius:14px;box-shadow:0 5px 20px #263c3010}
@@ -38,5 +38,6 @@ footer a{color:inherit}
 @media(max-width:370px){body{padding-left:3px;padding-right:3px}.game-card{padding:0 2px 3px;border-radius:10px}.titlebar{margin-left:-2px;margin-right:-2px}.board-frame{padding:0}.titlebar{min-height:49px}.title-mark{width:32px;height:32px}.controls{padding:6px 8px}#message{font-size:11px}}
 @media(max-height:600px){.titlebar{min-height:43px;padding-top:4px;padding-bottom:4px}.title-mark{width:30px;height:30px}h1{font-size:19px}.title-copy p{display:none}.statusbar{min-height:25px;margin-bottom:3px}.controls{margin-top:4px;padding:4px 8px}footer{display:none}}
 
-.station.focused:after{content:"";position:absolute;inset:-3px;border:3px solid #f0c83e;border-radius:6px;box-shadow:0 0 0 2px #fff,0 0 12px #d49b1d;z-index:4;pointer-events:none;animation:focus-pulse 1.15s ease-in-out 2}
-@keyframes focus-pulse{0%,100%{opacity:1}50%{opacity:.42}}
+.station.focused .piece{outline:3px solid #e6c94e;outline-offset:0;z-index:2}
+#toast{position:fixed;z-index:20;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translate(-50%,-12px);max-width:calc(100vw - 32px);padding:10px 16px;border:1px solid #e4d4a9;border-radius:22px;background:#344f39;color:#fff9e9;font-size:13px;font-weight:750;line-height:1.35;text-align:center;box-shadow:0 4px 16px #17291d55;opacity:0;visibility:hidden;transition:opacity .18s ease,transform .18s ease}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
