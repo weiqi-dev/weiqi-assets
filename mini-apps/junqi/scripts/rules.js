@@ -23,7 +23,7 @@
   }
   function roadEdge(a,b){
     const [ar,ac]=parse(a),[br,bc]=parse(b),dr=Math.abs(ar-br),dc=Math.abs(ac-bc);
-    if(dr+dc===1)return true;
+    if(dr+dc===1){if(((ar===5&&br===6)||(ar===6&&br===5))&&(ac===1||ac===3))return false;return true;}
     return dr===1&&dc===1&&(isCamp(a)||isCamp(b));
   }
   function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
