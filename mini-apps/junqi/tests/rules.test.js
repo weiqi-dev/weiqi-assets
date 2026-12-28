@@ -169,3 +169,36 @@ test('railway can reach the outer headquarters-row road in both directions', () 
     assert.ok(R.legalMoves(t, 'red').some(m => m.from === hq && m.to === hqEntry), hq+' connects along HQ row');
   }
 });
+
+test('outer railway connects the top and bottom rows to the adjacent rows in both directions', () => {
+  const links = [['0,0','1,0'],['0,4','1,4'],['11,0','10,0'],['11,4','10,4']];
+  for (const [edge, inner] of links) {
+    assert.equal(R.railEdge(edge, inner), true, edge+' rail connects to '+inner);
+    assert.equal(R.railEdge(inner, edge), true, inner+' rail connects to '+edge);
+    const outward = fixture();
+    position(outward, 'red', 'division', edge);
+    assert.ok(R.legalMoves(outward, 'red').some(m => m.from === edge && m.to === inner), edge+' can move inward');
+    const inward = fixture();
+    position(inward, 'red', 'division', inner);
+    assert.ok(R.legalMoves(inward, 'red').some(m => m.from === inner && m.to === edge), inner+' can move outward');
+  }
+});
+
+test('outer railway edge rows allow capture and escape through the first/last row', () => {
+  const s = fixture();
+  position(s, 'red', 'commander', '0,0');
+  position(s, 'blue', 'company', '1,0');
+  assert.ok(R.legalMoves(s, 'red').some(m => m.from === '0,0' && m.to === '1,0'), 'top-row piece can capture on row 1');
+  const t = fixture();
+  position(t, 'red', 'division', '1,4');
+  position(t, 'blue', 'commander', '0,4');
+  assert.ok(R.legalMoves(t, 'red').some(m => m.from === '1,4' && m.to === '0,4'), 'piece can attack from row 1 into top row');
+  const u = fixture();
+  position(u, 'red', 'division', '11,0');
+  position(u, 'blue', 'company', '10,0');
+  assert.ok(R.legalMoves(u, 'red').some(m => m.from === '11,0' && m.to === '10,0'), 'bottom-row piece can capture on row 10');
+  const v = fixture();
+  position(v, 'red', 'division', '10,4');
+  position(v, 'blue', 'commander', '11,4');
+  assert.ok(R.legalMoves(v, 'red').some(m => m.from === '10,4' && m.to === '11,4'), 'piece can attack from row 10 into bottom row');
+});
