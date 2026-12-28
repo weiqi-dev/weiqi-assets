@@ -92,7 +92,7 @@
     const pieces=[...randomSetup('ai'),...randomSetup('human')];
     const board={};
     pieces.forEach(p=>board[p.pos]=p.id);
-    return {pieces,board,turn:'ai',selected:null,history:[],quietMoves:0,winner:null,ended:false};
+    return {pieces,board,turn:'human',selected:null,history:[],quietMoves:0,winner:null,ended:false};
   }
   function pieceAt(state,pos) {
     const id=state.board[pos];
