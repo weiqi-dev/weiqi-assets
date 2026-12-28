@@ -119,7 +119,7 @@
     if(s.flipStreak[player]>=2){
       s.humanSide=player==='human'?p.side:(p.side==='red'?'blue':'red');
       s.aiSide=s.humanSide==='red'?'blue':'red';s.phase='battle';
-      s.turn=player==='human'?'human':'ai';
+      s.turn=player==='human'?s.humanSide:s.aiSide;
     }else s.turn=player==='human'?'ai':'human';
     return record;
   }
