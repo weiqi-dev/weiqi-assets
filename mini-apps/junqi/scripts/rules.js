@@ -68,7 +68,7 @@
   function minesLost(s,side){return s.pieces.filter(p=>p.side===side&&p.type==='mine'&&!p.alive).length;}
   function legalMoves(s,side){
     const moves=[];
-    const push=(p,to)=>{if(to===p.pos)return false;const target=pieceAt(s,to);if(target&&target.side===side)return false;if(target&&isCamp(to))return false;if(target&&target.type==='flag'&&minesLost(s,target.side)<3)return false;moves.push({id:p.pos+'>'+to,from:p.pos,to,piece:p.type,target:target?.type||null});return !!target;};
+    const push=(p,to)=>{if(to===p.pos)return false;const target=pieceAt(s,to);if(target&&!target.revealed)return false;if(target&&target.side===side)return false;if(target&&isCamp(to))return false;if(target&&target.type==='flag'&&minesLost(s,target.side)<3)return false;moves.push({id:p.pos+'>'+to,from:p.pos,to,piece:p.type,target:target?.type||null});return !!target;};
     for(const p of s.pieces.filter(x=>x.alive&&x.revealed&&x.side===side&&x.type!=='flag'&&x.type!=='mine')){
       const [r,c]=parse(p.pos);
       for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
@@ -159,6 +159,24 @@
       return {id:m.id,from:m.from,to:m.to,piece:m.piece,target:target?(target.revealed?target.type:'unknown'):null};
     });
   }
+  function publicState(s,viewerSide){
+    const remaining={red:{},blue:{}};
+    for(const side of ['red','blue'])for(const [type,meta] of Object.entries(TYPES))remaining[side][type]=meta.count;
+    const knownDead=[];
+    for(const p of s.pieces){
+      if(!p.revealed)continue;
+      remaining[p.side][p.type]--;
+      if(!p.alive)knownDead.push({side:p.side,type:p.type});
+    }
+    const board={};
+    for(const pos of nodes){
+      const p=pieceAt(s,pos);
+      board[pos]=!p?null:!p.revealed?{kind:'hidden'}:{kind:'known',side:p.side,type:p.type};
+    }
+    const hidden=nodes.filter(pos=>board[pos]?.kind==='hidden');
+    return {viewerSide,turn:s.turn,phase:s.phase,board,hidden,remaining,knownDead,
+      minesLost:{red:minesLost(s,'red'),blue:minesLost(s,'blue')},ended:!!s.ended,winner:s.winner||null};
+  }
   function boardView(s,viewerSide){
     return Array.from({length:12},(_,r)=>Array.from({length:5},(_,c)=>{
       const p=pieceAt(s,key(r,c));if(!p)return null;
@@ -167,5 +185,5 @@
     }));
   }
   function name(type){return TYPES[type]?.name||'未知';}
-  window.JunqiRules={TYPES,key,parse,stations,nodes,camps,isCamp,isHQ,railEdge,roadEdge,createGame,pieceAt,legalMoves,aiMoves,move,reveal,revealBattle,boardView,name,assertState};
+  window.JunqiRules={TYPES,key,parse,stations,nodes,camps,isCamp,isHQ,railEdge,roadEdge,createGame,pieceAt,legalMoves,aiMoves,move,reveal,revealBattle,boardView,publicState,name,assertState};
 })();
