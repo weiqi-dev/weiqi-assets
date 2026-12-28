@@ -123,6 +123,12 @@
     }else s.turn=player==='human'?'ai':'human';
     return record;
   }
+  function revealBattle(s,pos,side){
+    if(s.phase!=='battle'||s.ended||s.turn!==side)throw Error('当前不能翻棋');
+    const p=pieceAt(s,pos);if(!p||p.revealed)throw Error('请选择未翻开的棋子');
+    p.revealed=true;s.turn=side==='red'?'blue':'red';
+    return {side:p.side,type:p.type,pos};
+  }
   function boardView(s,viewerSide){
     return Array.from({length:12},(_,r)=>Array.from({length:5},(_,c)=>{
       const p=pieceAt(s,key(r,c));if(!p)return null;
