@@ -1,7 +1,7 @@
 (() => {
   const R=window.JunqiRules,$=id=>document.getElementById(id);
   const boardEl=$('board'),phaseEl=$('phase'),messageEl=$('message'),lastEl=$('last-move'),thinkingEl=$('thinking'),retryEl=$('retry'),newGameEl=$('new-game'),levelEl=$('ai-level');
-  let game=null,busy=false,selected=null,difficulty='standard',gameToken=0;
+  let game=null,busy=false,selected=null,focused=[],difficulty='standard',gameToken=0;
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const AI_PACING={flip:650,move:900};
   const coord=p=>{const [r,c]=R.parse(p);return String.fromCharCode(65+r)+(c+1);};
@@ -27,6 +27,7 @@
       cell.style.height=(R.isCamp(pos)?100:50)/2100*100+'%';
       if(R.isCamp(pos))cell.classList.add('camp');if(R.isHQ(pos))cell.classList.add('hq');
       if(selected===pos)cell.classList.add('selected');
+      if(focused.includes(pos))cell.classList.add('focused');
       if(targets.has(pos))cell.classList.add(piece?'attack':'legal');
       if(piece){const token=document.createElement('span');token.className='piece '+(piece.revealed?piece.side:'back');token.textContent=piece.revealed?R.name(piece.type):'';cell.append(token);}
       const label=piece?(piece.revealed?R.name(piece.type)+' '+(piece.side==='red'?'红方':'蓝方'):'未翻棋子'):(R.isCamp(pos)?'行营':R.isHQ(pos)?'大本营':'空兵站');
@@ -46,7 +47,7 @@
       try{
         const rec=R.reveal(game,pos,'human');
         lastEl.textContent='你翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
-        selected=null;
+        focused=[pos];selected=null;
         if(game.phase==='battle')messageEl.textContent='你连续翻出两枚同色棋，获得该阵营，开始对抗！';
         render();
         if(game.phase==='flip'&&game.turn==='ai')void requestAiFlip();
@@ -57,7 +58,7 @@
     if(actorForSide(game.turn)!=='human')return;
     if(p&&!p.revealed){
       selected=null;
-      try{const rec=R.revealBattle(game,pos,game.humanSide);lastEl.textContent='你翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';finishTurn({result:'翻棋'});}
+      try{const rec=R.revealBattle(game,pos,game.humanSide);lastEl.textContent='你翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';focused=[pos];finishTurn({result:'翻棋'});}
       catch(e){messageEl.textContent=e.message;render();}
       return;
     }
@@ -86,7 +87,7 @@
       await wait(AI_PACING.flip);
       if(game!==activeGame||token!==gameToken||!busy)return;
       const rec=R.reveal(game,pos,'ai');
-      lastEl.textContent='本地 AI 翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
+      lastEl.textContent='本地 AI 翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';focused=[pos];
       busy=false;game.error=false;
       if(game.phase==='battle')messageEl.textContent='连续翻出两枚同色棋，确定阵营，开始对抗！';
       render();
@@ -105,17 +106,18 @@
       if(game!==activeGame||token!==gameToken||!busy)return;
       if(choice.kind==='flip'){
         const rec=R.revealBattle(game,choice.pos,game.aiSide);
-        lastEl.textContent='本地 AI 翻开 '+coord(choice.pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）'+(choice.reason?' · 思路：'+choice.reason:'');
+        lastEl.textContent='本地 AI 翻开 '+coord(choice.pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）'+(choice.reason?' · 思路：'+choice.reason:'');focused=[choice.pos];
         busy=false;game.error=false;finishTurn({result:'翻棋'});
       }else{
         const record=R.move(game,choice.move);
+        focused=[record.from,record.to];
         lastEl.textContent='本地 AI：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result+(record.removed?.length?' · 阵亡：'+record.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'')+(choice.reason?' · 思路：'+choice.reason:'');
         busy=false;game.error=false;finishTurn(record);
       }
     }catch(e){if(game!==activeGame||token!==gameToken)return;busy=false;game.error=true;messageEl.textContent='本地 AI 决策失败：'+e.message;render();}
   }
   function playMove(action){
-    try{const rec=R.move(game,action);lastEl.textContent='你：'+coord(rec.from)+' → '+coord(rec.to)+' · '+rec.result+(rec.removed?.length?' · 阵亡：'+rec.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'');finishTurn(rec);}
+    try{const rec=R.move(game,action);focused=[rec.from,rec.to];lastEl.textContent='你：'+coord(rec.from)+' → '+coord(rec.to)+' · '+rec.result+(rec.removed?.length?' · 阵亡：'+rec.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'');finishTurn(rec);}
     catch(e){messageEl.textContent=e.message;render();}
   }
   function finishTurn(record){
@@ -127,7 +129,7 @@
     if(actor==='ai')void requestAiMove();
   }
   function newGame(){
-    gameToken++;busy=false;selected=null;game=R.createGame();game.error=false;
+    gameToken++;busy=false;selected=null;focused=[];game=R.createGame();game.error=false;
     lastEl.textContent='棋子已随机暗置，双方轮流翻棋。';messageEl.textContent='你先翻棋。连续两次翻出同色棋子即可确定阵营。';render();
   }
   levelEl?.addEventListener('change',()=>{difficulty=levelEl.value||'standard';if(game)messageEl.textContent='本地 AI 难度已切换为'+levelEl.options[levelEl.selectedIndex].text+'。';});
