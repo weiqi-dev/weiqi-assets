@@ -67,3 +67,74 @@ test('remaining hidden counts are derived only from revealed public pieces', () 
   assert.equal(state.remaining.blue.engineer, 3);
   assert.deepEqual(state.knownDead, []);
 });
+
+
+test('all four headquarters have a valid two-way road entrance', () => {
+  const links = [['1,1','0,1'],['1,3','0,3'],['10,1','11,1'],['10,3','11,3']];
+  for (const [from,to] of links) {
+    const s = fixture();
+    position(s, 'red', 'division', from);
+    assert.ok(R.legalMoves(s, 'red').some(m => m.from === from && m.to === to), from+' enters '+to);
+    const t = fixture();
+    position(t, 'red', 'division', to);
+    assert.ok(R.legalMoves(t, 'red').some(m => m.from === to && m.to === from), to+' exits to '+from);
+  }
+});
+
+test('a piece in a camp cannot be captured', () => {
+  const s = fixture();
+  position(s, 'red', 'division', '3,0');
+  position(s, 'blue', 'company', '4,1');
+  assert.equal(R.legalMoves(s, 'red').some(m => m.from === '3,0' && m.to === '4,1'), false);
+});
+
+test('bomb attacking a non-flag piece removes both pieces and records both losses', () => {
+  const s = fixture();
+  position(s, 'red', 'bomb', '3,1');
+  position(s, 'blue', 'commander', '3,2');
+  const record = R.move(s, {from:'3,1',to:'3,2'});
+  assert.equal(record.result, '炸弹同归于尽');
+  assert.equal(record.removed.length, 2);
+  assert.equal(R.pieceAt(s, '3,1'), null);
+  assert.equal(R.pieceAt(s, '3,2'), null);
+  assert.equal(R.assertState(s), true);
+});
+
+test('a non-engineer hitting a mine dies while the mine remains', () => {
+  const s = fixture();
+  position(s, 'red', 'commander', '3,1');
+  const mine = position(s, 'blue', 'mine', '3,2');
+  const record = R.move(s, {from:'3,1',to:'3,2'});
+  assert.equal(record.result, '触雷阵亡');
+  assert.equal(record.removed.length, 1);
+  assert.equal(mine.alive, true);
+  assert.equal(mine.pos, '3,2');
+  assert.equal(R.pieceAt(s, '3,2').id, mine.id);
+  assert.equal(R.assertState(s), true);
+});
+
+test('an engineer clears a mine and occupies its square', () => {
+  const s = fixture();
+  position(s, 'red', 'engineer', '3,1');
+  const mine = position(s, 'blue', 'mine', '3,2');
+  const record = R.move(s, {from:'3,1',to:'3,2'});
+  assert.equal(record.result, '工兵排雷成功');
+  assert.equal(mine.alive, false);
+  assert.equal(R.pieceAt(s, '3,2').type, 'engineer');
+  assert.equal(R.assertState(s), true);
+});
+
+test('a move is rejected outside battle phase or after game end', () => {
+  const s = fixture();
+  position(s, 'red', 'division', '3,1');
+  s.phase = 'flip';
+  assert.throws(() => R.move(s, {from:'3,1',to:'3,2'}), /当前不能行棋/);
+  s.phase = 'battle'; s.ended = true;
+  assert.throws(() => R.move(s, {from:'3,1',to:'3,2'}), /当前不能行棋/);
+});
+
+test('state validation rejects board entries outside the 12 by 5 board', () => {
+  const s = fixture();
+  s.board['12,0'] = 'ghost';
+  assert.throws(() => R.assertState(s), /棋盘位置与棋子记录不一致/);
+});
