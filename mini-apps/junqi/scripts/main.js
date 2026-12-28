@@ -1,6 +1,6 @@
 (() => {
   const R=window.JunqiRules,$=id=>document.getElementById(id);
-  const boardEl=$('board'),phaseEl=$('subtitle'),messageEl=$('message'),lastEl=$('last-move'),thinkingEl=$('thinking'),retryEl=$('retry'),newGameEl=$('new-game'),levelEl=$('ai-level'),hintDialog=$('hint-dialog');
+  const boardEl=$('board'),phaseEl=$('subtitle'),messageEl=$('message'),lastEl=$('last-move'),retryEl=$('retry'),newGameEl=$('new-game'),levelEl=$('ai-level'),hintDialog=$('hint-dialog');
   let game=null,busy=false,selected=null,focused=[],difficulty='standard',gameToken=0;
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   let toastTimer=null;
@@ -41,10 +41,11 @@
       const label=piece?(piece.revealed?R.name(piece.type)+' '+(piece.side==='red'?'红方':'蓝方'):'未翻棋子'):(R.isCamp(pos)?'行营':R.isHQ(pos)?'大本营':'空兵站');
       cell.setAttribute('aria-label',coord(pos)+' '+label);
     }
-    thinkingEl.hidden=!busy;retryEl.hidden=!game.error;newGameEl.disabled=false;
+    retryEl.hidden=!game.error;newGameEl.disabled=false;
     if(game.ended){phaseEl.textContent='对局结束';messageEl.textContent=game.winner===game.humanSide?'你赢了！':'本地 AI 获胜。';}
     else if(game.phase==='flip'){phaseEl.textContent='翻棋定阵营 · 第'+(game.flipCount+1)+'手';messageEl.textContent=actor==='human'?'轮到你翻棋，请选择任意一枚暗棋。':'等待 本地 AI 翻棋…';}
     else{phaseEl.textContent='对抗中 · '+(actor==='human'?'你执'+(game.humanSide==='red'?'红':'蓝'):'AI执'+(game.aiSide==='red'?'红':'蓝'));if(!busy&&actor==='human')messageEl.textContent='轮到你：可以翻开暗棋，或移动己方已翻开的棋子。';}
+    if(busy&&!game.ended)phaseEl.textContent+=' · 本地 AI 计算中…';
   }
   function onStation(pos){
     if(!game||busy||game.ended)return;
