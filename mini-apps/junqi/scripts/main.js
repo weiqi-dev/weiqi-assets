@@ -1,7 +1,7 @@
 (() => {
   const R=window.JunqiRules,$=id=>document.getElementById(id);
-  const boardEl=$('board'),phaseEl=$('phase'),messageEl=$('message'),lastEl=$('last-move'),thinkingEl=$('thinking'),retryEl=$('retry'),newGameEl=$('new-game');
-  let game=null,busy=false,selected=null,requestId=0;
+  const boardEl=$('board'),phaseEl=$('phase'),messageEl=$('message'),lastEl=$('last-move'),thinkingEl=$('thinking'),retryEl=$('retry'),newGameEl=$('new-game'),levelEl=$('ai-level');
+  let game=null,busy=false,selected=null,requestId=0,difficulty='standard';
   const coord=p=>{const [r,c]=R.parse(p);return String.fromCharCode(65+r)+(c+1);};
   const actorForSide=side=>side===game.humanSide?'human':'ai';
   function drawRoutes(){
@@ -71,6 +71,53 @@
   function safeActions(moves){
     return moves.map(m=>{const t=R.pieceAt(game,m.to),hidden=t&&!t.revealed;return{actionId:m.id,from:m.from,to:m.to,piece:R.name(m.piece),target:t?(hidden?'未知棋子':R.name(t.type)):null,actionType:t?'攻击':'移动'};});
   }
+  const pieceValue={commander:100,general:82,division:64,brigade:48,regiment:36,battalion:27,company:19,platoon:13,engineer:11,mine:42,bomb:38,flag:1000};
+  function evaluatedActions(moves){
+    return moves.map(m=>{
+      const attacker=R.pieceAt(game,m.from),target=R.pieceAt(game,m.to);
+      let score=0;const notes=[];
+      if(target?.revealed){
+        if(target.type==='flag')score+=10000;
+        else if(target.type==='mine'){
+          if(attacker.type==='engineer'){score+=38;notes.push('工兵排雷');}
+          else{score-=pieceValue[attacker.type]||20;notes.push('攻击地雷有阵亡风险');}
+        }else if(target.type==='bomb'){
+          score+=(pieceValue[target.type]||38)-(pieceValue[attacker.type]||20)*0.45;
+          notes.push('与炸弹交战');
+        }else if(attacker.type==='bomb'){
+          score+=(pieceValue[target.type]||20)-24;notes.push('炸弹换子');
+        }else{
+          score+=(pieceValue[target.type]||10)*0.7-(pieceValue[attacker.type]||10)*0.25;
+          notes.push('可吃已知'+R.name(target.type));
+        }
+      }else if(target){notes.push('目标身份未知，不预判战果');}
+      if(difficulty==='advanced'&&(!target||target.revealed)){
+        try{
+          const copy=JSON.parse(JSON.stringify(game));
+          R.move(copy,{from:m.from,to:m.to});
+          const survivor=R.pieceAt(copy,m.to);
+          if(survivor?.id===attacker.id){
+            const replies=R.legalMoves(copy,copy.turn).filter(reply=>reply.to===m.to);
+            let worst=null;
+            for(const reply of replies){
+              const enemy=R.pieceAt(copy,reply.from);
+              if(!enemy)continue;
+              const canTake=enemy.type==='bomb'||(enemy.type!=='mine'&&enemy.rank>=survivor.rank);
+              if(canTake&&(!worst||(pieceValue[enemy.type]||0)>(pieceValue[worst.type]||0)))worst=enemy;
+            }
+            if(worst){
+              const penalty=worst.type==='bomb'?0.85:worst.rank===survivor.rank?0.35:0.65;
+              score-=(pieceValue[survivor.type]||20)*penalty;
+              notes.push('走后受已知'+R.name(worst.type)+'威胁');
+            }
+            const mobility=R.legalMoves(copy,survivor.side).filter(next=>next.from===m.to).length;
+            score+=Math.min(mobility,6)*1.5;
+          }
+        }catch(_){}
+      }
+      return {...safeActions([m])[0],score:Math.round(score),tacticalNotes:notes.join('；')||'无直接战术收益'};
+    });
+  }
   function parseResult(result){
     let v=result?.data??result?.text??result;
     if(typeof v==='string'){const match=v.match(/\{[\s\S]*\}/);if(!match)throw Error('LLM 未返回 JSON');v=JSON.parse(match[0]);}
@@ -103,15 +150,19 @@
     try{
       const moves=R.legalMoves(game,game.aiSide);
       const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
-      const actions=[...safeActions(moves),...hidden.map(pos=>({actionId:'flip@'+pos,position:pos,actionType:'翻棋'}))];
+      const moveActions=difficulty==='beginner'?safeActions(moves):evaluatedActions(moves);
+      const actions=[...moveActions,...hidden.map(pos=>({actionId:'flip@'+pos,position:pos,actionType:'翻棋'}))];
       if(!actions.length)throw Error('LLM 已无合法行动');
       const prompt=[
         '你正在进行传统中国陆战棋翻棋对局。你执'+(game.aiSide==='red'?'红':'蓝')+'方。',
         '规则：司令>军长>师长>旅长>团长>营长>连长>排长>工兵；大吃小，同级同归于尽；炸弹与任何棋子同归于尽；地雷大于除工兵外所有棋子，工兵可排雷；军旗被吃即输，但必须先挖掉对方三颗地雷才能夺旗；行营中的棋子不能被攻击；军旗和地雷不能移动。',
-        '公路每次走一步；铁路可直线长距离行走，工兵可以沿铁路转弯；大本营相当于兵站，可以进出。',
-        '信息限制：未翻开的棋子身份未知，包括你自己的未翻棋子。只知道已经翻开的棋子。',
-        '每回合可以翻开一枚暗棋，或移动己方已翻开的棋子。策略：避免明显送掉大子，优先有把握的吃子，保护军旗，利用已知信息。只从 legalActions 选择行动。',
-        '输出 JSON：actionId 必须与合法行动列表完全一致；reason 用不超过40字中文说明。'
+        '行棋硬规则：公路每次只能沿一条公路边走到相邻站点一步，绝不能沿公路连续走多格；铁路允许沿连续铁路边多步移动。非工兵在铁路上必须保持同一方向直线前进，不能在任何路口转弯；只有工兵可以沿铁路转弯。任何棋子都不能越过中途被占据的站点。大本营可正常进出，行营中的棋子不能被攻击。',
+        '信息限制：未翻开的棋子身份未知，包括你自己的未翻棋子。只知道已经翻开的棋子；不得猜测或利用暗棋真实身份。',
+        '每回合可以翻开一枚暗棋，或移动己方已翻开的棋子。所有可选行动均由规则引擎按真实棋盘路线生成，不能自行创造、延长或改变走法。',
+        (difficulty==='beginner'?'当前棋力：初级。优先选择规则简单、风险直观的行动；避免明显送掉大子，能安全吃子时优先吃子。':
+         difficulty==='advanced'?'当前棋力：高级。必须结合每个行动的 score 和 tacticalNotes，评估走后对手已知棋子的反击、交换得失、关键棋子安全与后续机动性；避免只看眼前吃子。优先选择综合收益最高的行动。':
+         '当前棋力：标准。比较已知吃子收益与己方棋子价值，优先有利交换，注意已知敌棋的威胁并保护司令、军长等大子。'),
+        '只从 legalActions 选择行动。输出 JSON：actionId 必须与合法行动列表完全一致；reason 用不超过40字中文说明。'
       ].join('\n');
       const decision=await ask(prompt,{game:R.llmView(game),legalActions:actions});
       if(id!==requestId||!game||game.ended)return;
@@ -145,6 +196,7 @@
     requestId++;busy=false;selected=null;game=R.createGame();game.error=false;
     lastEl.textContent='棋子已随机暗置，双方轮流翻棋。';messageEl.textContent='你先翻棋。连续两次翻出同色棋子即可确定阵营。';render();
   }
+  levelEl?.addEventListener('change',()=>{difficulty=levelEl.value||'standard';});
   newGameEl.addEventListener('click',newGame);
   retryEl.addEventListener('click',()=>{if(!game||busy)return;if(game.phase==='flip'&&game.turn==='ai')void requestAiFlip();else if(game.phase==='battle'&&actorForSide(game.turn)==='ai')void requestAiMove();});
   if(!window.miniapp?.llm||typeof window.miniapp.llm.execute!=='function'){messageEl.textContent='宿主未提供 LLM 执行接口，无法开始对局。';newGameEl.disabled=true;}else newGame();
