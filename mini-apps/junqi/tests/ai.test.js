@@ -191,3 +191,20 @@ test('a bomb trade is never mislabeled as a safe surviving capture', async () =>
   const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 1717 });
   assert.notEqual(choice?.reason?.includes('这次交战有利且没有已知反击'), true);
 });
+
+
+test('AI avoids moving a piece onto a square where a known stronger enemy can immediately capture it', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  game.board = {};
+  for (const piece of game.pieces) { piece.alive = false; piece.pos = null; piece.revealed = true; }
+  const division = game.pieces.find(p => p.side === 'red' && p.type === 'division');
+  const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
+  Object.assign(division, { alive: true, pos: '3,1' });
+  Object.assign(commander, { alive: true, pos: '3,3' });
+  game.board[division.pos] = division.id;
+  game.board[commander.pos] = commander.id;
+  const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 24, seed: 9191 });
+  assert.equal(choice.kind, 'move');
+  assert.notEqual(choice.move.to, '3,2', 'do not step directly into the commander attack');
+});
