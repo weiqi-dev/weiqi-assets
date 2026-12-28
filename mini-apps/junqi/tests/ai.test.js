@@ -184,8 +184,8 @@ test('a bomb trade is never mislabeled as a safe surviving capture', async () =>
   for (const piece of game.pieces) { piece.alive = false; piece.pos = null; piece.revealed = true; }
   const bomb = game.pieces.find(p => p.side === 'red' && p.type === 'bomb');
   const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
-  Object.assign(bomb, { alive: true, pos: '3,1' });
-  Object.assign(commander, { alive: true, pos: '3,2' });
+  Object.assign(bomb, { alive: true, pos: '3,0' });
+  Object.assign(commander, { alive: true, pos: '3,1' });
   game.board[bomb.pos] = bomb.id;
   game.board[commander.pos] = commander.id;
   const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 1717 });
@@ -200,11 +200,11 @@ test('AI avoids moving a piece onto a square where a known stronger enemy can im
   for (const piece of game.pieces) { piece.alive = false; piece.pos = null; piece.revealed = true; }
   const division = game.pieces.find(p => p.side === 'red' && p.type === 'division');
   const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
-  Object.assign(division, { alive: true, pos: '3,1' });
-  Object.assign(commander, { alive: true, pos: '3,3' });
+  Object.assign(division, { alive: true, pos: '2,1' });
+  Object.assign(commander, { alive: true, pos: '2,3' });
   game.board[division.pos] = division.id;
   game.board[commander.pos] = commander.id;
   const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 24, seed: 9191 });
   assert.equal(choice.kind, 'move');
-  assert.notEqual(choice.move.to, '3,2', 'do not step directly into the commander attack');
+  assert.notEqual(choice.move.to, '2,2', 'do not step directly into the commander attack');
 });
