@@ -55,14 +55,15 @@
       return;
     }
     if(actorForSide(game.turn)!=='human')return;
-    if(selected){
-      const action=R.legalMoves(game,game.humanSide).find(m=>m.from===selected&&m.to===pos);
-      if(action){selected=null;playMove(action);return;}
-    }
-    if(!selected&&p&&!p.revealed){
+    if(p&&!p.revealed){
+      selected=null;
       try{const rec=R.revealBattle(game,pos,game.humanSide);lastEl.textContent='你翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';finishTurn({result:'翻棋'});}
       catch(e){messageEl.textContent=e.message;render();}
       return;
+    }
+    if(selected){
+      const action=R.legalMoves(game,game.humanSide).find(m=>m.from===selected&&m.to===pos);
+      if(action){selected=null;playMove(action);return;}
     }
     if(p&&p.side===game.humanSide&&p.revealed&&p.type!=='flag'&&p.type!=='mine'){
       selected=selected===pos?null:pos;
