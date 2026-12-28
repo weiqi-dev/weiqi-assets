@@ -1,9 +1,13 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 
-const source = fs.readFileSync(require('node:path').join(__dirname, '../scripts/rules.js'), 'utf8');
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const source = fs.readFileSync(path.join(__dirname, '../scripts/rules.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox);
 const R = sandbox.window.JunqiRules;
