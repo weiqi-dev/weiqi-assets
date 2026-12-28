@@ -108,7 +108,7 @@
     busy=true;game.error=false;selected=null;render();
     try{
       const choice=await chooseLocalAction();
-      if(!choice)throw Error('没有合法移动或可翻棋子');
+      if(!choice){busy=false;game.ended=true;game.winner=game.humanSide;game.error=false;messageEl.textContent='本地 AI 已无安全着法，认输。';showToast('恭喜获胜！AI 无安全着法，认输');render();return;}
       if(choice.reason){messageEl.textContent='AI 思路：'+choice.reason;render();}
       await wait(choice.kind==='flip'?AI_PACING.flip:AI_PACING.move);
       if(game!==activeGame||token!==gameToken||!busy)return;
