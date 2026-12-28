@@ -130,8 +130,8 @@
           const pos=queue.shift();
           if(seen.has(pos)) continue;
           seen.add(pos);
-          const blocked=add(piece,pos);
-          if(blocked) continue;
+          add(piece,pos);
+          if(pieceAt(state,pos)) continue;
           for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) {
             if(Math.abs(dr)+Math.abs(dc)!==1) continue;
             const [pr,pc]=parse(pos), next=key(pr+dr,pc+dc);
