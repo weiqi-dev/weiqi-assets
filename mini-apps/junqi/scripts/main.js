@@ -5,11 +5,10 @@
   const coord=p=>{const [r,c]=R.parse(p);return String.fromCharCode(65+r)+(c+1);};
   const actorForSide=side=>side===game.humanSide?'human':'ai';
   function drawRoutes(){
-    const image=document.createElement('img');
-    image.className='board-reference';
-    image.alt='传统陆战棋棋盘：兵站、行营、大本营、前线、山界及铁路';
-    image.src='https://upload.wikimedia.org/wikipedia/commons/b/b1/%E9%99%B8%E6%88%B0%E6%A3%8B_board.svg';
-    boardEl.append(image);
+    boardEl.innerHTML=window.JUNQI_BOARD_SVG;
+    const svg=boardEl.querySelector('svg');
+    svg.classList.add('board-svg');
+    svg.setAttribute('aria-label','传统陆战棋棋盘');
   }
   function render(){
     if(!game)return;
@@ -23,9 +22,7 @@
       if(R.isCamp(pos))cell.classList.add('camp');if(R.isHQ(pos))cell.classList.add('hq');
       if(selected===pos)cell.classList.add('selected');
       if(targets.has(pos))cell.classList.add(piece?'attack':'legal');
-      const ground=document.createElement('span');ground.className='ground';
       if(piece){const token=document.createElement('span');token.className='piece '+(piece.revealed?piece.side:'back');token.textContent=piece.revealed?R.name(piece.type):'';cell.append(token);}
-      else cell.append(ground);
       const label=piece?(piece.revealed?R.name(piece.type)+' '+(piece.side==='red'?'红方':'蓝方'):'未翻棋子'):(R.isCamp(pos)?'行营':R.isHQ(pos)?'大本营':'空兵站');
       cell.setAttribute('aria-label',coord(pos)+' '+label);
       cell.addEventListener('click',()=>onStation(pos));boardEl.append(cell);
