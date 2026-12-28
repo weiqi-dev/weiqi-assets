@@ -100,15 +100,16 @@
     try{
       const choice=await chooseLocalAction();
       if(!choice)throw Error('没有合法移动或可翻棋子');
+      if(choice.reason){messageEl.textContent='AI 思路：'+choice.reason;render();}
       await wait(choice.kind==='flip'?AI_PACING.flip:AI_PACING.move);
       if(game!==activeGame||token!==gameToken||!busy)return;
       if(choice.kind==='flip'){
         const rec=R.revealBattle(game,choice.pos,game.aiSide);
-        lastEl.textContent='本地 AI 翻开 '+coord(choice.pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
+        lastEl.textContent='本地 AI 翻开 '+coord(choice.pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）'+(choice.reason?' · 思路：'+choice.reason:'');
         busy=false;game.error=false;finishTurn({result:'翻棋'});
       }else{
         const record=R.move(game,choice.move);
-        lastEl.textContent='本地 AI：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result+(record.removed?.length?' · 阵亡：'+record.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'');
+        lastEl.textContent='本地 AI：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result+(record.removed?.length?' · 阵亡：'+record.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'')+(choice.reason?' · 思路：'+choice.reason:'');
         busy=false;game.error=false;finishTurn(record);
       }
     }catch(e){if(game!==activeGame||token!==gameToken)return;busy=false;game.error=true;messageEl.textContent='本地 AI 决策失败：'+e.message;render();}
