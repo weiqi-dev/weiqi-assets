@@ -175,3 +175,19 @@ test('AI urgently retreats a threatened valuable piece into an available camp', 
   assert.ok(R.isCamp(choice.move.to), 'the threatened general must retreat into a camp');
   assert.match(choice.reason, /危险预警.*行营避险/);
 });
+
+
+test('a bomb trade is never mislabeled as a safe surviving capture', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  game.board = {};
+  for (const piece of game.pieces) { piece.alive = false; piece.pos = null; piece.revealed = true; }
+  const bomb = game.pieces.find(p => p.side === 'red' && p.type === 'bomb');
+  const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
+  Object.assign(bomb, { alive: true, pos: '3,1' });
+  Object.assign(commander, { alive: true, pos: '3,2' });
+  game.board[bomb.pos] = bomb.id;
+  game.board[commander.pos] = commander.id;
+  const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 1717 });
+  assert.notEqual(choice?.reason?.includes('这次交战有利且没有已知反击'), true);
+});
