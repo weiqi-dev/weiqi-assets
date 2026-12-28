@@ -175,29 +175,26 @@
     const rng=random(options.seed??Math.floor(Math.random()*0xffffffff));
     const tree=new Map();let rootKey=null;
     for(let i=0;i<iterations;i++){
-      const world=buildWorld(view,rng),path=[];let reward=0;
+      const world=buildWorld(view,rng),path=[];let reward=0,finished=false;
       for(let depth=0;depth<10;depth++){
-        if(world.ended){reward=world.winner===view.viewerSide?1:-1;break;}
+        if(world.ended){reward=world.winner===view.viewerSide?1:-1;finished=true;break;}
         const current=R.publicState(world,view.viewerSide),key=keyOf(current);
         let node=tree.get(key);
         if(!node){
           const list=actions(world,current);
-          if(!list.length){reward=world.turn===view.viewerSide?-1:1;break;}
+          if(!list.length){reward=world.turn===view.viewerSide?-1:1;finished=true;break;}
           node={turn:current.turn,visits:0,edges:list.map(action=>({action,visits:0,value:0}))};
           tree.set(key,node);
         }
         if(!rootKey)rootKey=key;
         const edge=selectEdge(node,view.viewerSide,rng);
-        if(!edge){reward=evaluate(world,current,view.viewerSide);break;}
+        if(!edge){reward=evaluate(world,current,view.viewerSide);finished=true;break;}
         path.push({node,edge});
         const expand=edge.visits===0;
         apply(world,edge.action);
-        if(expand){reward=rollout(world,view.viewerSide,rng,14);break;}
+        if(expand){reward=rollout(world,view.viewerSide,rng,14);finished=true;break;}
       }
-      if(!path.length&&reward===0){
-        const current=R.publicState(world,view.viewerSide);
-        reward=evaluate(world,current,view.viewerSide);
-      }
+      if(!finished){const current=R.publicState(world,view.viewerSide);reward=rollout(world,view.viewerSide,rng,8);}
       for(const {node,edge} of path){node.visits++;edge.visits++;edge.value+=reward;}
       if((i&15)===15)await yieldTurn();
     }
