@@ -14,11 +14,11 @@
   const stations=[],nodes=[];
   for(let r=0;r<12;r++)for(let c=0;c<5;c++){nodes.push(key(r,c));if(!camps.has(key(r,c)))stations.push(key(r,c));}
   const isCamp=p=>camps.has(p),isHQ=p=>hqs.has(p);
-  const railRows=new Set([1,4,7,10]);
+  const railRows=new Set([1,5,6,10]);
   function railEdge(a,b){
     const [ar,ac]=parse(a),[br,bc]=parse(b);
     if(ar===br&&Math.abs(ac-bc)===1&&railRows.has(ar))return true;
-    if(ac===bc&&Math.abs(ar-br)===1&&((ac===0||ac===4)&&ar>=1&&ar<=10||ac===2&&ar>=4&&ar<=7))return true;
+    if(ac===bc&&Math.abs(ar-br)===1&&(ac===0||ac===2||ac===4))return true;
     return false;
   }
   function roadEdge(a,b){
