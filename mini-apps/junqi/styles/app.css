@@ -73,7 +73,7 @@ footer a{color:inherit}
 #hint-button{margin-left:auto;border:1px solid #e8dfc8;border-radius:8px;padding:6px 12px;background:#fffaf0;color:#40543d;font-size:12px;font-weight:750}
 #ai-level{margin-left:0}
 .thinking{flex:none;text-align:center;padding:3px 8px;color:#315f85;font-size:11px;font-weight:700}
-.piece,.station.hq .piece{width:98%;height:88%;aspect-ratio:auto;font-size:clamp(12px,2.4vw,27px);line-height:1;letter-spacing:0}
+.piece,.station.hq .piece{width:98%;height:auto;aspect-ratio:5/3;font-size:clamp(12px,2.4vw,27px);line-height:1;letter-spacing:0}
 .hint-backdrop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#15251dcc}
 .hint-backdrop[hidden]{display:none}
 .hint-panel{width:min(440px,100%);max-height:min(70vh,520px);overflow:auto;padding:16px;border:1px solid #dfe7d9;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 12px 40px #101c1680}
