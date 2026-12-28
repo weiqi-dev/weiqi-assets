@@ -1,0 +1,210 @@
+(() => {
+  const R=window.JunqiRules;
+  const TYPES=Object.keys(R.TYPES);
+  const VALUE={commander:100,general:82,division:64,brigade:48,regiment:36,battalion:27,company:19,platoon:13,engineer:16,bomb:42,mine:24,flag:120};
+  const opposite=side=>side==='red'?'blue':'red';
+  const keyOf=view=>JSON.stringify([view.turn,view.board,view.remaining,view.knownDead,view.minesLost,view.ended,view.winner]);
+  const yieldTurn=()=>new Promise(resolve=>setTimeout(resolve,0));
+
+  function random(seed){
+    let x=(seed>>>0)||0x9e3779b9;
+    return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};
+  }
+  function shuffle(items,rng){
+    for(let i=items.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[items[i],items[j]]=[items[j],items[i]];}
+    return items;
+  }
+  function buildWorld(view,rng){
+    const bag=[];
+    for(const side of ['red','blue'])for(const type of TYPES){
+      const count=view.remaining[side][type];
+      if(!Number.isInteger(count)||count<0)throw Error('公开棋子余量异常');
+      for(let i=0;i<count;i++)bag.push({side,type});
+    }
+    if(bag.length!==view.hidden.length)throw Error('暗棋数量与公开余量不一致');
+    shuffle(bag,rng);
+    const pieces=[],board={};let serial=0;
+    const add=(side,type,pos,revealed,alive=true)=>{
+      const id='sim-'+(++serial);
+      pieces.push({id,side,type,rank:R.TYPES[type].rank,alive,revealed,pos});
+      if(alive)board[pos]=id;
+    };
+    for(const [pos,cell] of Object.entries(view.board)){
+      if(cell?.kind==='known')add(cell.side,cell.type,pos,true);
+    }
+    for(const p of view.knownDead)add(p.side,p.type,null,true,false);
+    view.hidden.forEach((pos,i)=>{const p=bag[i];add(p.side,p.type,pos,false);});
+    const world={pieces,board,phase:'battle',turn:view.turn,history:[],humanSide:view.viewerSide,
+      aiSide:opposite(view.viewerSide),winner:null,ended:false};
+    R.assertState(world);
+    return world;
+  }
+  function flipScore(pos,view){
+    const [r,c]=R.parse(pos);
+    const center=2-Math.abs(2-c);
+    let links=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(Math.abs(dr)+Math.abs(dc)!==1)continue;
+      const nr=r+dr,nc=c+dc;if(nr<0||nr>=12||nc<0||nc>=5)continue;
+      const next=R.key(nr,nc);
+      if(R.railEdge(pos,next)||R.roadEdge(pos,next))links++;
+    }
+    return center*0.5+links*0.18+(R.isCamp(pos)?1.2:0);
+  }
+  function flipCandidates(view){
+    const positions=view.hidden.slice();
+    if(positions.length<=8)return positions;
+    const ranked=positions.map(pos=>({pos,score:flipScore(pos,view)})).sort((a,b)=>b.score-a.score||a.pos.localeCompare(b.pos));
+    const picked=ranked.slice(0,5).map(x=>x.pos);
+    for(const ratio of [0.28,0.55,0.82]){
+      const item=ranked[Math.min(ranked.length-1,Math.floor(ranked.length*ratio))]?.pos;
+      if(item&&!picked.includes(item))picked.push(item);
+    }
+    return picked;
+  }
+  function actions(world,view){
+    const moves=R.aiMoves(world,view.turn).map(m=>({kind:'move',move:{from:m.from,to:m.to},piece:m.piece,target:m.target}));
+    const flips=flipCandidates(view).map(pos=>({kind:'flip',pos}));
+    return moves.concat(flips);
+  }
+  function apply(world,action){
+    if(action.kind==='flip')R.revealBattle(world,action.pos,world.turn);
+    else R.move(world,action.move);
+  }
+  function combatValue(attacker,target){
+    if(!target)return 0;
+    if(target==='flag')return 10000;
+    const av=VALUE[attacker]||15,tv=VALUE[target]||15;
+    if(attacker==='bomb'||target==='bomb')return target==='bomb'?-av:tv-av;
+    if(target==='mine')return attacker==='engineer'?tv*1.35:-av*1.2;
+    const ar=R.TYPES[attacker].rank,tr=R.TYPES[target].rank;
+    if(ar>tr)return tv-av*0.08;
+    if(ar<tr)return -av;
+    return (tv-av)*0.5;
+  }
+  function moveScore(world,action){
+    const attacker=R.pieceAt(world,action.move.from);
+    if(!attacker)return -10000;
+    let score=combatValue(attacker.type,action.target);
+    if(!action.target){
+      const [r,c]=R.parse(action.move.to);
+      score+=(2-Math.abs(2-c))*0.6+(R.isCamp(action.move.to)?2.4:0);
+      const known=world.pieces.filter(p=>p.alive&&p.revealed&&p.side!==attacker.side);
+      if(known.length){
+        const d=Math.min(...known.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-r)+Math.abs(ec-c);}));
+        score+=Math.max(0,8-d)*0.12;
+      }
+    }
+    return score;
+  }
+  function rolloutChoice(world,view,list,rng){
+    const moves=list.filter(a=>a.kind==='move');
+    const captures=moves.map(a=>({a,score:moveScore(world,a)})).filter(x=>x.a.target&&x.score>0);
+    if(captures.length&&rng()<0.78){
+      captures.sort((a,b)=>b.score-a.score);
+      const best=captures[0].score,top=captures.filter(x=>x.score>=best-3);
+      return top[Math.floor(rng()*top.length)].a;
+    }
+    if(moves.length&&rng()<0.38){
+      const ranked=moves.map(a=>({a,score:moveScore(world,a)})).sort((a,b)=>b.score-a.score);
+      const top=ranked.slice(0,Math.min(4,ranked.length));
+      return top[Math.floor(rng()*top.length)].a;
+    }
+    const flips=list.filter(a=>a.kind==='flip');
+    if(flips.length&&(!moves.length||rng()<0.72))return flips[Math.floor(rng()*flips.length)];
+    return list[Math.floor(rng()*list.length)];
+  }
+  function terminalValue(world,rootSide){
+    if(world.ended)return world.winner===rootSide?1:-1;
+    const view=R.publicState(world,rootSide);
+    const list=actions(world,view);
+    if(!list.length)return world.turn===rootSide?-1:1;
+    return null;
+  }
+  function evaluate(world,view,rootSide){
+    if(view.ended)return view.winner===rootSide?1:-1;
+    let score=0;
+    for(const [pos,cell] of Object.entries(view.board)){
+      if(cell?.kind!=='known')continue;
+      const sign=cell.side===rootSide?1:-1;
+      score+=sign*(VALUE[cell.type]||15);
+      if(R.isCamp(pos))score+=sign*2.2;
+      const [r,c]=R.parse(pos);
+      score+=sign*(2-Math.abs(2-c))*0.45;
+    }
+    for(const side of ['red','blue'])for(const type of TYPES){
+      const sign=side===rootSide?1:-1;
+      score+=sign*(view.remaining[side][type]||0)*(VALUE[type]||15);
+    }
+    const ownMoves=R.aiMoves(world,rootSide),enemyMoves=R.aiMoves(world,opposite(rootSide));
+    score+=(ownMoves.length-enemyMoves.length)*0.16;
+    for(const [pos,cell] of Object.entries(view.board)){
+      if(cell?.kind!=='known')continue;
+      const threatened=(cell.side===rootSide?enemyMoves:ownMoves).filter(m=>m.to===pos);
+      if(!threatened.length)continue;
+      const best=Math.max(...threatened.map(m=>combatValue(m.piece,cell.type)));
+      if(best>0)score+=(cell.side===rootSide?-1:1)*(VALUE[cell.type]||15)*(best>100?0.9:0.55);
+    }
+    return Math.tanh(score/150);
+  }
+  function rollout(world,rootSide,rng,maxPlies){
+    for(let ply=0;ply<maxPlies;ply++){
+      if(world.ended)return world.winner===rootSide?1:-1;
+      const view=R.publicState(world,rootSide),list=actions(world,view);
+      if(!list.length)return world.turn===rootSide?-1:1;
+      apply(world,rolloutChoice(world,view,list,rng));
+    }
+    const view=R.publicState(world,rootSide);
+    return evaluate(world,view,rootSide);
+  }
+  function selectEdge(node,rootSide,rng){
+    const unvisited=node.edges.filter(e=>!e.visits);
+    if(unvisited.length)return unvisited[Math.floor(rng()*unvisited.length)];
+    const sign=node.turn===rootSide?1:-1;
+    let best=null,bestScore=-Infinity;
+    for(const edge of node.edges){
+      const score=sign*(edge.value/edge.visits)+1.25*Math.sqrt(Math.log(node.visits+1)/edge.visits);
+      if(score>bestScore){bestScore=score;best=edge;}
+    }
+    return best;
+  }
+  async function chooseAction(view,options={}){
+    if(!view||view.phase!=='battle'||view.ended)return null;
+    const level=options.level||'standard';
+    const iterations=options.iterations||(level==='advanced'?520:level==='beginner'?72:240);
+    const rng=random(options.seed??Math.floor(Math.random()*0xffffffff));
+    const tree=new Map();let rootKey=null;
+    for(let i=0;i<iterations;i++){
+      const world=buildWorld(view,rng),path=[];let reward=0;
+      for(let depth=0;depth<10;depth++){
+        if(world.ended){reward=world.winner===view.viewerSide?1:-1;break;}
+        const current=R.publicState(world,view.viewerSide),key=keyOf(current);
+        let node=tree.get(key);
+        if(!node){
+          const list=actions(world,current);
+          if(!list.length){reward=world.turn===view.viewerSide?-1:1;break;}
+          node={turn:current.turn,visits:0,edges:list.map(action=>({action,visits:0,value:0}))};
+          tree.set(key,node);
+        }
+        if(!rootKey)rootKey=key;
+        const edge=selectEdge(node,view.viewerSide,rng);
+        if(!edge){reward=evaluate(world,current,view.viewerSide);break;}
+        path.push({node,edge});
+        const expand=edge.visits===0;
+        apply(world,edge.action);
+        if(expand){reward=rollout(world,view.viewerSide,rng,14);break;}
+      }
+      if(!path.length&&reward===0){
+        const current=R.publicState(world,view.viewerSide);
+        reward=evaluate(world,current,view.viewerSide);
+      }
+      for(const {node,edge} of path){node.visits++;edge.visits++;edge.value+=reward;}
+      if((i&15)===15)await yieldTurn();
+    }
+    const root=tree.get(rootKey||keyOf(view));
+    if(!root?.edges.length)return null;
+    root.edges.sort((a,b)=>b.visits-a.visits||(b.value/(b.visits||1))-(a.value/(a.visits||1)));
+    return root.edges[0].action;
+  }
+  window.JunqiAI={chooseAction};
+})();
