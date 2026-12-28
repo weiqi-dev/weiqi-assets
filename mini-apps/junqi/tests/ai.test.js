@@ -50,3 +50,17 @@ test('a safe, known winning capture is chosen before speculative flipping', asyn
   assert.equal(choice.kind, 'move');
   assert.deepEqual(JSON.parse(JSON.stringify(choice.move)), { from: '3,0', to: '3,1' });
 });
+
+test('search escapes a publicly visible immediate losing attack', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  const general = game.pieces.find(p => p.side === 'red' && p.type === 'general');
+  const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
+  movePiece(game, general, '3,1');
+  movePiece(game, commander, '3,2');
+  assert.ok(R.aiMoves(game, 'blue').some(m => m.from === '3,2' && m.to === '3,1'));
+  const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 55 });
+  assert.equal(choice.kind, 'move');
+  assert.equal(choice.move.from, '3,1');
+  assert.notEqual(choice.move.to, '3,1');
+});
