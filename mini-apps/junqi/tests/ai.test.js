@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const context = { window: {}, setTimeout };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../scripts/rules.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../scripts/ai.js'), 'utf8'), context);
+const R = context.window.JunqiRules;
+const AI = context.window.JunqiAI;
+
+function movePiece(game, piece, to) {
+  const old = piece.pos, occupant = R.pieceAt(game, to);
+  delete game.board[old];
+  if (occupant) { occupant.pos = old; game.board[old] = occupant.id; }
+  piece.pos = to; piece.revealed = true; game.board[to] = piece.id;
+}
+
+test('search depends only on the redacted state, never on hidden assignments', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'blue'; game.humanSide = 'red'; game.aiSide = 'blue';
+  game.pieces.find(p => p.side === 'red' && p.type === 'commander').revealed = true;
+  game.pieces.find(p => p.side === 'blue' && p.type === 'commander').revealed = true;
+  const before = R.publicState(game, 'blue');
+  const first = await AI.chooseAction(before, { iterations: 24, seed: 9127 });
+  for (const [i, p] of game.pieces.filter(p => p.alive && !p.revealed).entries()) {
+    p.side = i % 2 ? 'red' : 'blue';
+    p.type = Object.keys(R.TYPES)[(i + 5) % Object.keys(R.TYPES).length];
+  }
+  const after = R.publicState(game, 'blue');
+  assert.equal(JSON.stringify(before), JSON.stringify(after));
+  const second = await AI.chooseAction(after, { iterations: 24, seed: 9127 });
+  assert.equal(JSON.stringify(first), JSON.stringify(second));
+  if (first.kind === 'flip') assert.ok(before.hidden.includes(first.pos));
+  else assert.ok(R.aiMoves(game, 'blue').some(m => m.from === first.move.from && m.to === first.move.to));
+});
+
+test('a safe, known winning capture is chosen before speculative flipping', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  const commander = game.pieces.find(p => p.side === 'red' && p.type === 'commander');
+  const engineer = game.pieces.find(p => p.side === 'blue' && p.type === 'engineer');
+  movePiece(game, commander, '3,0');
+  movePiece(game, engineer, '3,1');
+  assert.ok(R.aiMoves(game, 'red').some(m => m.from === '3,0' && m.to === '3,1'));
+  const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 41 });
+  assert.equal(choice.kind, 'move');
+  assert.deepEqual(JSON.parse(JSON.stringify(choice.move)), { from: '3,0', to: '3,1' });
+});
