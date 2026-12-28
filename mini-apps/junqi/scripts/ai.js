@@ -213,8 +213,27 @@
   }
   async function chooseAction(view,options={}){
     if(!view||view.phase!=='battle'||view.ended||view.turn!==view.viewerSide)return null;
-    const tactical=safeCapture(view,options.seed);if(tactical)return tactical;
-    const escape=safeEvade(view,options.seed);if(escape)return escape;
+    const tactical=safeCapture(view,options.seed);
+    if(tactical){
+      const target=view.board[tactical.move.to],attacker=view.board[tactical.move.from];
+      return {...tactical,reason:'用'+R.name(attacker?.type)+'吃掉已知的'+R.name(target?.type)+'，这次交战有利且没有已知反击。'};
+    }
+    const escape=safeEvade(view,options.seed);
+    if(escape){
+      const piece=view.board[escape.move.from];
+      return {...escape,reason:'已发现己方'+R.name(piece?.type)+'受到已知敌棋威胁，先撤到相对安全的位置。'};
+    }
+    const visibleThreat=(()=>{
+      const world=buildWorld(view,random(options.seed??0x2d3a4b5c));
+      return R.aiMoves(world,opposite(view.turn)).some(m=>{
+        const target=R.pieceAt(world,m.to);
+        return target&&target.revealed&&target.side===view.turn&&combatValue(m.piece,target.type)>0;
+      });
+    })();
+    if(view.hidden.length&&!visibleThreat){
+      const pos=flipCandidates(view)[0];
+      if(pos)return {kind:'flip',pos,reason:'目前没有明确的安全吃子或紧急避险机会，先翻开暗棋，减少未知信息，避免无目标地走子。'};
+    }
     const level=options.level||'standard';
     const iterations=options.iterations||(level==='advanced'?180:level==='beginner'?32:80);
     const rng=random(options.seed??Math.floor(Math.random()*0xffffffff));
@@ -246,7 +265,14 @@
     const root=tree.get(rootKey||keyOf(view));
     if(!root?.edges.length)return null;
     root.edges.sort((a,b)=>b.visits-a.visits||(b.value/(b.visits||1))-(a.value/(a.visits||1)));
-    return root.edges[0].action;
+    const action=root.edges[0].action;
+    if(action.kind==='flip')return {...action,reason:'搜索认为翻开这枚暗棋比当前可选移动更有价值，可以获得新的公开信息。'};
+    const attacker=view.board[action.move.from],target=view.board[action.move.to];
+    let reason='暗棋已无可翻，调整'+R.name(attacker?.type)+'的位置，改善后续行动路线。';
+    if(target?.kind==='known')reason='攻击已知的'+R.name(target.type)+'，争取有利交战。';
+    else if(R.isCamp(action.move.to))reason='进入行营，利用安全位置保护'+R.name(attacker?.type)+'。';
+    else reason='沿铁路或公路调整'+R.name(attacker?.type)+'的位置，寻找下一步有价值的攻击机会。';
+    return {...action,reason};
   }
   window.JunqiAI={chooseAction};
 })();
