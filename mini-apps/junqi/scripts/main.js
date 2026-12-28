@@ -70,59 +70,9 @@
     }else{selected=null;messageEl.textContent='只能移动己方已翻开的可移动棋子，或翻开暗棋。';}
     render();
   }
-  const pieceValue={commander:100,general:82,division:64,brigade:48,regiment:36,battalion:27,company:19,platoon:13,engineer:11,bomb:38,mine:42,flag:1000};
-  function knownCombatScore(attacker,target){
-    if(target.type==='flag')return 10000;
-    if(attacker.type==='bomb')return (pieceValue[target.type]||20)-pieceValue.bomb;
-    if(target.type==='bomb')return -(pieceValue[attacker.type]||20)*0.85;
-    if(target.type==='mine')return attacker.type==='engineer'?55:-(pieceValue[attacker.type]||20)*1.4;
-    if(attacker.rank>target.rank)return (pieceValue[target.type]||10)*1.25-(pieceValue[attacker.type]||10)*0.12;
-    if(attacker.rank<target.rank)return -(pieceValue[attacker.type]||10);
-    return (pieceValue[target.type]||10)*0.25-(pieceValue[attacker.type]||10)*0.25;
-  }
-  function scoreMove(move,enemyMoves){
-    const attacker=R.pieceAt(game,move.from),target=move.target&&move.target!=='unknown'?R.pieceAt(game,move.to):null;
-    let score;
-    if(move.target==='unknown')score=-pieceValue[attacker.type]*0.42-4;
-    else if(target)score=knownCombatScore(attacker,target);
-    else{
-      const [r,c]=R.parse(move.to);
-      score=(2-Math.abs(2-c))*0.8;
-      const knownEnemies=game.pieces.filter(p=>p.alive&&p.revealed&&p.side!==game.aiSide);
-      if(knownEnemies.length){
-        const [fr,fc]=R.parse(move.from);
-        const before=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-fr)+Math.abs(ec-fc);}));
-        const after=Math.min(...knownEnemies.map(p=>{const [er,ec]=R.parse(p.pos);return Math.abs(er-r)+Math.abs(ec-c);}));
-        score+=(before-after)*0.9;
-      }
-    }
-    // 所有难度都评估公开敌棋的威胁：优先脱离可被吃的位置，避免主动走进敌方攻击范围。
-    for(const threat of enemyMoves){
-      const enemy=R.pieceAt(game,threat.from);if(!enemy)continue;
-      if(threat.to===move.to&&(enemy.type==='bomb'||enemy.rank>=attacker.rank)){
-        score-=pieceValue[attacker.type]*(enemy.type==='bomb'?1:enemy.rank===attacker.rank?0.55:0.9);
-      }
-      if(threat.to===move.from&&move.to!==move.from&&(enemy.type==='bomb'||enemy.rank>=attacker.rank)){
-        score+=pieceValue[attacker.type]*(enemy.type==='bomb'?0.7:enemy.rank===attacker.rank?0.5:0.8);
-      }
-    }
-    return score;
-  }
-  function chooseLocalAction(){
-    const moves=R.aiMoves(game,game.aiSide);
-    // 对抗阶段只要有合法行棋，就必须行棋；不再让无关翻棋压过进攻、防守或调动。
-    if(moves.length){
-      if(difficulty==='beginner')return {kind:'move',move:moves[Math.floor(Math.random()*moves.length)]};
-      const enemySide=game.aiSide==='red'?'blue':'red',enemyMoves=R.aiMoves(game,enemySide);
-      const candidates=moves.map(move=>({move,score:scoreMove(move,enemyMoves)}));
-      candidates.sort((a,b)=>b.score-a.score);
-      const best=candidates[0].score,margin=difficulty==='advanced'?1:2.5;
-      const top=candidates.filter(x=>x.score>=best-margin);
-      return {kind:'move',move:top[Math.floor(Math.random()*top.length)].move};
-    }
-    const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
-    if(hidden.length)return {kind:'flip',pos:hidden[Math.floor(Math.random()*hidden.length)]};
-    return null;
+  async function chooseLocalAction(){
+    const publicView=R.publicState(game,game.aiSide);
+    return window.JunqiAI.chooseAction(publicView,{level:difficulty});
   }
   async function requestAiFlip(){
     if(!game||game.phase!=='flip'||game.turn!=='ai'||busy||game.ended)return;
@@ -147,7 +97,7 @@
     const activeGame=game,token=gameToken;
     busy=true;game.error=false;selected=null;render();
     try{
-      const choice=chooseLocalAction();
+      const choice=await chooseLocalAction();
       if(!choice)throw Error('没有合法移动或可翻棋子');
       await wait(choice.kind==='flip'?AI_PACING.flip:AI_PACING.move);
       if(game!==activeGame||token!==gameToken||!busy)return;
