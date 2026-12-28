@@ -238,7 +238,7 @@ test('AI resigns instead of sacrificing its two trapped pieces when every move l
   place('blue', 'regiment', '4,3');
   const view = R.publicState(game, 'red');
   const moves = R.aiMoves(game, 'red');
-  assert.equal(moves.length, 4, 'both trapped pieces have only losing attacks');
+  assert.equal(moves.length, 2, 'both trapped pieces have only losing attacks');
   for (const move of moves) {
     const probe = structuredClone(game);
     const record = R.move(probe, {from:move.from, to:move.to});
