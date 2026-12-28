@@ -129,7 +129,17 @@ test('ordinary pieces cannot turn on railway junctions', () => {
 test('AI prefers revealing a hidden piece over an aimless move when no tactic is urgent', async () => {
   const game = R.createGame();
   game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
-  for (const piece of game.pieces.filter(p => p.alive)) piece.revealed = true;
+  game.board = {};
+  for (const piece of game.pieces) { piece.alive = false; piece.pos = null; piece.revealed = true; }
+  const commander = game.pieces.find(p => p.side === 'red' && p.type === 'commander');
+  const enemy = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
+  const hidden = game.pieces.find(p => p.side === 'red' && p.type === 'engineer');
+  Object.assign(commander, { alive: true, pos: '0,0' });
+  Object.assign(enemy, { alive: true, pos: '11,4' });
+  Object.assign(hidden, { alive: true, pos: '5,2', revealed: false });
+  game.board[commander.pos] = commander.id;
+  game.board[enemy.pos] = enemy.id;
+  game.board[hidden.pos] = hidden.id;
   const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 777 });
   assert.equal(choice.kind, 'flip');
   assert.ok(choice.reason.includes('先翻开暗棋'));
