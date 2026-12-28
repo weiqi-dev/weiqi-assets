@@ -90,37 +90,37 @@ test('a piece in a camp cannot be captured', () => {
 
 test('bomb attacking a non-flag piece removes both pieces and records both losses', () => {
   const s = fixture();
-  position(s, 'red', 'bomb', '3,1');
-  position(s, 'blue', 'commander', '3,2');
-  const record = R.move(s, {from:'3,1',to:'3,2'});
+  position(s, 'red', 'bomb', '3,0');
+  position(s, 'blue', 'commander', '3,1');
+  const record = R.move(s, {from:'3,0',to:'3,1'});
   assert.equal(record.result, '炸弹同归于尽');
   assert.equal(record.removed.length, 2);
+  assert.equal(R.pieceAt(s, '3,0'), null);
   assert.equal(R.pieceAt(s, '3,1'), null);
-  assert.equal(R.pieceAt(s, '3,2'), null);
   assert.equal(R.assertState(s), true);
 });
 
 test('a non-engineer hitting a mine dies while the mine remains', () => {
   const s = fixture();
-  position(s, 'red', 'commander', '3,1');
-  const mine = position(s, 'blue', 'mine', '3,2');
-  const record = R.move(s, {from:'3,1',to:'3,2'});
+  position(s, 'red', 'commander', '3,0');
+  const mine = position(s, 'blue', 'mine', '3,1');
+  const record = R.move(s, {from:'3,0',to:'3,1'});
   assert.equal(record.result, '触雷阵亡');
   assert.equal(record.removed.length, 1);
   assert.equal(mine.alive, true);
   assert.equal(mine.pos, '3,2');
-  assert.equal(R.pieceAt(s, '3,2').id, mine.id);
+  assert.equal(R.pieceAt(s, '3,1').id, mine.id);
   assert.equal(R.assertState(s), true);
 });
 
 test('an engineer clears a mine and occupies its square', () => {
   const s = fixture();
-  position(s, 'red', 'engineer', '3,1');
-  const mine = position(s, 'blue', 'mine', '3,2');
-  const record = R.move(s, {from:'3,1',to:'3,2'});
+  position(s, 'red', 'engineer', '3,0');
+  const mine = position(s, 'blue', 'mine', '3,1');
+  const record = R.move(s, {from:'3,0',to:'3,1'});
   assert.equal(record.result, '工兵排雷成功');
   assert.equal(mine.alive, false);
-  assert.equal(R.pieceAt(s, '3,2').type, 'engineer');
+  assert.equal(R.pieceAt(s, '3,1').type, 'engineer');
   assert.equal(R.assertState(s), true);
 });
 
