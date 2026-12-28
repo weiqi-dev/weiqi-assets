@@ -118,7 +118,6 @@
       const [r,c]=parse(piece.pos);
       if (isHQ(r,c)) return;
       roadNeighbors(piece.pos).forEach(to=>add(piece,to));
-      const first=Array.from({length:5},(_,i)=>i).flatMap(n=>[]);
       const railFirst=[];
       for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) {
         if(Math.abs(dr)+Math.abs(dc)!==1) continue;
@@ -143,8 +142,8 @@
         railFirst.forEach(({pos,dr,dc})=>{
           let current=pos;
           while(true) {
-            const blocked=add(piece,current);
-            if(blocked) break;
+            add(piece,current);
+            if(pieceAt(state,current)) break;
             const [cr,cc]=parse(current), next=key(cr+dr,cc+dc);
             if(!inBounds(cr+dr,cc+dc) || !isRailEdge(current,next)) break;
             current=next;
@@ -163,11 +162,12 @@
   function move(state,move) {
     const attacker=pieceAt(state,move.from);
     if(!attacker || attacker.side!==state.turn || attacker.pos!==move.from) throw new Error('棋子状态已变化');
+    if(!legalMoves(state,state.turn).some(m=>m.from===move.from&&m.to===move.to)) throw new Error('不合法的行棋');
     const defender=pieceAt(state,move.to);
     if(defender && defender.side===attacker.side) throw new Error('不能移动到己方棋子位置');
     const [tr,tc]=parse(move.to);
     if(defender && isCamp(tr,tc)) throw new Error('行营中的棋子不能被攻击');
-    const record={side:attacker.side,from:move.from,to:move.to,piece:attacker.type,target:defender?defender.type:null,result:'移动'};
+    const record={side:attacker.side,from:move.from,to:move.to,piece:attacker.type,target:defender?defender.type:null,battle:!!defender,result:'移动'};
     let winner=null;
     if(!defender) {
       delete state.board[attacker.pos];
@@ -178,9 +178,9 @@
       attacker.revealed=true; defender.revealed=true;
       state.quietMoves=0;
       if(defender.type==='flag') {
+        removePiece(state,defender);
         delete state.board[attacker.pos];
         attacker.pos=move.to; state.board[move.to]=attacker.id;
-        removePiece(state,defender);
         winner=attacker.side;
         record.result='夺旗获胜';
       } else if(attacker.type==='bomb' || defender.type==='bomb') {
@@ -235,7 +235,8 @@
       ownPieces:state.pieces.filter(p=>p.side==='ai'&&p.alive).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos})),
       revealedEnemy:state.pieces.filter(p=>p.side==='human'&&p.revealed).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos,alive:p.alive})),
       recentHistory:state.history.slice(-24).map(h=>({
-        side:h.side==='ai'?'己方':'对方',from:h.from,to:h.to,attacker:TYPES[h.piece].name,
+        side:h.side==='ai'?'己方':'对方',from:h.from,to:h.to,
+        attacker:h.side==='human'&&!h.battle?'未知棋子':TYPES[h.piece].name,
         defender:h.target?TYPES[h.target].name:null,result:h.result
       }))
     };
