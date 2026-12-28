@@ -144,3 +144,12 @@ test('AI prefers revealing a hidden piece over an aimless move when no tactic is
   assert.equal(choice.kind, 'flip');
   assert.ok(choice.reason.includes('先翻开暗棋'));
 });
+
+test('a revealed division can enter an empty headquarters along its road connection', () => {
+  const game = R.createGame(); game.board = {};
+  for (const piece of game.pieces) { piece.alive = false; piece.pos = null; }
+  const division = game.pieces.find(p => p.side === 'red' && p.type === 'division');
+  Object.assign(division, { alive: true, revealed: true, pos: '1,1' });
+  game.board[division.pos] = division.id; game.turn = 'red';
+  assert.ok(R.legalMoves(game, 'red').some(m => m.from === '1,1' && m.to === '0,1'));
+});
