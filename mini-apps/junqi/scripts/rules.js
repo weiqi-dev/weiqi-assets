@@ -45,8 +45,7 @@
     const moves=[];
     const push=(p,to)=>{if(to===p.pos)return false;const target=pieceAt(s,to);if(target&&target.side===side)return false;if(target&&isCamp(to))return false;if(target&&target.type==='flag'&&minesLost(s,target.side)<3)return false;moves.push({id:p.pos+'>'+to,from:p.pos,to,piece:p.type,target:target?.type||null});return !!target;};
     for(const p of s.pieces.filter(x=>x.alive&&x.revealed&&x.side===side&&x.type!=='flag'&&x.type!=='mine')){
-      const [r,c]=parse(p.pos);const atHQ=isHQ(p.pos);
-      if(atHQ)continue;
+      const [r,c]=parse(p.pos);
       for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
         if(Math.abs(dr)+Math.abs(dc)!==1)continue;
         const nr=r+dr,nc=c+dc,to=key(nr,nc);
