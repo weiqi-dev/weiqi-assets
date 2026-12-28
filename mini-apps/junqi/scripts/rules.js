@@ -92,7 +92,7 @@
           for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
             if(Math.abs(dr)+Math.abs(dc)!==1)continue;
             const nr=rr+dr,nc=cc+dc,to=key(nr,nc);
-            if(inside(nr,nc)&&railEdge(pos,to)&&!seen.has(to)&&!pieceAt(s,to))queue.push(to);
+            if(inside(nr,nc)&&railEdge(pos,to)&&!seen.has(to))queue.push(to);
           }
         }
       }else{
