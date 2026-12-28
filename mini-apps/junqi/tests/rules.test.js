@@ -159,64 +159,33 @@ test('top and bottom headquarters rows are connected by roads', () => {
   }
 });
 
-test('railway can reach the outer headquarters-row road in both directions', () => {
-  for (const [rail, hq] of [['1,0','0,0'],['1,4','0,4'],['10,0','11,0'],['10,4','11,4']]) {
+test('outer vertical railway stops at the first and last actual rail stations', () => {
+  for (const [outer, inner] of [['0,0','1,0'],['0,4','1,4'],['11,0','10,0'],['11,4','10,4']]) {
+    assert.equal(R.railEdge(outer, inner), false, outer+' is not connected by railway to '+inner);
+    assert.equal(R.railEdge(inner, outer), false, inner+' has no railway extension to '+outer);
     const s = fixture();
-    position(s, 'red', 'division', rail);
-    const [r,c] = R.parse(rail);
-    const toward = R.key(r,c===0?1:3);
-    assert.ok(R.legalMoves(s, 'red').some(m => m.from === rail && m.to === toward), rail+' travels along railway');
-    const t = fixture();
-    position(t, 'red', 'division', hq);
-    const row = r===1?0:11;
-    const hqEntry = row+','+(c===0?1:3);
-    assert.ok(R.legalMoves(t, 'red').some(m => m.from === hq && m.to === hqEntry), hq+' connects along HQ row');
+    position(s, 'red', 'division', outer);
+    assert.equal(R.legalMoves(s, 'red').some(m => m.from === outer && m.to === inner), false,
+      'ordinary edge-row piece cannot enter the outer railway');
+    assert.equal(R.legalMoves(s, 'red').some(m => m.from === outer && m.to === (outer.startsWith('0,')?'2,':'9,')+outer.split(',')[1]), false,
+      'ordinary edge-row piece cannot pass through a nonexistent railway connection');
+  }
+  for (const [hq, station] of [['0,1','1,1'],['0,3','1,3'],['11,1','10,1'],['11,3','10,3']]) {
+    const s = fixture();
+    position(s, 'red', 'division', hq);
+    assert.ok(R.legalMoves(s, 'red').some(m => m.from === hq && m.to === station),
+      'headquarters exits by its actual road connection');
   }
 });
 
-test('outer railway connects the top and bottom rows to the adjacent rows in both directions', () => {
-  const links = [['0,0','1,0'],['0,4','1,4'],['11,0','10,0'],['11,4','10,4']];
-  for (const [edge, inner] of links) {
-    assert.equal(R.railEdge(edge, inner), true, edge+' rail connects to '+inner);
-    assert.equal(R.railEdge(inner, edge), true, inner+' rail connects to '+edge);
-    const outward = fixture();
-    position(outward, 'red', 'division', edge);
-    assert.ok(R.legalMoves(outward, 'red').some(m => m.from === edge && m.to === inner), edge+' can move inward');
-    const inward = fixture();
-    position(inward, 'red', 'division', inner);
-    assert.ok(R.legalMoves(inward, 'red').some(m => m.from === inner && m.to === edge), inner+' can move outward');
-  }
-});
-
-test('outer railway edge rows allow capture and escape through the first/last row', () => {
+test('ordinary pieces may travel along a continuous outer railway but cannot jump occupied stations', () => {
   const s = fixture();
-  position(s, 'red', 'commander', '0,0');
-  position(s, 'blue', 'company', '1,0');
-  assert.ok(R.legalMoves(s, 'red').some(m => m.from === '0,0' && m.to === '1,0'), 'top-row piece can capture on row 1');
-  const t = fixture();
-  position(t, 'red', 'division', '1,4');
-  position(t, 'blue', 'commander', '0,4');
-  assert.ok(R.legalMoves(t, 'red').some(m => m.from === '1,4' && m.to === '0,4'), 'piece can attack from row 1 into top row');
-  const u = fixture();
-  position(u, 'red', 'division', '11,0');
-  position(u, 'blue', 'company', '10,0');
-  assert.ok(R.legalMoves(u, 'red').some(m => m.from === '11,0' && m.to === '10,0'), 'bottom-row piece can capture on row 10');
-  const v = fixture();
-  position(v, 'red', 'division', '10,4');
-  position(v, 'blue', 'commander', '11,4');
-  assert.ok(R.legalMoves(v, 'red').some(m => m.from === '10,4' && m.to === '11,4'), 'piece can attack from row 10 into bottom row');
-});
-
-test('every column on the top and bottom rows connects to its adjacent row', () => {
-  for (const [edgeRow, innerRow] of [[0,1],[11,10]]) {
-    for (let c=0;c<5;c++) {
-      const edge=edgeRow+','+c, inner=innerRow+','+c;
-      const s=fixture();
-      position(s,'red','division',edge);
-      assert.ok(R.legalMoves(s,'red').some(m=>m.from===edge&&m.to===inner),edge+' connects inward to '+inner);
-      const t=fixture();
-      position(t,'red','division',inner);
-      assert.ok(R.legalMoves(t,'red').some(m=>m.from===inner&&m.to===edge),inner+' connects outward to '+edge);
-    }
-  }
+  position(s, 'red', 'division', '1,0');
+  assert.ok(R.legalMoves(s, 'red').some(m => m.from === '1,0' && m.to === '3,0'),
+    'empty intermediate rail stations may be passed on a straight railway');
+  const blocked = fixture();
+  position(blocked, 'red', 'division', '1,0');
+  position(blocked, 'blue', 'company', '2,0');
+  assert.equal(R.legalMoves(blocked, 'red').some(m => m.from === '1,0' && m.to === '3,0'), false,
+    'an occupied second-row station blocks movement to the third row');
 });
