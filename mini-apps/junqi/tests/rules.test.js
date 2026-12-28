@@ -202,3 +202,17 @@ test('outer railway edge rows allow capture and escape through the first/last ro
   position(v, 'blue', 'commander', '11,4');
   assert.ok(R.legalMoves(v, 'red').some(m => m.from === '10,4' && m.to === '11,4'), 'piece can attack from row 10 into bottom row');
 });
+
+test('every column on the top and bottom rows connects to its adjacent row', () => {
+  for (const [edgeRow, innerRow] of [[0,1],[11,10]]) {
+    for (let c=0;c<5;c++) {
+      const edge=edgeRow+','+c, inner=innerRow+','+c;
+      const s=fixture();
+      position(s,'red','division',edge);
+      assert.ok(R.legalMoves(s,'red').some(m=>m.from===edge&&m.to===inner),edge+' connects inward to '+inner);
+      const t=fixture();
+      position(t,'red','division',inner);
+      assert.ok(R.legalMoves(t,'red').some(m=>m.from===inner&&m.to===edge),inner+' connects outward to '+edge);
+    }
+  }
+});
