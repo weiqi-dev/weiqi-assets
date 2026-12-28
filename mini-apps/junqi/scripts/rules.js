@@ -44,17 +44,18 @@
     return out;
   }
   function assertState(s){
-    const occupied=new Set();
+    const occupied=new Set(),valid=new Set(nodes);
     for(const p of s.pieces){
       if(p.alive){
-        if(!p.pos||occupied.has(p.pos)||s.board[p.pos]!==p.id)throw Error('棋子状态异常：'+p.id);
+        if(!p.pos||!valid.has(p.pos)||occupied.has(p.pos)||s.board[p.pos]!==p.id)throw Error('棋子状态异常：'+p.id);
         occupied.add(p.pos);
       }else if(p.pos!==null)throw Error('已阵亡棋子仍占据位置：'+p.id);
     }
     for(const [pos,id] of Object.entries(s.board)){
       const p=s.pieces.find(x=>x.id===id);
-      if(!p||!p.alive||p.pos!==pos)throw Error('棋盘位置与棋子记录不一致：'+pos);
+      if(!valid.has(pos)||!p||!p.alive||p.pos!==pos)throw Error('棋盘位置与棋子记录不一致：'+pos);
     }
+    if(occupied.size!==Object.keys(s.board).length)throw Error('棋盘占位数量与存活棋子数量不一致');
     return true;
   }
   function createGame(){
@@ -113,6 +114,8 @@
   }
   function remove(s,p,record){if(!p)return;const pos=p.pos;if(record)record.removed.push({side:p.side,type:p.type,pos});if(pos&&s.board[pos]===p.id)delete s.board[pos];p.alive=false;p.pos=null;if(p.type==='commander'){const f=s.pieces.find(x=>x.side===p.side&&x.type==='flag'&&x.alive);if(f)f.revealed=true;}}
   function move(s,action){
+    if(s.phase!=='battle'||s.ended)throw Error('当前不能行棋');
+    assertState(s);
     const attacker=pieceAt(s,action.from);
     if(!attacker||attacker.side!==s.turn)throw Error('棋子状态已变化');
     if(!legalMoves(s,s.turn).some(m=>m.from===action.from&&m.to===action.to))throw Error('不合法的行棋');
