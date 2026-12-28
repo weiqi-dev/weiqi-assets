@@ -10,7 +10,7 @@ button{font:inherit}
 .title-copy{min-width:0}
 h1{margin:0;font-family:serif;font-size:22px;line-height:1.1;letter-spacing:3px;font-weight:850;color:#fff;text-shadow:0 1px 2px #183a2840}
 .title-copy p{margin:3px 0 0;color:#f0f4eb;font-size:10px;letter-spacing:1px}
-#new-game{margin-left:auto;border:1px solid #e8dfc8;border-radius:8px;padding:6px 12px;background:#fffaf0;color:#40543d;font-size:12px;font-weight:750}
+#ai-level{margin-left:auto;max-width:76px;border:1px solid #e8dfc8;border-radius:8px;padding:6px 4px;background:#fffaf0;color:#40543d;font-size:11px;font-weight:700}#new-game{border:1px solid #e8dfc8;border-radius:8px;padding:6px 12px;background:#fffaf0;color:#40543d;font-size:12px;font-weight:750}
 .statusbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;min-height:30px;margin:0 1px 5px;padding:0 9px;border:1px solid #e8ece6;border-radius:8px;background:#fafbf9;font-size:11px;font-weight:750}
 #phase{color:#42694a}#thinking{color:#315f85}
 .board-frame{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid #dfe5dc;border-radius:7px;background:#f8faf5}
