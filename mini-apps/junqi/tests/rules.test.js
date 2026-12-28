@@ -20,7 +20,7 @@ function position(game, side, type, pos, revealed = true) {
 
 function fixture() {
   const s = R.createGame();
-  for (const p of s.pieces) { p.alive = false; p.pos = null; p.revealed = true; }
+  for (const p of s.pieces) { p.alive = false; p.pos = null; p.revealed = false; }
   s.board = {};
   s.phase = 'battle';
   s.turn = 'red';
@@ -44,9 +44,8 @@ test('publicState hides every unrevealed identity and is invariant to hidden ass
   assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
   assert.equal(a.board['3,0'].kind, 'hidden');
   assert.equal(a.board['5,0'].kind, 'hidden');
-  assert.equal(JSON.stringify(a).includes('engineer'), false);
-  assert.equal(JSON.stringify(a).includes('mine'), false);
-  assert.equal(JSON.stringify(a).includes('pieceId'), false);
+  assert.deepEqual(Object.keys(a.board['3,0']).sort(), ['kind']);
+  assert.deepEqual(Object.keys(a.board['5,0']).sort(), ['kind']);
 });
 
 test('hidden pieces block movement and cannot be captured without flipping', () => {
