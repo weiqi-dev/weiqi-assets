@@ -231,16 +231,16 @@ test('AI resigns instead of sacrificing trapped pieces when every move loses the
   place('blue', 'division', '2,1');
   place('blue', 'brigade', '4,1');
   place('blue', 'division', '3,3');
+  place('blue', 'company', '2,3');
+  place('blue', 'regiment', '4,3');
   const view = R.publicState(game, 'red');
   const moves = R.aiMoves(game, 'red');
   assert.ok(moves.length > 0, 'the fixture offers only losing attacks');
   for (const move of moves) {
     const probe = structuredClone(game);
-    assert.throws(() => {
-      // Every available attack must remove its own attacker.
-      R.move(probe, {from:move.from, to:move.to});
-      assert.ok(R.pieceAt(probe, move.to)?.side === 'red');
-    });
+    const record = R.move(probe, {from:move.from, to:move.to});
+    assert.ok(record.removed.some(piece => piece.side === 'red' && piece.pos === move.from),
+      move.from + ' -> ' + move.to + ' must be a losing attack');
   }
   const choice = await AI.chooseAction(view, {iterations:24, seed:20261228});
   assert.equal(choice, null, 'AI must concede rather than sacrifice a trapped piece to open space');
