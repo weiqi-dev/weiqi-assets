@@ -1,7 +1,9 @@
 (() => {
   const R=window.JunqiRules,$=id=>document.getElementById(id);
   const boardEl=$('board'),phaseEl=$('phase'),messageEl=$('message'),lastEl=$('last-move'),thinkingEl=$('thinking'),retryEl=$('retry'),newGameEl=$('new-game'),levelEl=$('ai-level');
-  let game=null,busy=false,selected=null,difficulty='standard';
+  let game=null,busy=false,selected=null,difficulty='standard',gameToken=0;
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const AI_PACING={flip:650,move:900};
   const coord=p=>{const [r,c]=R.parse(p);return String.fromCharCode(65+r)+(c+1);};
   const actorForSide=side=>side===game.humanSide?'human':'ai';
   function drawRoutes(){
@@ -122,27 +124,33 @@
     if(hidden.length)return {kind:'flip',pos:hidden[Math.floor(Math.random()*hidden.length)]};
     return null;
   }
-  function requestAiFlip(){
+  async function requestAiFlip(){
     if(!game||game.phase!=='flip'||game.turn!=='ai'||busy||game.ended)return;
+    const activeGame=game,token=gameToken;
     busy=true;game.error=false;render();
     try{
       const hidden=R.stations.filter(pos=>{const p=R.pieceAt(game,pos);return p&&!p.revealed;});
       if(!hidden.length)throw Error('没有可翻开的棋子');
-      const pos=hidden[Math.floor(Math.random()*hidden.length)],p=R.pieceAt(game,pos);
+      const pos=hidden[Math.floor(Math.random()*hidden.length)];
+      await wait(AI_PACING.flip);
+      if(game!==activeGame||token!==gameToken||!busy)return;
       const rec=R.reveal(game,pos,'ai');
       lastEl.textContent='本地 AI 翻开 '+coord(pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
       busy=false;game.error=false;
       if(game.phase==='battle')messageEl.textContent='连续翻出两枚同色棋，确定阵营，开始对抗！';
       render();
       if(game.phase==='battle'&&actorForSide(game.turn)==='ai')requestAiMove();
-    }catch(e){busy=false;game.error=true;messageEl.textContent='本地翻棋失败：'+e.message;render();}
+    }catch(e){if(game!==activeGame||token!==gameToken)return;busy=false;game.error=true;messageEl.textContent='本地翻棋失败：'+e.message;render();}
   }
-  function requestAiMove(){
+  async function requestAiMove(){
     if(!game||game.phase!=='battle'||game.ended||actorForSide(game.turn)!=='ai'||busy)return;
+    const activeGame=game,token=gameToken;
     busy=true;game.error=false;selected=null;render();
     try{
       const choice=chooseLocalAction();
       if(!choice)throw Error('没有合法移动或可翻棋子');
+      await wait(choice.kind==='flip'?AI_PACING.flip:AI_PACING.move);
+      if(game!==activeGame||token!==gameToken||!busy)return;
       if(choice.kind==='flip'){
         const rec=R.revealBattle(game,choice.pos,game.aiSide);
         lastEl.textContent='本地 AI 翻开 '+coord(choice.pos)+'：'+R.name(rec.type)+'（'+(rec.side==='red'?'红方':'蓝方')+'）';
@@ -152,7 +160,7 @@
         lastEl.textContent='本地 AI：'+coord(record.from)+' → '+coord(record.to)+' · '+record.result+(record.removed?.length?' · 阵亡：'+record.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'');
         busy=false;game.error=false;finishTurn(record);
       }
-    }catch(e){busy=false;game.error=true;messageEl.textContent='本地 AI 决策失败：'+e.message;render();}
+    }catch(e){if(game!==activeGame||token!==gameToken)return;busy=false;game.error=true;messageEl.textContent='本地 AI 决策失败：'+e.message;render();}
   }
   function playMove(action){
     try{const rec=R.move(game,action);lastEl.textContent='你：'+coord(rec.from)+' → '+coord(rec.to)+' · '+rec.result+(rec.removed?.length?' · 阵亡：'+rec.removed.map(p=>R.name(p.type)+'（'+(p.side==='red'?'红方':'蓝方')+'）').join('、'):'');finishTurn(rec);}
@@ -167,7 +175,7 @@
     if(actor==='ai')void requestAiMove();
   }
   function newGame(){
-    busy=false;selected=null;game=R.createGame();game.error=false;
+    gameToken++;busy=false;selected=null;game=R.createGame();game.error=false;
     lastEl.textContent='棋子已随机暗置，双方轮流翻棋。';messageEl.textContent='你先翻棋。连续两次翻出同色棋子即可确定阵营。';render();
   }
   levelEl?.addEventListener('change',()=>{difficulty=levelEl.value||'standard';if(game)messageEl.textContent='本地 AI 难度已切换为'+levelEl.options[levelEl.selectedIndex].text+'。';});
