@@ -134,9 +134,9 @@
     const side=s.aiSide;
     return {yourSide:side==='red'?'红方':'蓝方',board:Array.from({length:12},(_,r)=>Array.from({length:5},(_,c)=>{
       const p=pieceAt(s,key(r,c));if(!p)return null;
-      if(p.side===side||p.revealed)return {side:p.side===side?'己方':'对方',type:p.type,name:TYPES[p.type].name};
+      if(p.revealed)return {side:p.side===side?'己方':'对方',type:p.type,name:TYPES[p.type].name};
       return {side:'对方',type:'unknown',name:'未知棋子'};
-    })),ownPieces:s.pieces.filter(p=>p.side===side&&p.alive).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos})),revealedEnemy:s.pieces.filter(p=>p.side!==side&&p.revealed).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos,alive:p.alive})),minesRemaining:{own:3-minesLost(s,side),enemy:3-minesLost(s,side==='red'?'blue':'red')},recentHistory:s.history.slice(-20).map(h=>({side:h.side===side?'己方':'对方',from:h.from,to:h.to,attacker:h.side===side||s.pieces.find(p=>p.type===h.piece&&p.side===h.side&&p.revealed)?TYPES[h.piece].name:'未知棋子',defender:h.target?TYPES[h.target].name:null,result:h.result}))};
+    })),ownPieces:s.pieces.filter(p=>p.side===side&&p.alive&&p.revealed).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos})),revealedEnemy:s.pieces.filter(p=>p.side!==side&&p.revealed).map(p=>({type:p.type,name:TYPES[p.type].name,position:p.pos,alive:p.alive})),minesRemaining:{own:3-minesLost(s,side),enemy:3-minesLost(s,side==='red'?'blue':'red')},recentHistory:s.history.slice(-20).map(h=>({side:h.side===side?'己方':'对方',from:h.from,to:h.to,attacker:h.side===side||s.pieces.find(p=>p.type===h.piece&&p.side===h.side&&p.revealed)?TYPES[h.piece].name:'未知棋子',defender:h.target?TYPES[h.target].name:null,result:h.result}))};
   }
   function name(type){return TYPES[type]?.name||'未知';}
   window.JunqiRules={TYPES,key,parse,stations,camps,isCamp,isHQ,railEdge,roadEdge,createGame,pieceAt,legalMoves,move,reveal,boardView,llmView,name};
