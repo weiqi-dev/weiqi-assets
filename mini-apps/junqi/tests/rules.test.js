@@ -69,7 +69,7 @@ test('remaining hidden counts are derived only from revealed public pieces', () 
   assert.equal(state.remaining.red.commander, 0);
   assert.equal(state.remaining.red.general, 1);
   assert.equal(state.remaining.blue.engineer, 3);
-  assert.deepEqual(state.knownDead, []);
+  assert.deepEqual(JSON.parse(JSON.stringify(state.knownDead)), []);
 });
 
 
@@ -112,7 +112,7 @@ test('a non-engineer hitting a mine dies while the mine remains', () => {
   assert.equal(record.result, '触雷阵亡');
   assert.equal(record.removed.length, 1);
   assert.equal(mine.alive, true);
-  assert.equal(mine.pos, '3,2');
+  assert.equal(mine.pos, '3,1');
   assert.equal(R.pieceAt(s, '3,1').id, mine.id);
   assert.equal(R.assertState(s), true);
 });
