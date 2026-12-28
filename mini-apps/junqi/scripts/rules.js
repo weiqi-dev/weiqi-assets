@@ -29,7 +29,7 @@
     const [ar,ac]=parse(a),[br,bc]=parse(b),dr=Math.abs(ar-br),dc=Math.abs(ac-bc);
     if(dr+dc===1){
       if((isHQ(a)&&br===ar+(ar===0?1:-1)&&bc===ac)||(isHQ(b)&&ar===br+(br===0?1:-1)&&ac===bc))return true;
-      if(ar===br)return [2,3,4,7,8,9].includes(ar);
+      if(ar===br)return [0,2,3,4,7,8,9,11].includes(ar);
       if(ac===bc){
         const lo=Math.min(ar,br),hi=Math.max(ar,br);
         return (ac>=1&&ac<=3&&((lo>=0&&hi<=5)||(lo>=6&&hi<=11)));
