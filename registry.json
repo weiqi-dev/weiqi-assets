@@ -247,7 +247,7 @@
       "summary": "传统陆战棋翻棋模式：严格区分公路一步与铁路多步，只有工兵可在铁路转弯，并支持初级、标准、高级三档 LLM 棋力。",
       "path": "mini-apps/junqi/miniapp.json",
       "category": "生活",
-      "version": "2.2.1"
+      "version": "2.2.2"
     }
   ]
 }
