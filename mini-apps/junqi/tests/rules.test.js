@@ -138,3 +138,35 @@ test('state validation rejects board entries outside the 12 by 5 board', () => {
   s.board['12,0'] = 'ghost';
   assert.throws(() => R.assertState(s), /棋盘位置与棋子记录不一致/);
 });
+
+
+test('top and bottom headquarters rows are connected by roads', () => {
+  for (const row of [0, 11]) {
+    const s = fixture();
+    position(s, 'red', 'division', row+',0');
+    const next = row+',1';
+    assert.ok(R.legalMoves(s, 'red').some(m => m.from === row+',0' && m.to === next), row+' left edge enters HQ row');
+    const t = fixture();
+    position(t, 'red', 'division', next);
+    assert.ok(R.legalMoves(t, 'red').some(m => m.from === next && m.to === row+',0'), row+' HQ row exits to left edge');
+    const u = fixture();
+    position(u, 'red', 'division', row+',4');
+    assert.ok(R.legalMoves(u, 'red').some(m => m.from === row+',4' && m.to === row+',3'), row+' right edge enters HQ row');
+  }
+});
+
+test('railway can reach the outer headquarters-row road in both directions', () => {
+  for (const [rail, hq] of [['1,0','0,0'],['1,4','0,4'],['10,0','11,0'],['10,4','11,4']]) {
+    assert.ok(R.railEdge(rail, rail.replace(/,./, m => m)), 'rail test fixture');
+    const s = fixture();
+    position(s, 'red', 'division', rail);
+    const [r,c] = R.parse(rail);
+    const toward = R.key(r,c===0?1:3);
+    assert.ok(R.legalMoves(s, 'red').some(m => m.from === rail && m.to === toward), rail+' travels along railway');
+    const t = fixture();
+    position(t, 'red', 'division', hq);
+    const row = r===1?0:11;
+    const hqEntry = row+','+(c===0?1:3);
+    assert.ok(R.legalMoves(t, 'red').some(m => m.from === hq && m.to === hqEntry), hq+' connects along HQ row');
+  }
+});
