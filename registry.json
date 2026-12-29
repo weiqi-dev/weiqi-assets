@@ -208,10 +208,10 @@
       "id": "picture-book-reading",
       "type": "miniapp",
       "name": "绘本指读",
-      "summary": "AI 创作原创儿童绘本，文字短小易读、使用常见汉字；支持删除绘本、逐字指读、录音及每页历史录音管理。",
+      "summary": "AI 创作原创儿童绘本，自动识别中文或英文；中文逐字指读、英文按词指读，支持删除绘本、录音及每页历史录音管理。",
       "path": "mini-apps/picture-book-reading/miniapp.json",
       "category": "教育",
-      "version": "1.5.9"
+      "version": "1.6.0"
     },
     {
       "id": "pairing-organizer",

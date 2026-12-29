@@ -1,9 +1,9 @@
 {
   "id": "picture-book-reading",
   "name": "绘本指读",
-  "description": "AI 创作原创儿童绘本，支持删除绘本、逐字指读、录音一键开始/停止、最新录音播放及历史录音管理。",
+  "description": "AI 创作原创儿童绘本，自动识别中文或英文；中文逐字指读、英文按词指读，支持删除绘本、录音一键开始/停止、最新录音播放及历史录音管理。",
   "type": "miniapp",
-  "version": "1.5.9",
+  "version": "1.6.0",
   "entry": "index.html",
   "category": "教育",
   "files": [
