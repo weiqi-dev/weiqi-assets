@@ -263,3 +263,37 @@ test('AI can travel along the outer railway from an edge-row corner', () => {
   assert.ok(moves.some(m => m.from === '0,0' && m.to === '2,0'));
   assert.equal(R.assertState(game), true);
 });
+
+
+test('AI uses a bomb to remove a high-value known enemy when it is the only capture', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  game.board = {};
+  for (const p of game.pieces) { p.alive = false; p.pos = null; p.revealed = true; }
+  const bomb = game.pieces.find(p => p.side === 'red' && p.type === 'bomb');
+  const commander = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
+  Object.assign(bomb, { alive: true, pos: '3,0' });
+  Object.assign(commander, { alive: true, pos: '3,1' });
+  game.board[bomb.pos] = bomb.id;
+  game.board[commander.pos] = commander.id;
+  const choice = await AI.chooseAction(R.publicState(game, 'red'), { iterations: 8, seed: 1717 });
+  assert.equal(choice?.kind, 'move');
+  assert.deepEqual(JSON.parse(JSON.stringify(choice.move)), { from: '3,0', to: '3,1' });
+});
+
+test('AI does not double-count known live pieces in evaluation', async () => {
+  const game = R.createGame();
+  game.phase = 'battle'; game.turn = 'red'; game.humanSide = 'blue'; game.aiSide = 'red';
+  game.board = {};
+  for (const p of game.pieces) { p.alive = false; p.pos = null; p.revealed = true; }
+  const commander = game.pieces.find(p => p.side === 'red' && p.type === 'commander');
+  const enemy = game.pieces.find(p => p.side === 'blue' && p.type === 'commander');
+  Object.assign(commander, { alive: true, pos: '0,0' });
+  Object.assign(enemy, { alive: true, pos: '11,4' });
+  game.board[commander.pos] = commander.id;
+  game.board[enemy.pos] = enemy.id;
+  const view = R.publicState(game, 'red');
+  const first = await AI.chooseAction(view, { iterations: 12, seed: 4242 });
+  assert.ok(first);
+  assert.equal(JSON.stringify(first), JSON.stringify(await AI.chooseAction(view, { iterations: 12, seed: 4242 })));
+});

@@ -5,6 +5,7 @@
   const opposite=side=>side==='red'?'blue':'red';
   const keyOf=view=>JSON.stringify([view.turn,view.board,view.remaining,view.knownDead,view.minesLost,view.ended,view.winner]);
   const yieldTurn=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const GOLDEN=2654435761;
 
   function random(seed){
     let x=(seed>>>0)||0x9e3779b9;
@@ -71,9 +72,28 @@
     if(action.kind==='flip')R.revealBattle(world,action.pos,world.turn);
     else R.move(world,action.move);
   }
-  function combatValue(attacker,target){
+  function unknownTargetValue(attacker,side,remaining){
+    // Expected value of attacking an unrevealed enemy piece, inferred solely from public remaining counts.
+    const live=Object.keys(R.TYPES).reduce((sum,type)=>sum+(remaining[side]?.[type]||0),0);
+    if(!live)return 0;
+    const ar=R.TYPES[attacker]?.rank??-2;
+    if(attacker==='bomb')return 20;
+    if(attacker==='engineer')return 11;
+    let expected=0;
+    for(const type of TYPES){
+      const count=remaining[side]?.[type]||0;
+      if(!count)continue;
+      const tr=R.TYPES[type].rank;
+      if(type==='flag'||type==='mine')continue;
+      const gain=ar>tr?(VALUE[type]-(VALUE[attacker]||15)*0.08):ar<tr?-(VALUE[attacker]||15):(VALUE[type]-(VALUE[attacker]||15))*0.5;
+      expected+=count*gain;
+    }
+    return expected/live*0.55;
+  }
+  function combatValue(attacker,target,remaining,viewerSide){
     if(!target)return 0;
     if(target==='flag')return 10000;
+    if(target==='unknown')return unknownTargetValue(attacker,opposite(viewerSide||'red'),remaining);
     const av=VALUE[attacker]||15,tv=VALUE[target]||15;
     if(attacker==='bomb'||target==='bomb')return target==='bomb'?-av:tv-av;
     if(target==='mine')return attacker==='engineer'?tv*1.35:(attacker==='bomb'?tv-av:-99999);
@@ -85,7 +105,8 @@
   function moveScore(world,action){
     const attacker=R.pieceAt(world,action.move.from);
     if(!attacker)return -10000;
-    let score=combatValue(attacker.type,action.target);
+    const view=R.publicState(world,attacker.side);
+    let score=combatValue(attacker.type,action.target,view.remaining,view.viewerSide);
     if(!action.target){
       const [r,c]=R.parse(action.move.to);
       score+=(2-Math.abs(2-c))*0.6+(R.isCamp(action.move.to)?2.4:0);
@@ -114,13 +135,6 @@
     if(flips.length&&(!moves.length||rng()<0.72))return flips[Math.floor(rng()*flips.length)];
     return list[Math.floor(rng()*list.length)];
   }
-  function terminalValue(world,rootSide){
-    if(world.ended)return world.winner===rootSide?1:-1;
-    const view=R.publicState(world,rootSide);
-    const list=actions(world,view);
-    if(!list.length)return world.turn===rootSide?-1:1;
-    return null;
-  }
   function evaluate(world,view,rootSide){
     if(view.ended)return view.winner===rootSide?1:-1;
     let score=0;
@@ -132,17 +146,27 @@
       const [r,c]=R.parse(pos);
       score+=sign*(2-Math.abs(2-c))*0.45;
     }
-    for(const side of ['red','blue'])for(const type of TYPES){
+    // Hidden pieces are valued by their public expected value; remaining does not double-count known live pieces.
+    for(const side of ['red','blue']){
       const sign=side===rootSide?1:-1;
-      score+=sign*(view.remaining[side][type]||0)*(VALUE[type]||15);
+      const hiddenCount=view.hidden.filter(pos=>{
+        const p=R.pieceAt(world,pos);
+        return p&&p.side===side;
+      }).length;
+      const totalLeft=Object.keys(R.TYPES).reduce((sum,type)=>sum+(view.remaining[side]?.[type]||0),0);
+      const knownOnBoard=Object.values(view.board).filter(c=>c?.kind==='known'&&c.side===side).length;
+      const expectedPerHidden=totalLeft>knownOnBoard?
+        Object.keys(R.TYPES).reduce((sum,type)=>sum+(view.remaining[side]?.[type]||0)*(VALUE[type]||15),0)/(totalLeft-knownOnBoard):0;
+      score+=sign*hiddenCount*expectedPerHidden*0.35;
     }
     const ownMoves=R.aiMoves(world,rootSide),enemyMoves=R.aiMoves(world,opposite(rootSide));
     score+=(ownMoves.length-enemyMoves.length)*0.16;
+    const publicRemaining={...view.remaining,_viewerSide:rootSide};
     for(const [pos,cell] of Object.entries(view.board)){
       if(cell?.kind!=='known')continue;
       const threatened=(cell.side===rootSide?enemyMoves:ownMoves).filter(m=>m.to===pos);
       if(!threatened.length)continue;
-      const best=Math.max(...threatened.map(m=>combatValue(m.piece,cell.type)));
+      const best=Math.max(...threatened.map(m=>combatValue(m.piece,cell.type,publicRemaining,view.viewerSide)));
       if(best>0)score+=(cell.side===rootSide?-1:1)*(VALUE[cell.type]||15)*(best>100?0.9:0.55);
     }
     return Math.tanh(score/150);
@@ -168,48 +192,65 @@
     }
     return best;
   }
+  function sampleWorlds(view,seed,count){
+    const base=(seed??0x2d3a4b5c)>>>0;
+    const worlds=[];
+    for(let i=0;i<count;i++)worlds.push(buildWorld(view,random((base+i*GOLDEN)>>>0)));
+    return worlds;
+  }
   function safeCapture(view,seed){
-    const sampleSeed=seed??0x51f15e;
-    const world=buildWorld(view,random(sampleSeed));
-    const candidates=R.aiMoves(world,view.turn)
-      .map(m=>({action:{kind:'move',move:{from:m.from,to:m.to}},piece:m.piece,score:combatValue(m.piece,m.target)}))
+    const worlds=sampleWorlds(view,seed??0x51f15e,5);
+    const base=(seed??0x51f15e)>>>0;
+    const candidates=R.aiMoves(worlds[0],view.turn)
+      .map(m=>({action:{kind:'move',move:{from:m.from,to:m.to}},piece:m.piece,target:m.target,
+        score:combatValue(m.piece,m.target,view.remaining,view.viewerSide)}))
       .filter(x=>x.score>0&&x.piece!=='bomb')
       .sort((a,b)=>b.score-a.score);
     for(let i=0;i<candidates.length;i++){
-      const candidate=candidates[i],probe=buildWorld(view,random((sampleSeed+i*2654435761)>>>0));
-      apply(probe,candidate.action);
-      if(probe.ended&&probe.winner===view.viewerSide)return candidate.action;
-      const moved=R.pieceAt(probe,candidate.action.move.to);
-      // A mutual destruction is never a "safe capture"; in particular, an attacking bomb dies too.
-      if(!moved||moved.side!==view.turn)continue;
-      const threats=R.aiMoves(probe,probe.turn).filter(m=>m.to===candidate.action.move.to);
-      if(!threats.some(m=>combatValue(m.piece,moved.type)>0))return candidate.action;
+      const candidate=candidates[i];
+      let votes=0;
+      for(let w=0;w<worlds.length;w++){
+        const probe=buildWorld(view,random((base+(w*31+i+1)*GOLDEN)>>>0));
+        apply(probe,candidate.action);
+        if(probe.ended&&probe.winner===view.viewerSide){votes++;continue;}
+        const moved=R.pieceAt(probe,candidate.action.move.to);
+        if(!moved||moved.side!==view.turn)continue;
+        const threats=R.aiMoves(probe,probe.turn).filter(m=>m.to===candidate.action.move.to);
+        if(!threats.some(m=>combatValue(m.piece,moved.type,view.remaining,view.viewerSide)>0))votes++;
+      }
+      if(votes>=Math.ceil(worlds.length*0.6))return candidate.action;
     }
     return null;
   }
   function safeEvade(view,seed){
-    const sampleSeed=seed??0x2d3a4b5c;
-    const world=buildWorld(view,random(sampleSeed));
-    const threats=R.aiMoves(world,opposite(view.turn)).filter(m=>{
+    const worlds=sampleWorlds(view,seed??0x2d3a4b5c,5);
+    const base=(seed??0x2d3a4b5c)>>>0;
+    const threatSets=worlds.map(world=>new Set(R.aiMoves(world,opposite(view.turn)).filter(m=>{
       const target=R.pieceAt(world,m.to);
-      return target&&combatValue(m.piece,target.type)>0;
-    });
-    if(!threats.length)return null;
-    const threatened=new Set(threats.map(m=>m.to));
-    const candidates=R.aiMoves(world,view.turn).filter(m=>threatened.has(m.from));
+      return target&&combatValue(m.piece,target.type,view.remaining,view.viewerSide)>0;
+    }).map(m=>m.to)));
+    const threatened=new Set();
+    for(const set of threatSets)for(const pos of set)threatened.add(pos);
+    if(!threatened.size)return null;
+    const candidates=R.aiMoves(worlds[0],view.turn).filter(m=>threatened.has(m.from));
     const safe=[];
     for(let i=0;i<candidates.length;i++){
       const m=candidates[i],action={kind:'move',move:{from:m.from,to:m.to}};
-      const probe=buildWorld(view,random((sampleSeed+0x9e3779b9+i*2654435761)>>>0));
-      apply(probe,action);
-      const moved=R.pieceAt(probe,m.to);
-      if(!moved||moved.side!==view.turn)continue;
-      const replies=R.aiMoves(probe,probe.turn).filter(reply=>reply.to===m.to);
-      if(replies.some(reply=>combatValue(reply.piece,moved.type)>0))continue;
-      const threatenedPiece=R.pieceAt(world,m.from);
+      let votes=0;
+      for(let w=0;w<worlds.length;w++){
+        if(!threatSets[w].has(m.from)){votes++;continue;}
+        const probe=buildWorld(view,random((base+(w*31+i+1)*GOLDEN)>>>0));
+        apply(probe,action);
+        const moved=R.pieceAt(probe,m.to);
+        if(!moved||moved.side!==view.turn)continue;
+        const replies=R.aiMoves(probe,probe.turn).filter(reply=>reply.to===m.to);
+        if(!replies.some(reply=>combatValue(reply.piece,moved.type,view.remaining,view.viewerSide)>0))votes++;
+      }
+      if(votes<Math.ceil(worlds.length*0.6))continue;
+      const piece=view.board[m.from];
       const campBonus=R.isCamp(m.to)?90:0;
-      const survivalBonus=Math.min(VALUE[threatenedPiece?.type]||15,100)*0.08;
-      safe.push({action,score:moveScore(world,{...action,piece:m.piece,target:m.target})+campBonus+survivalBonus});
+      const survivalBonus=Math.min(VALUE[piece?.type]||15,100)*0.08;
+      safe.push({action,score:moveScore(worlds[0],{...action,piece:m.piece,target:m.target})+campBonus+survivalBonus});
     }
     if(!safe.length)return null;
     safe.sort((a,b)=>b.score-a.score);
@@ -218,12 +259,18 @@
   function survivesKnownReply(view,action,seed){
     if(action.kind!=='move')return true;
     const probe=buildWorld(view,random(seed));
+    const attackerBefore=R.pieceAt(probe,action.move.from);
+    const targetBefore=R.pieceAt(probe,action.move.to);
     apply(probe,action);
+    const pub=view.remaining;
     if(probe.ended&&probe.winner===view.viewerSide)return true;
     const moved=R.pieceAt(probe,action.move.to);
-    if(!moved||moved.side!==view.turn)return false;
+    // A deliberate bomb trade is acceptable when it removes a high-value known enemy.
+    if(!moved||moved.side!==view.turn){
+      return attackerBefore?.type==='bomb'&&targetBefore&&VALUE[targetBefore.type]>=VALUE.bomb;
+    }
     const replies=R.aiMoves(probe,probe.turn).filter(m=>m.to===action.move.to);
-    return !replies.some(m=>combatValue(m.piece,moved.type)>0);
+    return !replies.some(m=>combatValue(m.piece,moved.type,pub,view.viewerSide)>0);
   }
   async function chooseAction(view,options={}){
     if(!view||view.phase!=='battle'||view.ended||view.turn!==view.viewerSide)return null;
@@ -238,23 +285,26 @@
       const target=view.board[tactical.move.to],attacker=view.board[tactical.move.from];
       return {...tactical,reason:'用'+R.name(attacker?.type)+'吃掉已知的'+R.name(target?.type)+'，这次交战有利且没有已知反击。'};
     }
-    const visibleThreat=(()=>{
-      const world=buildWorld(view,random(options.seed??0x2d3a4b5c));
-      return R.aiMoves(world,opposite(view.turn)).some(m=>{
+    const bombTrade=R.aiMoves(sampleWorlds(view,options.seed??0x2d3a4b5c,1)[0],view.turn)
+      .filter(m=>m.piece==='bomb'&&m.target&&m.target!=='unknown'&&VALUE[m.target]>=VALUE.bomb)
+      .sort((a,b)=>VALUE[b.target]-VALUE[a.target])[0];
+    if(bombTrade)return {kind:'move',move:{from:bombTrade.from,to:bombTrade.to},reason:'用炸弹与已知的'+R.name(bombTrade.target)+'同归于尽，换取更大的战力优势。'};
+    const visibleThreat=sampleWorlds(view,options.seed??0x2d3a4b5c,5).some(world=>
+      R.aiMoves(world,opposite(view.turn)).some(m=>{
         const target=R.pieceAt(world,m.to);
-        return target&&target.revealed&&target.side===view.turn&&combatValue(m.piece,target.type)>0;
-      });
-    })();
+        return target&&target.revealed&&target.side===view.turn&&combatValue(m.piece,target.type,view.remaining,view.viewerSide)>0;
+      }));
     if(view.hidden.length&&!visibleThreat){
       const pos=flipCandidates(view)[0];
       if(pos)return {kind:'flip',pos,reason:'目前没有明确的安全吃子或紧急避险机会，先翻开暗棋，减少未知信息，避免无目标地走子。'};
     }
     const level=options.level||'standard';
-    const iterations=options.iterations||(level==='advanced'?180:level==='beginner'?32:80);
-    const rng=random(options.seed??Math.floor(Math.random()*0xffffffff));
+    const iterations=options.iterations||(level==='advanced'?240:level==='beginner'?32:80);
+    const baseSeed=options.seed??Math.floor(Math.random()*0xffffffff);
+    const rng=random(baseSeed);
     const tree=new Map();let rootKey=null;
     for(let i=0;i<iterations;i++){
-      const world=buildWorld(view,rng),path=[];let reward=0,finished=false;
+      const world=buildWorld(view,random((baseSeed+i*GOLDEN)>>>0)),path=[];let reward=0,finished=false;
       for(let depth=0;depth<10;depth++){
         if(world.ended){reward=world.winner===view.viewerSide?1:-1;finished=true;break;}
         const current=R.publicState(world,view.viewerSide),key=keyOf(current);
@@ -273,20 +323,28 @@
         apply(world,edge.action);
         if(expand){reward=rollout(world,view.viewerSide,rng,14);finished=true;break;}
       }
-      if(!finished){const current=R.publicState(world,view.viewerSide);reward=rollout(world,view.viewerSide,rng,8);}
+      if(!finished){reward=rollout(world,view.viewerSide,rng,8);}
       for(const {node,edge} of path){node.visits++;edge.visits++;edge.value+=reward;}
       if((i&15)===15)await yieldTurn();
     }
     const root=tree.get(rootKey||keyOf(view));
     if(!root?.edges.length)return null;
     const ranked=root.edges.slice().sort((a,b)=>b.visits-a.visits||(b.value/(b.visits||1))-(a.value/(a.visits||1)));
-    const safe=ranked.filter((edge,i)=>survivesKnownReply(view,edge.action,(options.seed??0x6a09e667)+i*2654435761>>>0));
+    const sharedSeed=(options.seed??0x6a09e667)>>>0;
+    const safe=ranked.filter(edge=>{
+      // Every candidate is validated against the same set of worlds for fair comparison.
+      for(let w=0;w<3;w++){
+        if(!survivesKnownReply(view,edge.action,(sharedSeed+w*GOLDEN)>>>0))return false;
+      }
+      return true;
+    });
     if(!safe.length)return null;
     const action=safe[0].action;
     if(action.kind==='flip')return {...action,reason:'搜索认为翻开这枚暗棋比当前可选移动更有价值，可以获得新的公开信息。'};
     const attacker=view.board[action.move.from],target=view.board[action.move.to];
     let reason='暗棋已无可翻，调整'+R.name(attacker?.type)+'的位置，改善后续行动路线。';
-    if(target?.kind==='known')reason='攻击已知的'+R.name(target.type)+'，争取有利交战。';
+    if(target?.kind==='known'&&attacker?.type==='bomb')reason='用炸弹与已知的'+R.name(target.type)+'同归于尽，换取更大的战力优势。';
+    else if(target?.kind==='known')reason='攻击已知的'+R.name(target.type)+'，争取有利交战。';
     else if(R.isCamp(action.move.to))reason='进入行营，利用安全位置保护'+R.name(attacker?.type)+'。';
     else reason='沿铁路或公路调整'+R.name(attacker?.type)+'的位置，寻找下一步有价值的攻击机会。';
     return {...action,reason};
