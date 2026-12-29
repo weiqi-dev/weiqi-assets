@@ -104,16 +104,29 @@ test('bomb attacking a non-flag piece removes both pieces and records both losse
   assert.equal(R.assertState(s), true);
 });
 
-test('a non-engineer hitting a mine dies while the mine remains', () => {
+test('a non-engineer cannot attack a revealed mine', () => {
   const s = fixture();
   position(s, 'red', 'commander', '3,0');
   const mine = position(s, 'blue', 'mine', '3,1');
-  const record = R.move(s, {from:'3,0',to:'3,1'});
-  assert.equal(record.result, '触雷阵亡');
-  assert.equal(record.removed.length, 1);
+  assert.equal(R.legalMoves(s, 'red').some(m => m.from === '3,0' && m.to === '3,1'), false);
+  assert.throws(() => R.move(s, {from:'3,0',to:'3,1'}), /不合法的行棋/);
   assert.equal(mine.alive, true);
   assert.equal(mine.pos, '3,1');
   assert.equal(R.pieceAt(s, '3,1').id, mine.id);
+  assert.equal(R.assertState(s), true);
+});
+
+test('a bomb can detonate a revealed mine and both are removed', () => {
+  const s = fixture();
+  position(s, 'red', 'bomb', '3,0');
+  const mine = position(s, 'blue', 'mine', '3,1');
+  assert.ok(R.legalMoves(s, 'red').some(m => m.from === '3,0' && m.to === '3,1'));
+  const record = R.move(s, {from:'3,0',to:'3,1'});
+  assert.equal(record.result, '炸弹同归于尽');
+  assert.equal(record.removed.length, 2);
+  assert.equal(mine.alive, false);
+  assert.equal(R.pieceAt(s, '3,0'), null);
+  assert.equal(R.pieceAt(s, '3,1'), null);
   assert.equal(R.assertState(s), true);
 });
 
@@ -159,16 +172,17 @@ test('top and bottom headquarters rows are connected by roads', () => {
   }
 });
 
-test('outer vertical railway stops at the first and last actual rail stations', () => {
-  for (const [outer, inner] of [['0,0','1,0'],['0,4','1,4'],['11,0','10,0'],['11,4','10,4']]) {
-    assert.equal(R.railEdge(outer, inner), false, outer+' is not connected by railway to '+inner);
-    assert.equal(R.railEdge(inner, outer), false, inner+' has no railway extension to '+outer);
+test('outer vertical railway reaches all edge-row corner stations', () => {
+  for (const [outer, inner, far] of [['0,0','1,0','2,0'],['0,4','1,4','2,4'],['11,0','10,0','9,0'],['11,4','10,4','9,4']]) {
+    assert.equal(R.railEdge(outer, inner), true, outer+' is connected by railway to '+inner);
+    assert.equal(R.railEdge(inner, outer), true, inner+' has railway extension to '+outer);
     const s = fixture();
     position(s, 'red', 'division', outer);
-    assert.equal(R.legalMoves(s, 'red').some(m => m.from === outer && m.to === inner), false,
-      'ordinary edge-row piece cannot enter the outer railway');
-    assert.equal(R.legalMoves(s, 'red').some(m => m.from === outer && m.to === (outer.startsWith('0,')?'2,':'9,')+outer.split(',')[1]), false,
-      'ordinary edge-row piece cannot pass through a nonexistent railway connection');
+    const moves = R.legalMoves(s, 'red');
+    assert.ok(moves.some(m => m.from === outer && m.to === inner),
+      'ordinary edge-row piece enters the outer railway');
+    assert.ok(moves.some(m => m.from === outer && m.to === far),
+      'ordinary edge-row piece travels along the outer railway');
   }
   for (const [hq, station] of [['0,1','1,1'],['0,3','1,3'],['11,1','10,1'],['11,3','10,3']]) {
     const s = fixture();

@@ -20,7 +20,7 @@
     if(ar===br&&Math.abs(ac-bc)===1&&railRows.has(ar))return true;
     if(ac===bc&&Math.abs(ar-br)===1){
       const lo=Math.min(ar,br),hi=Math.max(ar,br);
-      if((ac===0||ac===4)&&lo>=1&&hi<=10)return true;
+      if((ac===0||ac===4)&&lo>=0&&hi<=11)return true;
       if(ac===2&&lo===5&&hi===6)return true;
     }
     return false;
@@ -70,7 +70,7 @@
   function minesLost(s,side){return s.pieces.filter(p=>p.side===side&&p.type==='mine'&&!p.alive).length;}
   function legalMoves(s,side){
     const moves=[];
-    const push=(p,to)=>{if(to===p.pos)return false;const target=pieceAt(s,to);if(target&&!target.revealed)return false;if(target&&target.side===side)return false;if(target&&isCamp(to))return false;if(target&&target.type==='flag'&&minesLost(s,target.side)<3)return false;moves.push({id:p.pos+'>'+to,from:p.pos,to,piece:p.type,target:target?.type||null});return !!target;};
+    const push=(p,to)=>{if(to===p.pos)return false;const target=pieceAt(s,to);if(target&&!target.revealed)return false;if(target&&target.side===side)return false;if(target&&isCamp(to))return false;if(target&&target.type==='flag'&&minesLost(s,target.side)<3)return false;if(target&&target.type==='mine'&&p.type!=='engineer'&&p.type!=='bomb')return false;moves.push({id:p.pos+'>'+to,from:p.pos,to,piece:p.type,target:target?.type||null});return !!target;};
     for(const p of s.pieces.filter(x=>x.alive&&x.revealed&&x.side===side&&x.type!=='flag'&&x.type!=='mine')){
       const [r,c]=parse(p.pos);
       for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
@@ -130,7 +130,7 @@
         remove(s,attacker,record);remove(s,defender,record);record.result='炸弹同归于尽';
       }else if(defender.type==='mine'){
         if(attacker.type==='engineer'){remove(s,defender,record);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;record.result='工兵排雷成功';}
-        else{remove(s,attacker,record);record.result='触雷阵亡';}
+        else{throw Error('不合法的行棋');}
       }else if(attacker.rank>defender.rank){remove(s,defender,record);delete s.board[attacker.pos];attacker.pos=action.to;s.board[action.to]=attacker.id;record.result='进攻方胜';}
       else if(attacker.rank<defender.rank){remove(s,attacker,record);record.result='防守方胜';}
       else{remove(s,attacker,record);remove(s,defender,record);record.result='同级同归于尽';}

@@ -76,7 +76,7 @@
     if(target==='flag')return 10000;
     const av=VALUE[attacker]||15,tv=VALUE[target]||15;
     if(attacker==='bomb'||target==='bomb')return target==='bomb'?-av:tv-av;
-    if(target==='mine')return attacker==='engineer'?tv*1.35:-av*1.2;
+    if(target==='mine')return attacker==='engineer'?tv*1.35:(attacker==='bomb'?tv-av:-99999);
     const ar=R.TYPES[attacker].rank,tr=R.TYPES[target].rank;
     if(ar>tr)return tv-av*0.08;
     if(ar<tr)return -av;

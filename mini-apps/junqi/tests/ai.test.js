@@ -250,7 +250,7 @@ test('AI resigns instead of sacrificing its two trapped pieces when every move l
 });
 
 
-test('AI never proposes the false railway jump from an outer headquarters row', () => {
+test('AI can travel along the outer railway from an edge-row corner', () => {
   const game = R.createGame();
   game.phase = 'battle'; game.turn = 'blue'; game.humanSide = 'red'; game.aiSide = 'blue';
   game.board = {};
@@ -259,6 +259,7 @@ test('AI never proposes the false railway jump from an outer headquarters row', 
   Object.assign(piece, {alive:true,pos:'0,0',revealed:true});
   game.board['0,0'] = piece.id;
   const moves = R.aiMoves(game, 'blue');
-  assert.equal(moves.some(m => m.from === '0,0' && (m.to === '1,0' || m.to === '2,0')), false);
-  assert.throws(() => R.move(game, {from:'0,0',to:'2,0'}), /不合法的行棋/);
+  assert.ok(moves.some(m => m.from === '0,0' && m.to === '1,0'));
+  assert.ok(moves.some(m => m.from === '0,0' && m.to === '2,0'));
+  assert.equal(R.assertState(game), true);
 });
