@@ -3,7 +3,7 @@
   "name": "AI说题",
   "description": "使用 V3/V4 本地模型理解围棋题目；V4 附逐手规则事实核验，包括对方共享气位、提子、打吃、连接、眼形和劫点，LLM 依据核验事实整理说题。",
   "type": "miniapp",
-  "version": "1.0.42",
+  "version": "1.0.43",
   "entry": "index.html",
   "category": "围棋",
   "files": [
