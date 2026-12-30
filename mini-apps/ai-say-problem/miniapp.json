@@ -3,7 +3,7 @@
   "name": "AI说题",
   "description": "使用 V3/V4 本地模型理解围棋题目，再由 LLM 说题；V4 概念预测作为待核验线索，支持历史记录、Good/Bad 反馈及选填文字说明。",
   "type": "miniapp",
-  "version": "1.0.31",
+  "version": "1.0.32",
   "entry": "index.html",
   "category": "围棋",
   "files": [
