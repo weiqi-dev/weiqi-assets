@@ -214,3 +214,24 @@ h2 { margin: 0; font-size: 16px; }
 .feedback-submit { align-self: flex-start; min-height: 34px !important; padding: 0 13px !important; color: #fff; background: var(--green); font-size: 12px; }
 .feedback-submit:disabled { opacity: .4; }
 .feedback-comment { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Coordinate highlight follows the color of the stone at the selected point. */
+.board-coordinate-highlight {
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.28);
+}
+.board-coordinate-highlight.black {
+  background: rgba(18, 20, 19, .72);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.42), 0 1px 3px rgba(0,0,0,.3);
+}
+.board-coordinate-highlight.white {
+  background: rgba(255,255,255,.9);
+  box-shadow: inset 0 0 0 1px rgba(35,38,34,.34), 0 1px 3px rgba(0,0,0,.28);
+}
+/* Keep both feedback actions at the same compact height. */
+.feedback-actions button.feedback-submit {
+  height: 34px;
+  min-height: 34px !important;
+  padding: 0 13px !important;
+  line-height: 1;
+}
