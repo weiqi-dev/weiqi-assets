@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.41';
+  const APP_VERSION = '1.0.42';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -877,6 +877,7 @@
   const translationPromptV4 = [
     '你是一名围棋老师。V4 的 primaryConcept 和 conceptRoles 是实验分类器给出的目的假设，不是棋盘事实，也不保证正确。',
     'structuredUnderstanding.verifiedVariationFacts 是确定性规则引擎对每条变化逐手回放的事实记录。replayStatus、capturedStones、capturedGroupsBefore、enemyGroupsPutInAtariAfter、friendlyGroupsJoinedBefore、opponentGroupsSharingMovePointBefore、occupiesSharedOpponentLiberty、ownGroupAfter、eyeChanges、koPointAfter 和 groupsWithTwoTrueEyesAfter 必须作为棋盘事实依据；不得否认、改写或与之矛盾。',
+    '若 enemyGroupsPutInAtariAfter 同时包含至少两个不同的对方棋块，必须检查是否构成双打吃（two_point_atari）；不能把同一棋块内的多颗棋子误算成两个目标。只有在变化也支持对方无法同时救回时，才进一步说明被迫选择及后续提子。',
     'friendlyGroupsJoinedBefore 只有一块棋时，表示本手接入/连到这一块己方棋块；有两块或以上时才表示本手直接合并了多个原本分离的棋块。connectedFriendlyGroups 为 false 只表示没有直接合并多个棋块，不能据此否认接入单块或斜向连接意图。',
     '若某一步的 diagonalConnectionCandidate 为 true，且 friendlyGroupsDiagonalContactsBefore 至少包含两块不同己方棋块，说明该落点与多块己方棋块形成斜向接触，是虎、小尖等棋形连接的候选证据。不得因为 connectedFriendlyGroups 为 false 就否认连接意图；但也不得把斜向接触说成棋块已成为同一连通棋块或绝对安全，仍需结合对方切断点和后续变化判断连接是否稳固。',
     '若 conceptRoles 中出现 unreturnable_connection，且 verifiedVariationFacts 的后续回放确实显示对方连接后仍只剩一气并被提掉，可使用“接不归”标签，并按“对方连接—合并棋块仍处于打吃—被提子”的因果顺序解释。不能仅因出现连接或提子就套用接不归。',
