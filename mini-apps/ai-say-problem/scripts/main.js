@@ -325,10 +325,15 @@
       if (point) {
         const marker = document.createElement('span');
         const stone = position.stones.find(item => Number(item.x) === point.x && Number(item.y) === point.y);
-        const color = stone?.color || (position.nextPlayer === 'white' ? 'white' : 'black');
+        const puzzle = currentPosition === position ? currentPuzzle : history.find(item => item.position === position)?.puzzle;
+        const playedMove = (puzzle?.variations || []).flatMap(variation => variation.moves || [])
+          .find(move => move.kind === 'play' && move.x === point.x && move.y === point.y);
+        const color = stone?.color || playedMove?.color || (position.nextPlayer === 'white' ? 'white' : 'black');
+        const boardSize = Number(position.boardSize) || 19;
         marker.className = 'board-coordinate-highlight ' + color;
-        marker.style.left = ((point.x + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
-        marker.style.top = ((point.y + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
+        marker.style.width = (50 / (boardSize + 1)) + '%';
+        marker.style.left = ((point.x + 1) / (boardSize + 1) * 100) + '%';
+        marker.style.top = ((point.y + 1) / (boardSize + 1) * 100) + '%';
         element.append(marker);
       }
     } catch {
