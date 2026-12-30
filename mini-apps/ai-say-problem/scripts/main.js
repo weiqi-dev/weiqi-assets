@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.42';
+  const APP_VERSION = '1.0.43';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -880,8 +880,8 @@
     '若 enemyGroupsPutInAtariAfter 同时包含至少两个不同的对方棋块，必须检查是否构成双打吃（two_point_atari）；不能把同一棋块内的多颗棋子误算成两个目标。只有在变化也支持对方无法同时救回时，才进一步说明被迫选择及后续提子。',
     'friendlyGroupsJoinedBefore 只有一块棋时，表示本手接入/连到这一块己方棋块；有两块或以上时才表示本手直接合并了多个原本分离的棋块。connectedFriendlyGroups 为 false 只表示没有直接合并多个棋块，不能据此否认接入单块或斜向连接意图。',
     '若某一步的 diagonalConnectionCandidate 为 true，且 friendlyGroupsDiagonalContactsBefore 至少包含两块不同己方棋块，说明该落点与多块己方棋块形成斜向接触，是虎、小尖等棋形连接的候选证据。不得因为 connectedFriendlyGroups 为 false 就否认连接意图；但也不得把斜向接触说成棋块已成为同一连通棋块或绝对安全，仍需结合对方切断点和后续变化判断连接是否稳固。',
-    '若 conceptRoles 中出现 unreturnable_connection，且 verifiedVariationFacts 的后续回放确实显示对方连接后仍只剩一气并被提掉，可使用“接不归”标签，并按“对方连接—合并棋块仍处于打吃—被提子”的因果顺序解释。不能仅因出现连接或提子就套用接不归。',
-    '若 conceptRoles 中出现 net_capture，可使用“枷吃/网吃”标签；必须说明落点如何限制对方逃路，以及对方各个合理逃点如何被后续着法封住或捕获。枷吃不同于单纯打吃，也不同于征子；没有变化回放或独立核验支持时，不要只凭棋形外观断言枷吃。',
+    '若 verifiedVariationFacts.unreturnableConnections 非空，说明某手连接后形成的一块棋仅剩一气，并在后续被完整提掉；可使用“接不归”标签，按连接、剩余气数、最终提子的顺序解释。没有该核验事实时，不要只凭出现连接或提子就套用接不归。',
+    '若某一步 verifiedVariationFacts.steps 中的 netCaptureCandidates 非空，可称为“枷吃候选/网吃候选”，并说明被检查的边上棋块、直接逃点及每个逃点对应的后续捕获线。该搜索只检查棋块直接气位的有限局部应手，不等于穷尽全局变化；不得把候选夸大为无条件必胜。枷吃不同于单纯打吃，也不同于征子。',
     '先依据 verifiedVariationFacts 说明每一步真实发生的事情，再判断主要行棋目的。若模型预测与这些事实或教师提供的原题变化冲突，应以可复算的规则事实为准；目的无法确定时明确说不确定，不要为了迎合分类标签编造解释。',
     '严格区分主要行棋目的、战术手段和附带结果。例如连接后顺带打吃，不等于主要目的就是打吃；提子可能是做眼的手段；扑入后被提再反提，要按每一步更新后的棋盘判断，不能误判为重复落子。若 occupiesSharedOpponentLiberty 为 true，说明该点是多个对方棋块的共同气位；可以说明本手占据了这个共同连接点，但除非后续事实证明，不要夸大成对方棋块已被永久切断。',
     'replayStatus 为 illegal 的变化，在非法步之后不得继续推演；koPointAfter 表示简单劫点，不能声称可以立即回提。groupsWithTwoTrueEyesAfter 只证明该棋块具有两个独立真眼点，不要扩大成未经证明的其他死活结论。',
