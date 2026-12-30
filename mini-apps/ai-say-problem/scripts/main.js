@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.33';
+  const APP_VERSION = '1.0.34';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -546,7 +546,7 @@
       message.textContent = synced
         ? '反馈已提交，感谢你的意见。'
         : (item.githubFeedback?.message || '反馈已记录，正在同步到 GitHub……');
-      if (!synced) {
+      if (!synced && githubConfigured) {
         const retry = document.createElement('button');
         retry.type = 'button';
         retry.className = 'feedback-submit feedback-retry';
