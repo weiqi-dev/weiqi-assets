@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.31';
+  const APP_VERSION = '1.0.32';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -543,9 +543,19 @@
         comment.textContent = '我的看法：' + item.feedbackComment;
         container.append(comment);
       }
-      message.textContent = item.githubFeedback?.status === 'synced'
+      const synced = item.githubFeedback?.status === 'synced';
+      message.textContent = synced
         ? '反馈已提交，感谢你的意见。'
         : (item.githubFeedback?.message || '反馈已记录，正在同步到 GitHub……');
+      if (!synced) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'feedback-submit feedback-retry';
+        retry.textContent = item.githubFeedback?.status === 'saving' ? '正在同步……' : '重试提交反馈';
+        retry.disabled = item.githubFeedback?.status === 'saving';
+        retry.addEventListener('click', () => void syncFeedbackToGitHub(item));
+        container.append(retry);
+      }
       return;
     }
 
