@@ -839,7 +839,8 @@
     '结构化理解才是本次说题的判断来源。不要自行重新分析棋盘，不要擅自纠正、补充或替换模型结论；模型可能理解错误，必须忠实呈现。',
     '请用自然语言解释 mainPoint、entities、relationships 和 variationAnalyses 中的内容，讲清楚模型认为的关键因果。',
     '如果 uncertainty.level 为 high 或 abstain，或 completeness.status 不是 complete，必须明确说明模型的不确定或缺失，不要把猜测包装成确定结论。',
-    '坐标从 0 开始，x 从左向右，y 从上向下。'
+    '坐标从 0 开始，x 从左向右，y 从上向下。',
+    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
   ].join('\n');
 
   const translationPromptV2 = [
@@ -851,6 +852,7 @@
     'variationAnalyses 按原题变化逐条对应。assessment：works=成立；fails=不成立；unresolved=无法判断。consequence：connection_maintained=保持或完成连接；opponent_connection_prevented=阻止对方连接；groups_separated=棋块被分断；opponent_put_in_atari=对方被打吃；stones_captured=提子；group_saved=救活己方棋块；group_escapes=棋块成功出逃；extension_blocked=阻止对方延伸；other=其他结果；unresolved=结果不确定。',
     'uncertainty：confident=模型有把握；partial=部分判断不确定；abstain=模型放弃判断。必须如实表达，不得把不确定说成确定。',
     '坐标从 0 开始，x 从左向右，y 从上向下。不得根据原题中答案变化的正确/错误标记推断模型结论；只忠实解释结构化输出。',
+    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
     '如果字段为 other、unresolved 或 abstain，明确说明模型没有给出足够确定的结论，不要自行补全棋理。'
   ].join('\n');
 
@@ -863,6 +865,7 @@
     '术语按棋形使用：atari 是打吃，capture 是实际提子，connect 是连接己方棋块，cut 是分断对方棋块，escape 是出逃，defend 是防守，attack 是攻击，make_eyes 是做眼，block 是挡住具体目标，extend 是延伸。打吃不等于提子，挡住不等于连接。',
     '只使用结构化理解明确支持的棋盘事实。若没有提供被提棋子数量、具体气数或后续应手，不要自行推算或编造；可以只说明已确认的关键结果。',
     '变化按原题顺序简要比较，不能根据原题正确/错误标记反推模型结论。坐标从 0 开始，x 从左向右，y 从上向下。',
+    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
     '只输出说题正文。'
   ].join('\n');
 
