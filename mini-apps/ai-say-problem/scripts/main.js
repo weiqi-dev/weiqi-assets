@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.43';
+  const APP_VERSION = '1.0.44';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -898,6 +898,32 @@
         ? translationPromptV2
         : translationPromptV1;
 
+  const clonePositionSnapshot = (position) => ({
+    boardSize: Number(position.boardSize),
+    nextPlayer: position.nextPlayer,
+    stones: (position.stones || []).map(stone => ({
+      x: Number(stone.x), y: Number(stone.y), color: stone.color
+    }))
+  });
+
+  const clonePuzzleSnapshot = (puzzle) => puzzle ? ({
+    problemId: puzzle.problemId,
+    sourceReference: puzzle.sourceReference,
+    title: puzzle.title,
+    puzzleType: puzzle.puzzleType,
+    difficulty: puzzle.difficulty,
+    date: puzzle.date,
+    boardSize: puzzle.boardSize,
+    nextPlayer: puzzle.nextPlayer,
+    stones: (puzzle.stones || []).map(stone => ({
+      x: Number(stone.x), y: Number(stone.y), color: stone.color
+    })),
+    variations: (puzzle.variations || []).map(variation => ({
+      ...variation,
+      moves: (variation.moves || []).map(move => ({ ...move }))
+    }))
+  }) : null;
+
   const translationProblemSnapshot = (item) => {
     const snapshot = problemSnapshot(item);
     snapshot.variations = snapshot.variations.map(variation => ({
@@ -923,21 +949,29 @@
       if (!modelStatus.available) {
         throw new Error(modelStatus.error || '实验模型尚未安装，暂时无法进行神经网络说题。');
       }
+      // Keep the inference input and the saved record independent. A host/model
+      // implementation must not mutate the caller's board or variation arrays.
+      const savedPosition = clonePositionSnapshot(position);
+      const savedPuzzle = clonePuzzleSnapshot(puzzle);
       const modelInput = {
-        problemId: puzzle?.problemId || '',
-        boardSize: position.boardSize,
-        nextPlayer: position.nextPlayer,
-        stones: position.stones,
-        variations: Array.isArray(puzzle?.variations) ? puzzle.variations.map(variation => ({
-          id: variation.id,
+        problemId: savedPuzzle?.problemId || '',
+        boardSize: savedPosition.boardSize,
+        nextPlayer: savedPosition.nextPlayer,
+        stones: savedPosition.stones.map(stone => ({ ...stone })),
+        variations: (savedPuzzle?.variations || []).map(variation => ({
+          id: variation.id || variation.variationId,
           role: variation.role,
-          moves: variation.moves
-        })) : []
+          moves: variation.moves.map(move => ({ ...move }))
+        }))
       };
       if (!modelInput.problemId || !modelInput.variations.length) {
         throw new Error('原题缺少稳定题目 ID 或答案变化，不能运行实验模型。');
       }
+      const modelInputBeforeInference = JSON.stringify(modelInput);
       const inference = await window.miniapp.explainer.analyze(modelInput);
+      if (JSON.stringify(modelInput) !== modelInputBeforeInference) {
+        throw new Error('模型推理过程中修改了输入局面；为防止棋盘记录与规则事实不一致，本次结果未保存，请重试。');
+      }
       const structuredOutput = inference.understanding;
       const model = {
         ...(structuredOutput?.model || {}),
@@ -955,7 +989,7 @@
           const translated = await window.miniapp.llm.execute({
             prompt,
             input: {
-              problem: translationProblemSnapshot({ position, puzzle, type: metadata.type, difficulty: metadata.difficulty }),
+              problem: translationProblemSnapshot({ position: savedPosition, puzzle: savedPuzzle, type: metadata.type, difficulty: metadata.difficulty }),
               structuredUnderstanding: structuredOutput
             }
           });
@@ -973,7 +1007,7 @@
             JSON.stringify(structuredOutput, null, 2);
         }
       }
-      const item = await saveHistory(analysis, position, metadata, puzzle, model, structuredOutput, translationModel, prompt);
+      const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, prompt);
       renderStructuredOutput(item, structuredDetails, structuredContent);
       renderModelMeta(item, modelMeta);
       renderFeedback(item, feedbackActions, feedbackStatus);
