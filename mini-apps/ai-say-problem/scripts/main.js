@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.44';
+  const APP_VERSION = '1.0.45';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -881,6 +881,7 @@
     'friendlyGroupsJoinedBefore 只有一块棋时，表示本手接入/连到这一块己方棋块；有两块或以上时才表示本手直接合并了多个原本分离的棋块。connectedFriendlyGroups 为 false 只表示没有直接合并多个棋块，不能据此否认接入单块或斜向连接意图。',
     '若某一步的 diagonalConnectionCandidate 为 true，且 friendlyGroupsDiagonalContactsBefore 至少包含两块不同己方棋块，说明该落点与多块己方棋块形成斜向接触，是虎、小尖等棋形连接的候选证据。不得因为 connectedFriendlyGroups 为 false 就否认连接意图；但也不得把斜向接触说成棋块已成为同一连通棋块或绝对安全，仍需结合对方切断点和后续变化判断连接是否稳固。',
     '若 verifiedVariationFacts.unreturnableConnections 非空，说明某手连接后形成的一块棋仅剩一气，并在后续被完整提掉；可使用“接不归”标签，按连接、剩余气数、最终提子的顺序解释。没有该核验事实时，不要只凭出现连接或提子就套用接不归。',
+    '若 verifiedVariationFacts.snapbackSequences 非空，说明先有一手扑入/送吃，随后被对方提掉，再在同一点反提对方多子；可使用“扑后反提/倒扑”标签，按扑入、被提、同点反提的顺序解释，并准确说明反提子数。不要把它简化成普通提子或连接。',
     '若某一步 verifiedVariationFacts.steps 中的 netCaptureCandidates 非空，可称为“枷吃候选/网吃候选”，并说明被检查的边上棋块、直接逃点及每个逃点对应的后续捕获线。该搜索只检查棋块直接气位的有限局部应手，不等于穷尽全局变化；不得把候选夸大为无条件必胜。枷吃不同于单纯打吃，也不同于征子。',
     '先依据 verifiedVariationFacts 说明每一步真实发生的事情，再判断主要行棋目的。若模型预测与这些事实或教师提供的原题变化冲突，应以可复算的规则事实为准；目的无法确定时明确说不确定，不要为了迎合分类标签编造解释。',
     '严格区分主要行棋目的、战术手段和附带结果。例如连接后顺带打吃，不等于主要目的就是打吃；提子可能是做眼的手段；扑入后被提再反提，要按每一步更新后的棋盘判断，不能误判为重复落子。若 occupiesSharedOpponentLiberty 为 true，说明该点是多个对方棋块的共同气位；可以说明本手占据了这个共同连接点，但除非后续事实证明，不要夸大成对方棋块已被永久切断。',
