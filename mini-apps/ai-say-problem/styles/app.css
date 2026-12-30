@@ -38,7 +38,7 @@ h2 { margin: 0; font-size: 16px; }
 .position-panel { padding: 14px; }
 .board { position: relative; display: block; width: calc(100% + 20px); max-width: 660px; margin: 0 -10px; border-radius: 10px; overflow: hidden; }
 .board-host-image { display: block; width: 100%; height: auto; }
-.board-coordinate-highlight { position: absolute; width: 5.2%; aspect-ratio: 1; border: 2px solid #4285f4; border-radius: 50%; background: rgba(66,133,244,.18); transform: translate(-50%,-50%); pointer-events: none; }
+.board-coordinate-highlight { position: absolute; width: 2.5%; aspect-ratio: 1; border: 2px solid #4285f4; border-radius: 50%; background: rgba(66,133,244,.18); transform: translate(-50%,-50%); pointer-events: none; }
 .board-unavailable { margin: 0; padding: 28px 12px; color: var(--muted); text-align: center; font-size: 12px; background: #f7f5ef; }
 .go-board-canvas { display: block; width: 100%; height: auto; margin: 0 auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); background: #DCB35C; }
 .coordinate-link { display: inline; width: auto; min-height: 0; margin: 0 1px; padding: 0 3px; border: 0; border-radius: 4px; color: #4338ca; background: #eef1ff; font: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; vertical-align: baseline; }
