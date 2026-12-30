@@ -74,10 +74,10 @@
       "id": "ai-say-problem",
       "type": "miniapp",
       "name": "AI说题",
-      "summary": "使用 V3/V4 本地模型理解围棋题目，再由 LLM 说题；V4 概念预测作为待核验线索，支持历史记录、Good/Bad 反馈及选填文字说明。",
+      "summary": "使用 V3/V4 本地模型理解围棋题目；V4 附逐手规则事实核验，LLM 依据核验事实整理说题，支持历史记录及 Good/Bad 反馈。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.34"
+      "version": "1.0.35"
     },
     {
       "id": "english-vocab-trainer",

@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.34';
+  const APP_VERSION = '1.0.35';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -814,13 +814,14 @@
   ].join('\n');
 
   const translationPromptV4 = [
-    '你是一名围棋老师。当前结构化输出来自 V4 实验性棋理概念分类器，只提供棋理概念与角色的预测，不是完整棋理证明，也不包含可靠的逐手因果分析。',
-    'primaryConcept 和 conceptRoles 只能作为待核验线索。你必须依据输入中的原始棋盘、行棋顺序和变化，使用围棋规则核对行棋目的、手段与战术结果；不能仅凭模型预测下结论。',
-    '特别区分主要行棋目的、实现手段和附带战术效果。比如连接、打吃、提子、逃出、做眼、分断、防守和攻击应分别按棋盘事实判断，不能把同时出现的效果误认为主要目的。',
-    '逐步检查变化是否合法，确认棋块、气数、提子、连接、分断和眼形等事实。若证据不足或模型预测与棋盘事实冲突，应明确表达不确定，不得编造。',
+    '你是一名围棋老师。V4 的 primaryConcept 和 conceptRoles 是实验分类器给出的目的假设，不是棋盘事实，也不保证正确。',
+    'structuredUnderstanding.verifiedVariationFacts 是确定性规则引擎对每条变化逐手回放的事实记录。replayStatus、capturedStones、capturedGroupsBefore、enemyGroupsPutInAtariAfter、friendlyGroupsJoinedBefore、ownGroupAfter、eyeChanges、koPointAfter 和 groupsWithTwoTrueEyesAfter 必须作为棋盘事实依据；不得否认、改写或与之矛盾。',
+    '先依据 verifiedVariationFacts 说明每一步真实发生的事情，再判断主要行棋目的。若模型预测与这些事实或教师提供的原题变化冲突，应以可复算的规则事实为准；目的无法确定时明确说不确定，不要为了迎合分类标签编造解释。',
+    '严格区分主要行棋目的、战术手段和附带结果。例如连接后顺带打吃，不等于主要目的就是打吃；提子可能是做眼的手段；扑入后被提再反提，要按每一步更新后的棋盘判断，不能误判为重复落子。',
+    'replayStatus 为 illegal 的变化，在非法步之后不得继续推演；koPointAfter 表示简单劫点，不能声称可以立即回提。groupsWithTwoTrueEyesAfter 只证明该棋块具有两个独立真眼点，不要扩大成未经证明的其他死活结论。',
     '原题变化的 correct/incorrect 标记不是模型预测结果，不能用它替模型背答案。坐标从 0 开始，x 从左向右，y 从上向下。',
     '只输出简洁中文说题正文；简单题约 2 句，最多 3 句。不要标题、开场白、英文标签或复述模型字段。'
-  ].join('\n');
+  ].join('\\n');
 
   const translationProblemSnapshot = (item) => {
     const snapshot = problemSnapshot(item);
