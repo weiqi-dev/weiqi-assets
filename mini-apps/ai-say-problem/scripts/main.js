@@ -25,7 +25,7 @@
   if (modelButton) {
     modelButton.addEventListener('click', () => window.miniapp?.explainer?.openModelDialog?.());
   }
-  const APP_VERSION = '1.0.48';
+  const APP_VERSION = '1.0.49';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
