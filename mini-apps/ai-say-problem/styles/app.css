@@ -22,7 +22,10 @@ button, select { font: inherit; }
 .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: .16em; }
 h1 { margin: 0; font-size: 28px; letter-spacing: .04em; }
 .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
-.seal { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #b9c5b5; border-radius: 15px; color: var(--green); font-size: 23px; transform: rotate(4deg); }
+.seal { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid #b9c5b5; border-radius: 15px; background: var(--panel); color: var(--green); font-size: 23px; line-height: 1; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.seal:hover { border-color: var(--green); background: #eaf0e8; }
+.seal:active { background: #dde8db; }
+.seal:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .panel { padding: 17px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); box-shadow: 0 5px 18px rgba(67, 59, 42, .035); }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 label { display: grid; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 650; }
@@ -211,7 +214,7 @@ h2 { margin: 0; font-size: 16px; }
 .feedback-icon-button.feedback-correct.selected { color: #315a3b; border-color: #9eb69d; background: #e8f0e7; }
 .feedback-icon-button.feedback-incorrect.selected { color: #815044; border-color: #d7aaa0; background: #f5eae5; }
 .feedback-comment-input { width: 100%; min-height: 58px; resize: vertical; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 12px; line-height: 1.6; outline-color: var(--green); }
-.feedback-submit { align-self: flex-start; min-height: 34px !important; padding: 0 13px !important; color: #fff; background: var(--green); font-size: 12px; }
+.feedback-submit { align-self: flex-start; height: 26px; min-height: 26px !important; padding: 0 10px !important; color: #fff; background: var(--green); font-size: 12px; line-height: 1; }
 .feedback-submit:disabled { opacity: .4; }
 .feedback-comment { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -230,8 +233,8 @@ h2 { margin: 0; font-size: 16px; }
 }
 /* Keep both feedback actions at the same compact height. */
 .feedback-actions button.feedback-submit {
-  height: 34px;
-  min-height: 34px !important;
-  padding: 0 13px !important;
+  height: 26px;
+  min-height: 26px !important;
+  padding: 0 10px !important;
   line-height: 1;
 }
