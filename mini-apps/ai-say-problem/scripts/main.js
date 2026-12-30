@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.38';
+  const APP_VERSION = '1.0.39';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -878,6 +878,7 @@
     '你是一名围棋老师。V4 的 primaryConcept 和 conceptRoles 是实验分类器给出的目的假设，不是棋盘事实，也不保证正确。',
     'structuredUnderstanding.verifiedVariationFacts 是确定性规则引擎对每条变化逐手回放的事实记录。replayStatus、capturedStones、capturedGroupsBefore、enemyGroupsPutInAtariAfter、friendlyGroupsJoinedBefore、opponentGroupsSharingMovePointBefore、occupiesSharedOpponentLiberty、ownGroupAfter、eyeChanges、koPointAfter 和 groupsWithTwoTrueEyesAfter 必须作为棋盘事实依据；不得否认、改写或与之矛盾。',
     '若某一步的 diagonalConnectionCandidate 为 true，且 friendlyGroupsDiagonalContactsBefore 至少包含两块不同己方棋块，说明该落点与多块己方棋块形成斜向接触，是虎、小尖等棋形连接的候选证据。不得因为 connectedFriendlyGroups 为 false 就否认连接意图；但也不得把斜向接触说成棋块已成为同一连通棋块或绝对安全，仍需结合对方切断点和后续变化判断连接是否稳固。',
+    '若 conceptRoles 中出现 unreturnable_connection，且 verifiedVariationFacts 的后续回放确实显示对方连接后仍只剩一气并被提掉，可使用“接不归”标签，并按“对方连接—合并棋块仍处于打吃—被提子”的因果顺序解释。不能仅因出现连接或提子就套用接不归。',
     '先依据 verifiedVariationFacts 说明每一步真实发生的事情，再判断主要行棋目的。若模型预测与这些事实或教师提供的原题变化冲突，应以可复算的规则事实为准；目的无法确定时明确说不确定，不要为了迎合分类标签编造解释。',
     '严格区分主要行棋目的、战术手段和附带结果。例如连接后顺带打吃，不等于主要目的就是打吃；提子可能是做眼的手段；扑入后被提再反提，要按每一步更新后的棋盘判断，不能误判为重复落子。若 occupiesSharedOpponentLiberty 为 true，说明该点是多个对方棋块的共同气位；可以说明本手占据了这个共同连接点，但除非后续事实证明，不要夸大成对方棋块已被永久切断。',
     'replayStatus 为 illegal 的变化，在非法步之后不得继续推演；koPointAfter 表示简单劫点，不能声称可以立即回提。groupsWithTwoTrueEyesAfter 只证明该棋块具有两个独立真眼点，不要扩大成未经证明的其他死活结论。',
