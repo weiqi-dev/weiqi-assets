@@ -74,10 +74,10 @@
       "id": "ai-say-problem",
       "type": "miniapp",
       "name": "AI说题",
-      "summary": "使用 V3/V4 本地模型理解围棋题目；V4 附逐手规则事实核验，LLM 依据核验事实整理说题，支持历史记录及 Good/Bad 反馈。",
+      "summary": "使用 V3/V4 本地模型理解围棋题目；V4 附逐手规则事实核验，包括对方共享气位、提子、打吃、连接、眼形和劫点，LLM 依据核验事实整理说题。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.35"
+      "version": "1.0.36"
     },
     {
       "id": "english-vocab-trainer",
