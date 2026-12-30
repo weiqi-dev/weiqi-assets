@@ -74,10 +74,10 @@
       "id": "ai-say-problem",
       "type": "miniapp",
       "name": "AI说题",
-      "summary": "本地实验神经网络输出有限词表的围棋结构化理解，再由 LLM 翻译说题；展示原始结构、保存历史，并可只标记正确或错误，将完整记录提交到 GitHub。",
+      "summary": "本地实验神经网络输出围棋结构化理解，再由 LLM 翻译说题；保存历史，支持 Good/Bad 反馈及选填文字说明，反馈与完整题目记录提交到 GitHub。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.28"
+      "version": "1.0.29"
     },
     {
       "id": "english-vocab-trainer",
