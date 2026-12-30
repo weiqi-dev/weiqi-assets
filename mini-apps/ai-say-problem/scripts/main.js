@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.29';
+  const APP_VERSION = '1.0.30';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -798,6 +798,15 @@
     '只输出说题正文。'
   ].join('\n');
 
+  const translationPromptV4 = [
+    '你是一名围棋老师。当前结构化输出来自 V4 实验性棋理概念分类器，只提供棋理概念与角色的预测，不是完整棋理证明，也不包含可靠的逐手因果分析。',
+    'primaryConcept 和 conceptRoles 只能作为待核验线索。你必须依据输入中的原始棋盘、行棋顺序和变化，使用围棋规则核对行棋目的、手段与战术结果；不能仅凭模型预测下结论。',
+    '特别区分主要行棋目的、实现手段和附带战术效果。比如连接、打吃、提子、逃出、做眼、分断、防守和攻击应分别按棋盘事实判断，不能把同时出现的效果误认为主要目的。',
+    '逐步检查变化是否合法，确认棋块、气数、提子、连接、分断和眼形等事实。若证据不足或模型预测与棋盘事实冲突，应明确表达不确定，不得编造。',
+    '原题变化的 correct/incorrect 标记不是模型预测结果，不能用它替模型背答案。坐标从 0 开始，x 从左向右，y 从上向下。',
+    '只输出简洁中文说题正文；简单题约 2 句，最多 3 句。不要标题、开场白、英文标签或复述模型字段。'
+  ].join('\\n');
+
   const translationProblemSnapshot = (item) => {
     const snapshot = problemSnapshot(item);
     snapshot.variations = snapshot.variations.map(variation => ({
@@ -844,7 +853,7 @@
         ...(inference.model || {})
       };
       let analysis;
-      let prompt = structuredOutput.schemaVersion === '3.0.0' ? translationPromptV3 : structuredOutput.schemaVersion === '2.0.0' ? translationPromptV2 : translationPromptV1;
+      let prompt = structuredOutput.schemaVersion === '4.0.0' ? translationPromptV4 : structuredOutput.schemaVersion === '3.0.0' ? translationPromptV3 : structuredOutput.schemaVersion === '2.0.0' ? translationPromptV2 : translationPromptV1;
       let translationModel = { source: 'host-llm', version: 'unreported' };
       if (structuredOutput.generation?.status) {
         translationModel = { source: 'none', version: 'not-run' };
