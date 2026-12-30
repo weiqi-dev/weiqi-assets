@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.30';
+  const APP_VERSION = '1.0.31';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -805,7 +805,7 @@
     '逐步检查变化是否合法，确认棋块、气数、提子、连接、分断和眼形等事实。若证据不足或模型预测与棋盘事实冲突，应明确表达不确定，不得编造。',
     '原题变化的 correct/incorrect 标记不是模型预测结果，不能用它替模型背答案。坐标从 0 开始，x 从左向右，y 从上向下。',
     '只输出简洁中文说题正文；简单题约 2 句，最多 3 句。不要标题、开场白、英文标签或复述模型字段。'
-  ].join('\\n');
+  ].join('\n');
 
   const translationProblemSnapshot = (item) => {
     const snapshot = problemSnapshot(item);
