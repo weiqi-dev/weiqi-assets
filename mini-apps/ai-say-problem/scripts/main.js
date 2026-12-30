@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.28';
+  const APP_VERSION = '1.0.29';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -267,7 +267,9 @@
     item.analysis,
     '',
     '用户反馈：',
-    item.feedback || '尚未评价'
+    item.feedback || '尚未评价',
+    '用户补充意见：',
+    item.feedbackComment || '无'
   ].join('\n');
 
   let activeCoordinate = null;
@@ -509,20 +511,62 @@
     container.hidden = !githubConfigured;
     message.hidden = !githubConfigured;
     if (!githubConfigured) return;
-    const correct = document.createElement('button');
-    correct.className = 'feedback-correct';
-    correct.textContent = item.feedback === 'correct' ? '已标记正确' : '正确';
-    correct.disabled = Boolean(item.feedback);
-    correct.addEventListener('click', () => void markFeedback(item, 'correct'));
-    const incorrect = document.createElement('button');
-    incorrect.className = 'feedback-incorrect';
-    incorrect.textContent = item.feedback === 'incorrect' ? '已标记错误' : '错误';
-    incorrect.disabled = Boolean(item.feedback);
-    incorrect.addEventListener('click', () => void markFeedback(item, 'incorrect'));
-    container.append(correct, incorrect);
-    message.textContent = !item.feedback
-      ? '只需判断这次说题是否正确，不需要提供正确答案。'
-      : (item.feedback === 'correct' ? '已标记正确。' : '已标记错误。');
+
+    const makeVerdictButton = (verdict, label, icon) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'feedback-icon-button ' + (verdict === 'correct' ? 'feedback-correct' : 'feedback-incorrect');
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.innerHTML = icon;
+      button.disabled = Boolean(item.feedback);
+      button.classList.toggle('selected', item.feedback === verdict || (!item.feedback && item.feedbackDraft === verdict));
+      button.addEventListener('click', () => {
+        if (item.feedback) return;
+        item.feedbackDraft = verdict;
+        renderFeedback(item, container, message);
+      });
+      return button;
+    };
+    const actions = document.createElement('div');
+    actions.className = 'feedback-icon-row';
+    actions.append(
+      makeVerdictButton('correct', 'Good：说题正确', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm0 0 5-7c1.7 0 2.5 1.2 2 2.8L13 10h5.2a2 2 0 0 1 1.9 2.6l-2.1 7A2 2 0 0 1 16.1 21H7"/></svg>'),
+      makeVerdictButton('incorrect', 'Bad：说题错误', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14V3H3v11h4Zm0 0 5 7c1.7 0 2.5-1.2 2-2.8L13 14h5.2a2 2 0 0 0 1.9-2.6l-2.1-7A2 2 0 0 0 16.1 3H7"/></svg>')
+    );
+    container.append(actions);
+
+    if (item.feedback) {
+      if (item.feedbackComment) {
+        const comment = document.createElement('p');
+        comment.className = 'feedback-comment';
+        comment.textContent = '我的看法：' + item.feedbackComment;
+        container.append(comment);
+      }
+      message.textContent = item.githubFeedback?.status === 'synced'
+        ? '反馈已提交，感谢你的意见。'
+        : (item.githubFeedback?.message || '反馈已记录，正在同步到 GitHub……');
+      return;
+    }
+
+    const comment = document.createElement('textarea');
+    comment.className = 'feedback-comment-input';
+    comment.rows = 2;
+    comment.maxLength = 2000;
+    comment.placeholder = '选填：补充你的看法，指出模型哪里说得好或不对……';
+    comment.value = item.feedbackCommentDraft || '';
+    comment.setAttribute('aria-label', '选填反馈说明');
+    comment.addEventListener('input', () => { item.feedbackCommentDraft = comment.value; });
+    const submit = document.createElement('button');
+    submit.type = 'button';
+    submit.className = 'feedback-submit';
+    submit.textContent = '提交反馈';
+    submit.disabled = !item.feedbackDraft;
+    submit.addEventListener('click', () => void markFeedback(item, item.feedbackDraft, comment.value.trim()));
+    container.append(comment, submit);
+    message.textContent = item.feedbackDraft
+      ? '已选择 ' + (item.feedbackDraft === 'correct' ? 'Good' : 'Bad') + '，文字说明选填。'
+      : '请选择 Good 或 Bad；文字说明可以不填。';
   };
 
   const renderModelMeta = (item, element) => {
@@ -639,6 +683,7 @@
         predictionSha256: item.githubPrediction.contentSha256,
         createdAt: item.feedbackCreatedAt || (item.feedbackCreatedAt = new Date().toISOString()),
         verdict: item.feedback,
+        ...(item.feedbackComment ? { userComment: item.feedbackComment } : {}),
         problem: problemSnapshot(item),
         model: item.model || { source: 'host-llm', version: 'unreported' },
         output: item.analysis,
@@ -661,9 +706,10 @@
     }
   };
 
-  const markFeedback = async (item, verdict) => {
-    if (!githubConfigured || item.feedback) return;
+  const markFeedback = async (item, verdict, comment = '') => {
+    if (!githubConfigured || item.feedback || (verdict !== 'correct' && verdict !== 'incorrect')) return;
     item.feedback = verdict;
+    item.feedbackComment = String(comment || '').trim().slice(0, 2000);
     item.githubFeedback = { status: 'pending' };
     await persistHistory();
     refreshFeedbackViews(item);
