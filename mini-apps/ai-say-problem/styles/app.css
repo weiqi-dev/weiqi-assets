@@ -190,3 +190,27 @@ h2 { margin: 0; font-size: 16px; }
   .dashboard-model-row { display: grid; gap: 3px; }
   .dashboard-model-row span { text-align: left; }
 }
+
+
+/* Compact binary feedback with optional written context */
+.feedback-actions { display: flex; flex-direction: column; gap: 9px; }
+.feedback-icon-row { display: flex; justify-content: flex-start; gap: 10px; }
+.feedback-icon-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px !important;
+  width: 44px;
+  min-height: 40px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--muted);
+}
+.feedback-icon-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.feedback-icon-button.feedback-correct.selected { color: #315a3b; border-color: #9eb69d; background: #e8f0e7; }
+.feedback-icon-button.feedback-incorrect.selected { color: #815044; border-color: #d7aaa0; background: #f5eae5; }
+.feedback-comment-input { width: 100%; min-height: 58px; resize: vertical; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 12px; line-height: 1.6; outline-color: var(--green); }
+.feedback-submit { align-self: flex-start; min-height: 34px !important; padding: 0 13px !important; color: #fff; background: var(--green); font-size: 12px; }
+.feedback-submit:disabled { opacity: .4; }
+.feedback-comment { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
