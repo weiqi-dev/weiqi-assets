@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.32';
+  const APP_VERSION = '1.0.33';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -508,9 +508,8 @@
 
   const renderFeedback = (item, container, message) => {
     container.replaceChildren();
-    container.hidden = !githubConfigured;
-    message.hidden = !githubConfigured;
-    if (!githubConfigured) return;
+    container.hidden = false;
+    message.hidden = false;
 
     const makeVerdictButton = (verdict, label, icon) => {
       const button = document.createElement('button');
@@ -717,13 +716,19 @@
   };
 
   const markFeedback = async (item, verdict, comment = '') => {
-    if (!githubConfigured || item.feedback || (verdict !== 'correct' && verdict !== 'incorrect')) return;
+    if (item.feedback || (verdict !== 'correct' && verdict !== 'incorrect')) return;
     item.feedback = verdict;
     item.feedbackComment = String(comment || '').trim().slice(0, 2000);
-    item.githubFeedback = { status: 'pending' };
+    item.githubFeedback = { status: 'pending', message: '反馈已保存在本机。' };
     await persistHistory();
     refreshFeedbackViews(item);
-    await syncFeedbackToGitHub(item);
+    if (await ensureGitHubConfigured()) {
+      await syncFeedbackToGitHub(item);
+    } else {
+      item.githubFeedback = { status: 'pending', message: '反馈已保存在本机；连接 GitHub 后将自动同步。' };
+      await persistHistory();
+      refreshFeedbackViews(item);
+    }
   };
 
   const loadHistory = async () => {
