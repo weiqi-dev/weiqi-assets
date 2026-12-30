@@ -21,7 +21,7 @@
   const detailMeta = $('history-detail-meta');
   const detailAnalysis = $('history-detail-analysis');
   const rerunButton = $('history-rerun');
-  const APP_VERSION = '1.0.36';
+  const APP_VERSION = '1.0.37';
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -274,10 +274,31 @@
 
   let activeCoordinate = null;
   const coordinatePoint = (value, boardSize) => {
-    const match = /^\(\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)$/.exec(value);
+    const normalized = String(value).replace(/[（]/g, '(').replace(/[）]/g, ')').replace(/[，、]/g, ',');
+    const match = /^\(\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)$/.exec(normalized);
     if (!match) return null;
     const x = Number(match[1]), y = Number(match[2]);
     return x >= 0 && x < boardSize && y >= 0 && y < boardSize ? { x, y } : null;
+  };
+  const normalizeCoordinateText = (value, boardSize) => {
+    const size = Number(boardSize) || 0;
+    const format = (raw, xValue, yValue) => {
+      const x = Number(xValue), y = Number(yValue);
+      return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < size && y >= 0 && y < size
+        ? '(' + x + ', ' + y + ')'
+        : raw;
+    };
+    let text = String(value ?? '');
+    text = text.replace(/[（(]\\s*(\\d{1,2})\\s*[,，、]\\s*(\\d{1,2})\\s*[）)]/g,
+      (match, x, y) => format(match, x, y));
+    text = text.replace(/((?:坐标(?:为|是)?|落点(?:在|为)?|下在|下于|落在|位于|点位(?:为|是)?|位置(?:在|为)?|交叉点(?:为|是)?|在)\\s*)(\\d{1,2})\\s*[,，]\\s*(\\d{1,2})(?=\\s*(?:处|点|交叉点|落子|下子|上|的|，|。|；|;|$))/g,
+      (match, prefix, x, y) => prefix + format(match.slice(prefix.length), x, y));
+    text = text.replace(/\\bx\\s*[=:：]\\s*(\\d{1,2})\\s*[,，;]\\s*y\\s*[=:：]\\s*(\\d{1,2})\\b/gi,
+      (match, x, y) => format(match, x, y));
+    // 最后一遍审查：所有合法括号坐标统一成 ASCII 半角的 (x, y)。
+    text = text.replace(/[（(]\\s*(\\d{1,2})\\s*[,，、]\\s*(\\d{1,2})\\s*[）)]/g,
+      (match, x, y) => format(match, x, y));
+    return text;
   };
   const renderBoard = async (element, position, highlight = null) => {
     if (!element || !position) return;
@@ -303,7 +324,9 @@
       const point = highlight ? coordinatePoint(highlight, Number(position.boardSize) || 19) : null;
       if (point) {
         const marker = document.createElement('span');
-        marker.className = 'board-coordinate-highlight';
+        const stone = position.stones.find(item => Number(item.x) === point.x && Number(item.y) === point.y);
+        const color = stone?.color || (position.nextPlayer === 'white' ? 'white' : 'black');
+        marker.className = 'board-coordinate-highlight ' + color;
         marker.style.left = ((point.x + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
         marker.style.top = ((point.y + 1) / ((Number(position.boardSize) || 19) + 1) * 100) + '%';
         element.append(marker);
@@ -317,15 +340,15 @@
     }
   };
   const appendInlineMarkdown = (parent,source,position,boardElement,onCoordinate) => {
-    const pattern=/\(\s*\d{1,2}\s*,\s*\d{1,2}\s*\)|\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|\x60([^\x60]+)\x60|~~(.+?)~~/g;
+    const pattern=/[（(]\\s*\\d{1,2}\\s*[,，、]\\s*\\d{1,2}\\s*[）)]|\\*\\*(.+?)\\*\\*|__(.+?)__|\\*(.+?)\\*|_(.+?)_|\\x60([^\\x60]+)\\x60|~~(.+?)~~/g;
     let offset=0;
     for(const match of source.matchAll(pattern)){
       const index=match.index,token=match[0];parent.append(document.createTextNode(source.slice(offset,index)));
-      if(token.startsWith('(')){
+      if(/^[（(]/.test(token)){
         const pt=coordinatePoint(token,Number(position?.boardSize)||0);
         if(!pt)parent.append(document.createTextNode(token));
         else{
-          const button=document.createElement('button');button.type='button';button.className='coordinate-link';button.textContent=token;
+          const button=document.createElement('button');button.type='button';button.className='coordinate-link';button.textContent='('+pt.x+', '+pt.y+')';
           button.setAttribute('aria-label','在棋盘上定位 '+token);
           button.addEventListener('click',event=>{
             event.stopPropagation();activeCoordinate=token;
@@ -501,9 +524,40 @@
     };
   };
 
-  const persistHistory = async () => {
-    try { await window.miniapp.storage.set(HISTORY_KEY, history); }
-    catch { status.textContent = '本机历史保存失败；GitHub 已提交的记录不受影响。'; }
+  const persistHistory = async (notifyOnFailure = false) => {
+    try {
+      const stored = history.map(({ prompt: _prompt, localHistorySaved: _localHistorySaved, ...item }) => ({ ...item }));
+      const serialize = () => JSON.stringify(stored);
+      let serialized = serialize();
+      // 宿主单条小程序数据上限为 100000 字符。Prompt 可由 schemaVersion 重建，
+      // 旧记录的结构化细节优先级低于可读说题正文和原题，因此按需压缩旧记录。
+      for (let index = stored.length - 1; index > 0 && serialized.length > 90000; index--) {
+        if (stored[index].structuredOutput) {
+          delete stored[index].structuredOutput;
+          serialized = serialize();
+        }
+      }
+      while (serialized.length > 90000 && stored.length > 1) {
+        stored.pop();
+        serialized = serialize();
+      }
+      if (serialized.length > 90000 && stored[0]?.structuredOutput) {
+        delete stored[0].structuredOutput;
+        serialized = serialize();
+      }
+      if (serialized.length > 90000 && stored[0]?.puzzle?.variations) {
+        stored[0].puzzle = { ...stored[0].puzzle, variations: [] };
+        serialized = serialize();
+      }
+      if (serialized.length > 100000) throw new Error('当前历史记录内容超过本机存储上限');
+      await window.miniapp.storage.set(HISTORY_KEY, stored);
+      return true;
+    } catch (error) {
+      if (notifyOnFailure) {
+        status.textContent = '本机历史写入失败；当前说题结果仍可查看，但可能无法在下次启动后恢复。';
+      }
+      return false;
+    }
   };
 
   const renderFeedback = (item, container, message) => {
@@ -737,7 +791,10 @@
       history = Array.isArray(saved) ? saved.filter(item =>
         item && typeof item.analysis === 'string' && item.position &&
         Array.isArray(item.position.stones) && Number.isFinite(item.createdAt)
-      ).slice(0, HISTORY_LIMIT) : [];
+      ).slice(0, HISTORY_LIMIT).map(item => ({
+        ...item,
+        prompt: item.prompt || promptForSchema(item.structuredOutput?.schemaVersion)
+      })) : [];
     } catch {
       history = [];
       status.textContent = '历史记录暂时无法读取，本次分析仍可正常使用。';
@@ -773,11 +830,7 @@
     history = [item, ...history].slice(0, HISTORY_LIMIT);
     selectedHistoryId = item.id;
     renderHistory();
-    try {
-      await window.miniapp.storage.set(HISTORY_KEY, history);
-    } catch {
-      status.textContent = '分析已完成，但历史记录保存失败；可先复制本次结果。';
-    }
+    item.localHistorySaved = await persistHistory(true);
     return item;
   };
 
@@ -820,8 +873,17 @@
     '严格区分主要行棋目的、战术手段和附带结果。例如连接后顺带打吃，不等于主要目的就是打吃；提子可能是做眼的手段；扑入后被提再反提，要按每一步更新后的棋盘判断，不能误判为重复落子。若 occupiesSharedOpponentLiberty 为 true，说明该点是多个对方棋块的共同气位；可以说明本手占据了这个共同连接点，但除非后续事实证明，不要夸大成对方棋块已被永久切断。',
     'replayStatus 为 illegal 的变化，在非法步之后不得继续推演；koPointAfter 表示简单劫点，不能声称可以立即回提。groupsWithTwoTrueEyesAfter 只证明该棋块具有两个独立真眼点，不要扩大成未经证明的其他死活结论。',
     '原题变化的 correct/incorrect 标记不是模型预测结果，不能用它替模型背答案。坐标从 0 开始，x 从左向右，y 从上向下。',
+    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
     '只输出简洁中文说题正文；简单题约 2 句，最多 3 句。不要标题、开场白、英文标签或复述模型字段。'
   ].join('\\n');
+
+  const promptForSchema = (schemaVersion) => schemaVersion === '4.0.0'
+    ? translationPromptV4
+    : schemaVersion === '3.0.0'
+      ? translationPromptV3
+      : schemaVersion === '2.0.0'
+        ? translationPromptV2
+        : translationPromptV1;
 
   const translationProblemSnapshot = (item) => {
     const snapshot = problemSnapshot(item);
@@ -889,7 +951,9 @@
             ...(translated.model || {})
           };
           if (Object.keys(translationMetadata).length) translationModel = translationMetadata;
-          analysis = translated.text || JSON.stringify(structuredOutput, null, 2);
+          analysis = translated.text
+        ? normalizeCoordinateText(translated.text, position.boardSize)
+        : JSON.stringify(structuredOutput, null, 2);
         } catch (translationError) {
           const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
           analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\n\n' +
@@ -907,7 +971,9 @@
       } else {
         renderAnalysisText(analysisContent, analysis, position);
       }
-      setBusy(false, '分析完成。已自动保存到说题历史。');
+      setBusy(false, item.localHistorySaved === false
+        ? '分析完成，但本机历史写入失败；请先复制本次结果。'
+        : '分析完成。已自动保存到说题历史。');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'AI 分析失败。';
       if (fromHistory) renderAnalysisText(detailAnalysis, message, position, detailBoard);
