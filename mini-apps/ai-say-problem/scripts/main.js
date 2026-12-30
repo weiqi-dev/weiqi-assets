@@ -289,14 +289,14 @@
         : raw;
     };
     let text = String(value ?? '');
-    text = text.replace(/[（(]\\s*(\\d{1,2})\\s*[,，、]\\s*(\\d{1,2})\\s*[）)]/g,
+    text = text.replace(/[（(]\s*(\d{1,2})\s*[,，、]\s*(\d{1,2})\s*[）)]/g,
       (match, x, y) => format(match, x, y));
-    text = text.replace(/((?:坐标(?:为|是)?|落点(?:在|为)?|下在|下于|落在|位于|点位(?:为|是)?|位置(?:在|为)?|交叉点(?:为|是)?|在)\\s*)(\\d{1,2})\\s*[,，]\\s*(\\d{1,2})(?=\\s*(?:处|点|交叉点|落子|下子|上|的|，|。|；|;|$))/g,
+    text = text.replace(/((?:坐标(?:为|是)?|落点(?:在|为)?|下在|下于|落在|位于|点位(?:为|是)?|位置(?:在|为)?|交叉点(?:为|是)?|在)\s*)(\d{1,2})\s*[,，]\s*(\d{1,2})(?=\s*(?:处|点|交叉点|落子|下子|上|的|，|。|；|;|$))/g,
       (match, prefix, x, y) => prefix + format(match.slice(prefix.length), x, y));
-    text = text.replace(/\\bx\\s*[=:：]\\s*(\\d{1,2})\\s*[,，;]\\s*y\\s*[=:：]\\s*(\\d{1,2})\\b/gi,
+    text = text.replace(/\bx\s*[=:：]\s*(\d{1,2})\s*[,，;]\s*y\s*[=:：]\s*(\d{1,2})\b/gi,
       (match, x, y) => format(match, x, y));
     // 最后一遍审查：所有合法括号坐标统一成 ASCII 半角的 (x, y)。
-    text = text.replace(/[（(]\\s*(\\d{1,2})\\s*[,，、]\\s*(\\d{1,2})\\s*[）)]/g,
+    text = text.replace(/[（(]\s*(\d{1,2})\s*[,，、]\s*(\d{1,2})\s*[）)]/g,
       (match, x, y) => format(match, x, y));
     return text;
   };
@@ -340,7 +340,7 @@
     }
   };
   const appendInlineMarkdown = (parent,source,position,boardElement,onCoordinate) => {
-    const pattern=/[（(]\\s*\\d{1,2}\\s*[,，、]\\s*\\d{1,2}\\s*[）)]|\\*\\*(.+?)\\*\\*|__(.+?)__|\\*(.+?)\\*|_(.+?)_|\\x60([^\\x60]+)\\x60|~~(.+?)~~/g;
+    const pattern=/[（(]\s*\d{1,2}\s*[,，、]\s*\d{1,2}\s*[）)]|\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|\x60([^\x60]+)\x60|~~(.+?)~~/g;
     let offset=0;
     for(const match of source.matchAll(pattern)){
       const index=match.index,token=match[0];parent.append(document.createTextNode(source.slice(offset,index)));
