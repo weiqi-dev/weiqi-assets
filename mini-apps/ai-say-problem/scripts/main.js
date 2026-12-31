@@ -2,6 +2,8 @@
   const $ = (id) => document.getElementById(id);
   const randomButton = $('random');
   const analyzeButton = $('analyze');
+  const explanationModeSelect = $('explanation-mode');
+  const selectedExplanationMode = () => explanationModeSelect?.value === 'detailed' ? 'detailed' : 'summary';
   const positionPanel = $('position');
   const boardImage = $('board');
   const positionMeta = $('position-meta');
@@ -23,7 +25,7 @@
   if (modelButton) {
     modelButton.addEventListener('click', () => window.miniapp?.explainer?.openModelDialog?.());
   }
-  const APP_VERSION = '1.0.51';
+  const APP_VERSION = '1.0.52';
 
   const TYPE_OPTIONS = ['布局', '死活', '官子', '中盘', '对杀', '手筋', '棋理'];
   const DIFFICULTY_OPTIONS = [
@@ -373,6 +375,7 @@
   const buildCopyText = (item) => [
     'AI说题分析',
     '时间：' + formatDate(item.createdAt),
+    '解说方式：' + (item.explanationMode === 'detailed' ? '详细解说' : '归纳性解说'),
     '题型筛选：' + formatFilterValue(item.type, '全部题型'),
     '难度筛选：' + formatFilterValue(item.difficulty, '全部难度'),
     '棋盘：' + item.position.boardSize + ' 路，' + (item.position.nextPlayer === 'black' ? '黑先' : '白先'),
@@ -554,7 +557,7 @@
     selectedHistoryId = item.id;
     detailPanel.hidden = false;
     void renderBoard(detailBoard, item.position, activeCoordinate);
-    detailMeta.textContent = formatDate(item.createdAt) + ' · ' +
+    detailMeta.textContent = formatDate(item.createdAt) + ' · ' + (item.explanationMode === 'detailed' ? '详细解说' : '归纳性解说') + ' · ' +
       (item.type || '全部题型') + ' · ' + (item.difficulty || '全部难度') + ' · ' +
       item.position.boardSize + ' 路 · ' + (item.position.nextPlayer === 'black' ? '黑先' : '白先');
     renderAnalysisText(detailAnalysis, item.analysis, item.position, detailBoard);
@@ -629,7 +632,7 @@
       const selected = history.find(item => item.id === selectedHistoryId);
       if (selected) {
         void renderBoard(detailBoard, selected.position, activeCoordinate);
-        detailMeta.textContent = formatDate(selected.createdAt) + ' · ' +
+        detailMeta.textContent = formatDate(selected.createdAt) + ' · ' + (selected.explanationMode === 'detailed' ? '详细解说' : '归纳性解说') + ' · ' +
           formatFilterValue(selected.type, '全部题型') + ' · ' + formatFilterValue(selected.difficulty, '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
         renderAnalysisText(detailAnalysis, selected.analysis, selected.position, detailBoard);
@@ -803,6 +806,7 @@
     createdAt: new Date(item.createdAt).toISOString(),
     app: { id: 'ai-say-problem', version: APP_VERSION },
     model: item.model || { source: 'host-llm', version: 'unreported' },
+    explanationMode: item.explanationMode === 'detailed' ? 'detailed' : 'summary',
     prompt: item.prompt || translationPromptV1,
     problem: problemSnapshot(item),
     output: item.analysis,
@@ -929,7 +933,8 @@
         Array.isArray(item.position.stones) && Number.isFinite(item.createdAt)
       ).slice(0, HISTORY_LIMIT).map(item => ({
         ...item,
-        prompt: item.prompt || promptForSchema(item.structuredOutput?.schemaVersion)
+        explanationMode: item.explanationMode === 'detailed' ? 'detailed' : 'summary',
+        prompt: item.prompt || promptForSchema(item.structuredOutput?.schemaVersion, item.explanationMode)
       })) : [];
     } catch {
       history = [];
@@ -938,7 +943,7 @@
     renderHistory();
   };
 
-  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput, translationModel, prompt) => {
+  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput, translationModel, prompt, explanationMode) => {
     const item = {
       id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
       createdAt: Date.now(),
@@ -960,6 +965,7 @@
       model: model || { source: 'host-llm', version: 'unreported' },
       structuredOutput: structuredOutput || null,
       translationModel: translationModel || { source: 'host-llm', version: 'unreported' },
+      explanationMode: explanationMode === 'detailed' ? 'detailed' : 'summary',
       prompt: prompt || translationPromptV1,
       analysis
     };
@@ -993,14 +999,14 @@
   ].join('\n');
 
   const translationPromptV3 = [
-    '你是一名围棋老师。把 V3 结构化理解转成简短、准确、学生一眼能懂的中文说题。',
-    '结构化理解是判断依据。你负责表达，不要擅自改判，也不要补造棋子、气数、变化或结果；字段缺失、不确定或为 other 时，只用一句话简短说明。',
-    '先说关键着法和主要目的，再说决定性棋形依据与直接结果。简单 15K 题通常只写 2 句，最多 3 句、约 80 个汉字；多变化题只对关键差异各写一句，全文尽量不超过 150 字。',
+    '你是一名围棋老师。把 V3 结构化理解转成清晰、准确、学生容易理解的中文说题。',
+    '结构化理解是判断依据。你负责表达，不要擅自改判，也不要补造棋子、气数、变化或结果；字段缺失、不确定或为 other 时，明确说明依据不足，不要自行补全棋理。',
+    '先说关键着法和主要目的，再说决定性棋形依据与直接结果。优先围绕考点表达，不枚举整盘棋子；根据实际推理内容组织篇幅，不按题目难度、固定句数或固定字数限制。',
     '不要标题、开场白、称呼、总结、小结、逐项复述、英文标签、代码字段或反复强调成立/确定。不要枚举整盘棋子，只提与考点直接相关的棋块、气数和落点。',
     '严格区分目的、手段和附带结果：primary-purpose 是主要目的，method 是实现手段，secondary-effect 是附带效果，opponent-response 是对方应对。不能因棋子相连就自动判为连接；若连接只是救出弱棋的手段，应简洁表达为连接救出/出逃。只有核心问题确是两块棋的联络时，才把连接作为主要目的。',
     '术语按棋形使用：atari 是打吃，capture 是实际提子，connect 是连接己方棋块，cut 是分断对方棋块，escape 是出逃，defend 是防守，attack 是攻击，make_eyes 是做眼，block 是挡住具体目标，extend 是延伸。打吃不等于提子，挡住不等于连接。',
     '只使用结构化理解明确支持的棋盘事实。若没有提供被提棋子数量、具体气数或后续应手，不要自行推算或编造；可以只说明已确认的关键结果。',
-    '变化按原题顺序简要比较，不能根据原题正确/错误标记反推模型结论。坐标从 0 开始，x 从左向右，y 从上向下。',
+    '变化按原题顺序比较，不能根据原题正确/错误标记反推模型结论。坐标从 0 开始，x 从左向右，y 从上向下。',
     '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
     '只输出说题正文。'
   ].join('\n');
@@ -1019,16 +1025,28 @@
     'replayStatus 为 illegal 的变化，在非法步之后不得继续推演；koPointAfter 表示简单劫点，不能声称可以立即回提。groupsWithTwoTrueEyesAfter 只证明该棋块具有两个独立真眼点，不要扩大成未经证明的其他死活结论。',
     '原题变化的 correct/incorrect 标记不是模型预测结果，不能用它替模型背答案。坐标从 0 开始，x 从左向右，y 从上向下。',
     '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
-    '只输出简洁中文说题正文；简单题约 2 句，最多 3 句。不要标题、开场白、英文标签或复述模型字段。'
-  ].join('\\n');
+    '只输出中文说题正文。归纳性解说保持简洁，优先说明关键着法的主要目的、决定性棋形依据和直接结果；根据实际推理内容组织表达，不按题目难度、固定句数或固定字数限制。不要标题、开场白、英文标签或复述模型字段。'
+  ].join('\n');
 
-  const promptForSchema = (schemaVersion) => schemaVersion === '4.0.0'
-    ? translationPromptV4
-    : schemaVersion === '3.0.0'
-      ? translationPromptV3
-      : schemaVersion === '2.0.0'
-        ? translationPromptV2
-        : translationPromptV1;
+  const detailedExplanationGuidance = [
+    '详细解说模式：以题目推理逻辑为主线，讲清当前局面的关键问题、正确着法的目标，以及棋形和因果关系。',
+    '先说明与考点直接相关的局面事实，再解释正确着法为什么有效、解决了什么问题，以及产生了什么关键结果。',
+    '结合结构化理解中的 variationAnalyses 和 V4 verifiedVariationFacts，解释有明确依据的错误选择或失败变化：指出哪一步不成立、对应的棋形或规则原因，以及会造成的后果；必要时与正确思路对照。',
+    '只讨论结构化理解明确提供、且能由棋盘事实或规则核验支持的内容。不得根据原题正确/错误标记推断模型结论，不得补造变化、棋子、气数、应手或结果。',
+    '不要求每道题都列举错误变化；没有明确失败变化或证据不足时，不要编造，也不要为了凑齐正反两面而强行推演。',
+    '详细解说不是堆砌术语或复述字段，要用自然语言把为什么正确、为什么错误讲清楚。'
+  ].join('\n');
+
+  const promptForSchema = (schemaVersion, mode = 'summary') => {
+    const base = schemaVersion === '4.0.0'
+      ? translationPromptV4
+      : schemaVersion === '3.0.0'
+        ? translationPromptV3
+        : schemaVersion === '2.0.0'
+          ? translationPromptV2
+          : translationPromptV1;
+    return mode === 'detailed' ? base + '\n' + detailedExplanationGuidance : base;
+  };
 
   const clonePositionSnapshot = (position) => ({
     boardSize: Number(position.boardSize),
@@ -1056,16 +1074,18 @@
     }))
   }) : null;
 
-  const translationProblemSnapshot = (item) => {
-    const snapshot = problemSnapshot(item);
-    snapshot.variations = snapshot.variations.map(variation => ({
-      variationId: variation.variationId,
-      moves: variation.moves
-    }));
-    return snapshot;
-  };
+  const translationProblemSnapshot = (item) => ({
+    problemId: item.puzzle?.problemId || '',
+    boardSize: item.position.boardSize,
+    nextPlayer: item.position.nextPlayer,
+    stones: item.position.stones,
+    variations: (item.puzzle?.variations || []).map(variation => ({
+      variationId: variation.variationId || variation.id,
+      moves: (variation.moves || []).map(move => ({ ...move }))
+    }))
+  });
 
-  const runAnalysis = async (position, metadata, fromHistory, puzzle) => {
+  const runAnalysis = async (position, metadata, fromHistory, puzzle, explanationMode = selectedExplanationMode()) => {
     randomButton.disabled = true;
     analyzeButton.disabled = true;
     rerunButton.disabled = true;
@@ -1110,7 +1130,7 @@
         ...(inference.model || {})
       };
       let analysis;
-      let prompt = structuredOutput.schemaVersion === '4.0.0' ? translationPromptV4 : structuredOutput.schemaVersion === '3.0.0' ? translationPromptV3 : structuredOutput.schemaVersion === '2.0.0' ? translationPromptV2 : translationPromptV1;
+      const prompt = promptForSchema(structuredOutput.schemaVersion, explanationMode);
       let translationModel = { source: 'host-llm', version: 'unreported' };
       if (structuredOutput.generation?.status) {
         translationModel = { source: 'none', version: 'not-run' };
@@ -1121,7 +1141,7 @@
           const translated = await window.miniapp.llm.execute({
             prompt,
             input: {
-              problem: translationProblemSnapshot({ position: savedPosition, puzzle: savedPuzzle, type: metadata.type, difficulty: metadata.difficulty }),
+              problem: translationProblemSnapshot({ position: savedPosition, puzzle: savedPuzzle }),
               structuredUnderstanding: structuredOutput
             }
           });
@@ -1139,7 +1159,7 @@
             JSON.stringify(structuredOutput, null, 2);
         }
       }
-      const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, prompt);
+      const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, prompt, explanationMode);
       renderStructuredOutput(item, structuredDetails, structuredContent);
       renderModelMeta(item, modelMeta);
       renderFeedback(item, feedbackActions, feedbackStatus);
@@ -1197,12 +1217,12 @@
   });
 
   analyzeButton.addEventListener('click', () => {
-    if (currentPosition) runAnalysis(currentPosition, filterMetadata(), false, currentPuzzle);
+    if (currentPosition) runAnalysis(currentPosition, filterMetadata(), false, currentPuzzle, selectedExplanationMode());
   });
 
   rerunButton.addEventListener('click', () => {
     const item = history.find(entry => entry.id === selectedHistoryId);
-    if (item) runAnalysis(item.position, { type: item.type, difficulty: item.difficulty }, true, item.puzzle);
+    if (item) runAnalysis(item.position, { type: item.type, difficulty: item.difficulty }, true, item.puzzle, item.explanationMode);
   });
 
   loadHistory().then(async () => {
