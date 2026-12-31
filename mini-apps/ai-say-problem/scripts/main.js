@@ -1013,7 +1013,7 @@
 
   const translationPromptV4 = [
     '你是一名围棋老师。V4 的 primaryConcept 和 conceptRoles 是实验分类器给出的目的假设，不是棋盘事实，也不保证正确。',
-    'structuredUnderstanding.verifiedVariationFacts 是数组，每一项对应一条变化的逐手确定性回放事实。每项包含 replayStatus、steps、unreturnableConnections、snapbackSequences、netSequenceEvidence、ladderSequenceEvidence、atariChaseSequenceEvidence、libertyChaseEvidence、finalKoPoint 等字段；每一步包含 capturedStones、capturedGroupsBefore、enemyGroupsPutInAtariAfter、friendlyGroupsJoinedBefore、netCaptureCandidates、opponentGroupsSharingMovePointBefore、occupiesSharedOpponentLiberty、ownGroupAfter、eyeChanges、koPointAfter 和 groupsWithTwoTrueEyesAfter。必须按对应变化和对应步读取这些事实，不得跨变化混用，也不得否认、改写或与之矛盾。',
+    'structuredUnderstanding.verifiedVariationFacts 是数组，每一项对应一条变化的逐手确定性回放事实。每项包含 replayStatus、steps、unreturnableConnections、snapbackSequences、netSequenceEvidence、ladderSequenceEvidence、atariChaseSequenceEvidence、libertyChaseEvidence、passReplyCounterfactualEvidence、finalKoPoint 等字段；每一步包含 capturedStones、capturedGroupsBefore、enemyGroupsPutInAtariAfter、friendlyGroupsJoinedBefore、netCaptureCandidates、opponentGroupsSharingMovePointBefore、occupiesSharedOpponentLiberty、ownGroupAfter、eyeChanges、koPointAfter、groupsWithTwoTrueEyesAfter 和 groupsWithTwoSuicideProtectedLibertiesAfter。必须按对应变化和对应步读取这些事实，不得跨变化混用，也不得否认、改写或与之矛盾。',
     '对每条变化的每一步，若 step.enemyGroupsPutInAtariAfter 同时包含至少两个不同的对方棋块，必须检查是否构成双打吃（two_point_atari）；不能把同一棋块内的多颗棋子误算成两个目标。只有在该变化也支持对方无法同时救回时，才进一步说明被迫选择及后续提子。',
     '对每条变化的每一步，friendlyGroupsJoinedBefore 只有一块棋时，表示本手接入/连到这一块己方棋块；有两块或以上时才表示本手直接合并了多个原本分离的棋块。connectedFriendlyGroups 为 false 只表示没有直接合并多个棋块，不能据此否认接入单块或斜向连接意图。',
     '对每条变化的每一步，若 step.diagonalConnectionCandidate 为 true，且 step.friendlyGroupsDiagonalContactsBefore 至少包含两块不同己方棋块，说明该落点与多块己方棋块形成斜向接触，是虎、小尖等棋形连接的候选证据。不得因为 connectedFriendlyGroups 为 false 就否认连接意图；但也不得把斜向接触说成棋块已成为同一连通棋块或绝对安全，仍需结合对方切断点和后续变化判断连接是否稳固。',
@@ -1024,6 +1024,10 @@
     'facts.atariChaseSequenceEvidence 用于区分连续打吃与单次打吃。status 为 atari_chase_candidate 表示至少出现多次打吃与逃气延长，但不自动等于征子；只有 ladderSequenceEvidence 证明阶梯形状时才称征子。status 为 single_atari 只表示出现一次打吃，不要称连续打吃或枷吃。',
     'facts.libertyChaseEvidence 是有界完整对手应手搜索。status 为 captured 表示在记录的深度/节点范围内，已检查所有合法对手落子与 Pass，攻击方按目标气位进行收气搜索后确认捕获；只能按 scope 描述该搜索结论。status 为 not_forced 表示至少存在一条能保住目标的合法防守；status 为 unresolved 表示搜索触及深度、节点或重复局面边界，不能下强制吃棋结论。该搜索使用简单劫规则，不是完整全局死活证明。',
     '若没有 netSequenceEvidence、ladderSequenceEvidence 或重复 atari 证据，而 steps 只显示目标气数逐步减少，应称为普通紧气/收气；不得因为气数减少、最后一气或局部逃点检查就命名为枷吃或征子。',
+    'passReplyCounterfactualEvidence 表示：假设首手一方先 Pass，再由对手占据首手同一落点，随后进行有界完整应手搜索。它用于核验关键点的反事实后果；必须结合 replyMove、continuation、searchStatus、scope 和最终棋块事实说明，不能把反事实当成真实对局已经发生的变化。',
+    '若 passReplyCounterfactualEvidence.status 为 survives_with_two_protected_liberties，表示对手棋块在搜索找到的延续后拥有至少两处对攻击方而言属于禁入点的受保护气位。这是受保护气位活形证据，不等于两个真眼，也不自动等于双活/劫争结论。只有 groupsWithTwoTrueEyesAfter 明确列出同一棋块的两个真眼时，才能称为两眼做活；只有双方棋块都具备相应安全条件且共享气位关系得到核验时，才能称为双活。',
+    'groupsWithTwoTrueEyesAfter 与 groupsWithTwoSuicideProtectedLibertiesAfter 必须严格区分：前者记录真正的单点眼，后者记录对手落入会自杀的受保护气位。不要把受保护气位改写成真眼；它们可以帮助判断活棋、禁入点和局部双活候选。',
+    'passReplyCounterfactualEvidence.status 为 reply_forced_captured 表示对手占据该点后，在当前有界搜索范围内仍被强制吃住；为 survives 表示存在存活应手但没有确认两处受保护气位；为 unresolved 表示搜索边界不足，不能作生死结论。搜索使用简单劫规则，不是全局死活证明。',
     '先依据 verifiedVariationFacts 说明每一步真实发生的事情，再判断主要行棋目的。若模型预测与这些事实或教师提供的原题变化冲突，应以可复算的规则事实为准；目的无法确定时明确说不确定，不要为了迎合分类标签编造解释。',
     '严格区分主要行棋目的、战术手段和附带结果。例如连接后顺带打吃，不等于主要目的就是打吃；提子可能是做眼的手段；扑入后被提再反提，要按每一步更新后的棋盘判断，不能误判为重复落子。若 occupiesSharedOpponentLiberty 为 true，说明该点是多个对方棋块的共同气位；可以说明本手占据了这个共同连接点，但除非后续事实证明，不要夸大成对方棋块已被永久切断。',
     'replayStatus 为 illegal 的变化，在非法步之后不得继续推演；koPointAfter 表示简单劫点，不能声称可以立即回提。groupsWithTwoTrueEyesAfter 只证明该棋块具有两个独立真眼点，不要扩大成未经证明的其他死活结论。',

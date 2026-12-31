@@ -74,10 +74,10 @@
       "id": "ai-say-problem",
       "type": "miniapp",
       "name": "AI说题",
-      "summary": "使用 V3/V4 本地模型理解围棋题目；V4 区分枷吃、征子、连续打吃与普通紧气，并核验完整对手应手，LLM 依据已验证的棋盘事实整理说题。",
+      "summary": "V4 说题区分枷吃、征子、连续打吃与普通紧气，核验完整对手应手，并分析关键点的 Pass 反事实、真眼与受保护气位；LLM 依据棋盘事实整理说题。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.54"
+      "version": "1.0.55"
     },
     {
       "id": "english-vocab-trainer",
