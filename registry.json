@@ -105,6 +105,15 @@
       "category": "生活"
     },
     {
+      "id": "print-helper",
+      "type": "miniapp",
+      "name": "打印助手",
+      "summary": "导入 PDF，按奇偶页、页码范围或 AI 语义条件筛选要打印的页码，确认后由宿主重组为新 PDF 供其它 App 打开打印。",
+      "path": "mini-apps/print-helper/miniapp.json",
+      "category": "生活",
+      "version": "1.0.0"
+    },
+    {
       "id": "stock-news",
       "type": "miniapp",
       "name": "财经快讯",
