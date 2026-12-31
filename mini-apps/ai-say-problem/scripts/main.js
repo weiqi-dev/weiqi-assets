@@ -1,7 +1,5 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const type = $('type');
-  const difficulty = $('difficulty');
   const randomButton = $('random');
   const analyzeButton = $('analyze');
   const positionPanel = $('position');
@@ -25,7 +23,149 @@
   if (modelButton) {
     modelButton.addEventListener('click', () => window.miniapp?.explainer?.openModelDialog?.());
   }
-  const APP_VERSION = '1.0.49';
+  const APP_VERSION = '1.0.50';
+
+  const TYPE_OPTIONS = ['布局', '死活', '官子', '中盘', '对杀', '手筋', '棋理'];
+  const DIFFICULTY_OPTIONS = [
+    ...Array.from({ length: 15 }, (_, index) => (15 - index) + 'K'),
+    ...Array.from({ length: 7 }, (_, index) => (index + 1) + 'D')
+  ];
+  const createMultiSelect = ({ host, label, options, allLabel }) => {
+    const selected = new Set(options);
+    let open = false;
+    host.classList.add('multi-select');
+    host.setAttribute('aria-expanded', 'false');
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'multi-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-labelledby', label ? label.id : '');
+    const valueNode = document.createElement('span');
+    valueNode.className = 'multi-select-value';
+    const arrow = document.createElement('span');
+    arrow.className = 'multi-select-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '▾';
+    trigger.append(valueNode, arrow);
+    const panel = document.createElement('div');
+    panel.className = 'multi-select-panel';
+    panel.hidden = true;
+    const actions = document.createElement('div');
+    actions.className = 'multi-select-actions';
+    const selectAll = document.createElement('button');
+    selectAll.type = 'button';
+    selectAll.textContent = '全选';
+    const clearAll = document.createElement('button');
+    clearAll.type = 'button';
+    clearAll.textContent = '清空';
+    actions.append(selectAll, clearAll);
+    const optionList = document.createElement('div');
+    optionList.className = 'multi-select-options';
+    optionList.setAttribute('role', 'listbox');
+    optionList.setAttribute('aria-multiselectable', 'true');
+    optionList.setAttribute('aria-label', allLabel);
+    const optionButtons = new Map();
+    options.forEach(option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'multi-select-option';
+      button.setAttribute('role', 'option');
+      button.dataset.value = option;
+      button.setAttribute('aria-selected', 'true');
+      const check = document.createElement('span');
+      check.className = 'multi-select-check';
+      check.setAttribute('aria-hidden', 'true');
+      check.textContent = '✓';
+      const text = document.createElement('span');
+      text.textContent = option;
+      button.append(check, text);
+      button.addEventListener('click', () => {
+        if (selected.has(option)) selected.delete(option);
+        else selected.add(option);
+        sync();
+      });
+      optionButtons.set(option, button);
+      optionList.append(button);
+    });
+    panel.append(actions, optionList);
+    host.append(trigger, panel);
+    const setOpen = (next) => {
+      open = next;
+      host.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+      if (open) optionList.querySelector('[aria-selected="true"]')?.focus();
+    };
+    const sync = () => {
+      const allSelected = selected.size === options.length;
+      valueNode.textContent = allSelected ? allLabel : (selected.size ? '已选 ' + selected.size + ' 项' : '未选择');
+      options.forEach(option => {
+        optionButtons.get(option).setAttribute('aria-selected', String(selected.has(option)));
+      });
+      selectAll.disabled = allSelected;
+      clearAll.disabled = selected.size === 0;
+    };
+    const values = () => options.filter(option => selected.has(option));
+    const isAll = () => selected.size === options.length;
+    trigger.addEventListener('click', () => setOpen(!open));
+    selectAll.addEventListener('click', () => { options.forEach(option => selected.add(option)); sync(); });
+    clearAll.addEventListener('click', () => { selected.clear(); sync(); });
+    optionList.addEventListener('keydown', (event) => {
+      const buttons = Array.from(optionButtons.values());
+      const index = buttons.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        buttons[(index + 1) % buttons.length]?.focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        buttons[(index - 1 + buttons.length) % buttons.length]?.focus();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        buttons[0]?.focus();
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        buttons[buttons.length - 1]?.focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (open && !host.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && open) {
+        setOpen(false);
+        trigger.focus();
+      }
+    });
+    sync();
+    return { values, isAll };
+  };
+  const typeSelect = createMultiSelect({
+    host: $('type-select'),
+    label: $('type-label'),
+    options: TYPE_OPTIONS,
+    allLabel: '全部题型'
+  });
+  const difficultySelect = createMultiSelect({
+    host: $('difficulty-select'),
+    label: $('difficulty-label'),
+    options: DIFFICULTY_OPTIONS,
+    allLabel: '全部难度'
+  });
+  const formatFilterValue = (value, allLabel) => {
+    if (Array.isArray(value)) return value.length ? value.join('、') : allLabel;
+    return value || allLabel;
+  };
+  const filterMetadata = () => ({
+    type: typeSelect.isAll() ? '' : typeSelect.values(),
+    difficulty: difficultySelect.isAll() ? '' : difficultySelect.values()
+  });
+  const randomFilterParams = () => {
+    const metadata = filterMetadata();
+    const pick = list => list.length ? list[Math.floor(Math.random() * list.length)] : undefined;
+    return {
+      type: pick(metadata.type),
+      difficulty: pick(metadata.difficulty)
+    };
+  };
 
   const dashboardOverlay = document.createElement('div');
   dashboardOverlay.className = 'dashboard-overlay';
@@ -218,19 +358,6 @@
     selectedHistoryId = null;
   });
 
-  for (let k = 15; k >= 1; k--) {
-    const option = document.createElement('option');
-    option.value = k + 'K';
-    option.textContent = k + 'K';
-    difficulty.append(option);
-  }
-  for (let d = 1; d <= 7; d++) {
-    const option = document.createElement('option');
-    option.value = d + 'D';
-    option.textContent = d + 'D';
-    difficulty.append(option);
-  }
-
   const setBusy = (busy, message) => {
     randomButton.disabled = busy;
     analyzeButton.disabled = busy || !currentPosition;
@@ -246,8 +373,8 @@
   const buildCopyText = (item) => [
     'AI说题分析',
     '时间：' + formatDate(item.createdAt),
-    '题型筛选：' + (item.type || '全部题型'),
-    '难度筛选：' + (item.difficulty || '全部难度'),
+    '题型筛选：' + formatFilterValue(item.type, '全部题型'),
+    '难度筛选：' + formatFilterValue(item.difficulty, '全部难度'),
     '棋盘：' + item.position.boardSize + ' 路，' + (item.position.nextPlayer === 'black' ? '黑先' : '白先'),
     '棋子数：' + item.position.stones.length,
     '题目 ID：' + (item.puzzle?.problemId || '未知'),
@@ -459,7 +586,7 @@
       date.textContent = formatDate(item.createdAt);
       const tags = document.createElement('span');
       tags.className = 'history-tags';
-      tags.textContent = [item.type || '全部题型', item.difficulty || '全部难度', item.feedback ? (item.feedback === 'correct' ? '已标正确' : '已标错误') : ''].filter(Boolean).join(' · ');
+      tags.textContent = [formatFilterValue(item.type, '全部题型'), formatFilterValue(item.difficulty, '全部难度'), item.feedback ? (item.feedback === 'correct' ? '已标正确' : '已标错误') : ''].filter(Boolean).join(' · ');
       head.append(date, tags);
       const preview = document.createElement('p');
       preview.className = 'history-preview';
@@ -503,7 +630,7 @@
       if (selected) {
         void renderBoard(detailBoard, selected.position, activeCoordinate);
         detailMeta.textContent = formatDate(selected.createdAt) + ' · ' +
-          (selected.type || '全部题型') + ' · ' + (selected.difficulty || '全部难度') + ' · ' +
+          formatFilterValue(selected.type, '全部题型') + ' · ' + formatFilterValue(selected.difficulty, '全部难度') + ' · ' +
           selected.position.boardSize + ' 路 · ' + (selected.position.nextPlayer === 'black' ? '黑先' : '白先');
         renderAnalysisText(detailAnalysis, selected.analysis, selected.position, detailBoard);
         renderStructuredOutput(selected, historyStructuredDetails, historyStructuredContent);
@@ -1047,9 +1174,10 @@
     analysisContent.textContent = '';
     setBusy(true, '正在从内置题库随机取题……');
     try {
+      const filters = randomFilterParams();
       const result = await window.miniapp.puzzle.random({
-        type: type.value || undefined,
-        difficulty: difficulty.value || undefined
+        type: filters.type,
+        difficulty: filters.difficulty
       });
       currentPuzzle = result;
       currentPosition = {
@@ -1069,7 +1197,7 @@
   });
 
   analyzeButton.addEventListener('click', () => {
-    if (currentPosition) runAnalysis(currentPosition, { type: type.value, difficulty: difficulty.value }, false, currentPuzzle);
+    if (currentPosition) runAnalysis(currentPosition, filterMetadata(), false, currentPuzzle);
   });
 
   rerunButton.addEventListener('click', () => {
