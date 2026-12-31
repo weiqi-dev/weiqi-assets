@@ -123,8 +123,7 @@
       setStatus('已筛出 ' + pages.length + ' / ' + totalPages + ' 页，正在生成新 PDF…', false);
       const exported = await window.miniapp.pdf.exportPages(file, {
         pages,
-        filename: base + '-打印版.pdf',
-        open: true
+        filename: base + '-打印版.pdf'
       });
       const reason = String(parsed.reason || '').trim();
       setStatus('已生成：' + (exported && exported.name ? exported.name : base + '-打印版.pdf')
