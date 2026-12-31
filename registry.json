@@ -108,7 +108,7 @@
       "id": "print-helper",
       "type": "miniapp",
       "name": "打印助手",
-      "summary": "导入 PDF，按奇偶页、页码范围或 AI 语义条件筛选要打印的页码，确认后由宿主重组为新 PDF 供其它 App 打开打印。",
+      "summary": "选择 PDF 并输入筛选条件，由 AI 直接决定要打印的页码，自动生成新 PDF 供其它 App 打开打印。",
       "path": "mini-apps/print-helper/miniapp.json",
       "category": "生活",
       "version": "1.0.0"
