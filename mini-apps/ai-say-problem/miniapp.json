@@ -1,9 +1,9 @@
 {
   "id": "ai-say-problem",
   "name": "AI说题",
-  "description": "V4 说题区分枷吃、征子、连续打吃与普通紧气，核验完整对手应手，并分析关键点的 Pass 反事实、真眼与受保护气位；LLM 依据棋盘事实整理说题。",
+  "description": "V4 说题区分枷吃、征子、连续打吃与普通紧气，核验局部关键应手，并分析关键点的 Pass 反事实、真眼、自杀禁入点与合法侵入后立即可提的受保护气位；LLM 依据棋盘事实整理说题。",
   "type": "miniapp",
-  "version": "1.0.55",
+  "version": "1.0.56",
   "entry": "index.html",
   "category": "围棋",
   "files": [
