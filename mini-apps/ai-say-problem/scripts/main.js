@@ -25,7 +25,7 @@
   if (modelButton) {
     modelButton.addEventListener('click', () => window.miniapp?.explainer?.openModelDialog?.());
   }
-  const APP_VERSION = '1.0.52';
+  const APP_VERSION = '1.0.53';
 
   const TYPE_OPTIONS = ['布局', '死活', '官子', '中盘', '对杀', '手筋', '棋理'];
   const DIFFICULTY_OPTIONS = [
