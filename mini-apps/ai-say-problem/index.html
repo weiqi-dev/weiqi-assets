@@ -26,23 +26,14 @@
 
     <section id="say-page" class="tab-page" role="tabpanel" aria-labelledby="say-tab">
       <section class="filters panel">
-        <label>题型
-          <select id="type">
-            <option value="">全部题型</option>
-            <option value="布局">布局</option>
-            <option value="死活">死活</option>
-            <option value="官子">官子</option>
-            <option value="中盘">中盘</option>
-            <option value="对杀">对杀</option>
-            <option value="手筋">手筋</option>
-            <option value="棋理">棋理</option>
-          </select>
-        </label>
-        <label>难度
-          <select id="difficulty">
-            <option value="">全部难度</option>
-          </select>
-        </label>
+        <div class="filter-field" data-multi-select="type">
+          <span class="filter-label" id="type-label">题型</span>
+          <div id="type-select" class="multi-select" data-placeholder="全部题型"></div>
+        </div>
+        <div class="filter-field" data-multi-select="difficulty">
+          <span class="filter-label" id="difficulty-label">难度</span>
+          <div id="difficulty-select" class="multi-select" data-placeholder="全部难度"></div>
+        </div>
         <button id="random" class="primary">随机取题</button>
       </section>
 
