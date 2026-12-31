@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f4f6f9"><title>打印助手</title><link rel="stylesheet" href="styles/app.css"></head>
+<body><main class="app">
+<header class="hero">
+  <h1>打印助手</h1>
+  <p>导入 PDF，筛选要打印的页码，再生成一份新的 PDF 文档。</p>
+</header>
+
+<section class="card" id="step-file">
+  <div class="card-head"><span class="step">1</span><h2>选择 PDF 文档</h2></div>
+  <button id="choose-file" class="btn primary" type="button">选择或附加 PDF</button>
+  <p id="file-info" class="hint" role="status" aria-live="polite">支持直接选择 PDF，或从其它 App 分享 PDF 进来；Word 请先转成 PDF 再导入。</p>
+</section>
+
+<section class="card" id="step-rules" hidden>
+  <div class="card-head"><span class="step">2</span><h2>筛选打印页码</h2></div>
+  <div class="field">
+    <label class="field-label">基础规则</label>
+    <div class="chips" id="mode-group">
+      <button class="chip active" data-mode="all" type="button">全部页</button>
+      <button class="chip" data-mode="odd" type="button">奇数页</button>
+      <button class="chip" data-mode="even" type="button">偶数页</button>
+      <button class="chip" data-mode="custom" type="button">指定页码</button>
+    </div>
+  </div>
+  <div class="field" id="custom-wrap" hidden>
+    <label class="field-label" for="page-range">页码范围</label>
+    <input id="page-range" type="text" inputmode="text" placeholder="例如 1-3, 8, 10-12">
+    <p class="hint">使用逗号分隔页码或区间，如 1-3, 8, 10-12。</p>
+  </div>
+  <div class="field">
+    <label class="field-label" for="exclude-range">排除页码（可选）</label>
+    <input id="exclude-range" type="text" inputmode="text" placeholder="例如 5, 12-15">
+    <p class="hint">基础规则筛出的页面中，再去掉这些页。</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="field">
+    <label class="field-label" for="ai-condition">AI 智能建议（可选）</label>
+    <textarea id="ai-condition" rows="3" placeholder="例如：不打印包含答案或解析的页，只保留题目页；跳过封面和目录"></textarea>
+    <button id="ai-suggest" class="btn secondary" type="button">让 AI 建议页码</button>
+    <p id="ai-status" class="hint" role="status" aria-live="polite">AI 只给页码建议，最终打印页码由你确认。</p>
+    <div id="ai-result" class="ai-result" hidden>
+      <div class="ai-summary"><strong id="ai-title">AI 建议</strong><span id="ai-reason"></span></div>
+      <div class="ai-actions">
+        <button id="ai-apply" class="btn small" type="button">采用建议页码</button>
+        <button id="ai-ignore" class="btn small ghost" type="button">忽略建议</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="step-preview" hidden>
+  <div class="card-head"><span class="step">3</span><h2>确认并生成打印文档</h2></div>
+  <p id="preview-summary" class="summary"></p>
+  <p id="preview-pages" class="pages"></p>
+  <div class="field">
+    <label class="field-label" for="output-name">新文件名</label>
+    <input id="output-name" type="text" placeholder="自动生成">
+  </div>
+  <button id="export-btn" class="btn primary" type="button">生成打印 PDF</button>
+  <p id="export-status" class="hint" role="status" aria-live="polite"></p>
+  <button id="reset-btn" class="btn ghost" type="button">更换文档</button>
+</section>
+</main>
+<script src="scripts/rules.js"></script><script src="scripts/main.js"></script></body></html>

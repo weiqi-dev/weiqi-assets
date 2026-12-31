@@ -1,0 +1,16 @@
+{
+  "id": "print-helper",
+  "name": "打印助手",
+  "description": "导入 PDF，按奇偶页、页码范围或 AI 语义条件筛选要打印的页码，确认后由宿主重组为新 PDF 供其它 App 打开打印。",
+  "type": "miniapp",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "category": "生活",
+  "fileInput": { "formats": ["pdf"] },
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/rules.js",
+    "scripts/main.js"
+  ]
+}
