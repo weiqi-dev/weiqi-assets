@@ -1,388 +1,180 @@
 (() => {
   const api = window.miniapp;
   const $ = (id) => document.getElementById(id);
-  const state = { queue: [], index: 0, frames: [], frame: 0, busy: false, cache: new Map(), currentProblem: null };
+  const state = { current: null, busy: false, imported: 0, seen: new Set(), selectedVariation: 0 };
 
-  function setStatus(message, error = false) {
-    const node = $("status");
-    node.textContent = message;
-    node.classList.toggle("error", error);
+  function status(message, error = false) {
+    $("status").textContent = message;
+    $("status").classList.toggle("error", error);
   }
-
-  function readSgfValue(source, index) {
-    let value = "";
-    let i = index + 1;
-    while (i < source.length) {
-      const char = source[i++];
-      if (char === "]") break;
-      if (char === "\\") {
-        if (i < source.length) value += source[i++];
-      } else value += char;
-    }
-    return { value, next: i };
+  function sgfEscape(value) {
+    return String(value ?? "").replace(/\\/g, "\\\\").replace(/\]/g, "\\]");
   }
-
-  function parseSgf(source) {
-    let i = 0;
-    function skip() { while (/\s/.test(source[i] || "")) i++; }
-    function parseNode() {
-      i++;
-      const properties = {};
-      while (i < source.length) {
-        skip();
-        const match = /^[A-Z]+/.exec(source.slice(i));
-        if (!match) break;
-        const key = match[0];
-        i += key.length;
-        skip();
-        const values = [];
-        while (source[i] === "[") {
-          const parsed = readSgfValue(source, i);
-          values.push(parsed.value);
-          i = parsed.next;
-          skip();
-        }
-        if (values.length) properties[key] = values;
-      }
-      return properties;
-    }
-    function parseTree() {
-      skip();
-      if (source[i] !== "(") throw new Error("SGF 变化结构无效");
-      i++;
-      const sequence = [];
-      skip();
-      while (source[i] === ";") sequence.push(parseNode());
-      const children = [];
-      skip();
-      while (source[i] === "(") {
-        children.push(parseTree());
-        skip();
-      }
-      if (source[i] === ")") i++;
-      return { sequence, children };
-    }
-    const tree = parseTree();
-    const nodes = [...tree.sequence];
-    let branch = tree;
-    while (branch.children.length) {
-      branch = branch.children[0];
-      nodes.push(...branch.sequence);
-    }
-    const root = tree.sequence[0] || {};
-    const size = Math.max(2, Math.min(25, Number(root.SZ?.[0] || 19)));
-    const setup = [];
-    for (const [property, color] of [["AB", "B"], ["AW", "W"]]) {
-      for (const value of root[property] || []) {
-        const [start, end] = value.split(":");
-        const a = coord(start);
-        const b = coord(end || start);
-        if (!a || !b) continue;
-        for (let y = a.y; y <= b.y; y++) {
-          for (let x = a.x; x <= b.x; x++) setup.push({ x, y, color });
-        }
-      }
-    }
-    const moves = nodes.slice(1).flatMap((node) => {
-      const move = node.B?.[0] !== undefined ? { color: "B", value: node.B[0] }
-        : node.W?.[0] !== undefined ? { color: "W", value: node.W[0] } : null;
-      if (!move || !move.value) return [];
-      const point = coord(move.value);
-      return point ? [{ ...point, color: move.color }] : [];
-    });
-    return { size, setup, moves };
+  function toCoord(move) {
+    if (move.kind === "pass") return "";
+    return String.fromCharCode(97 + move.x, 97 + move.y);
   }
-
-  function coord(value) {
-    if (typeof value !== "string" || !/^[a-z]{2}$/.test(value)) return null;
-    return { x: value.charCodeAt(0) - 97, y: value.charCodeAt(1) - 97 };
+  function formatMoves(moves) {
+    return moves.map((move, index) => {
+      const color = move.color === "black" ? "黑" : "白";
+      return move.kind === "pass" ? color + " pass" : color + toCoord(move);
+    }).join(" → ");
   }
-
-  function neighbours(x, y, size) {
-    return [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]
-      .filter(([a, b]) => a >= 0 && b >= 0 && a < size && b < size);
-  }
-
-  function group(board, x, y, size) {
-    const color = board[y][x];
-    const stones = [];
-    const liberties = new Set();
-    const seen = new Set([x + "," + y]);
-    const stack = [[x, y]];
-    while (stack.length) {
-      const [cx, cy] = stack.pop();
-      stones.push([cx, cy]);
-      for (const [nx, ny] of neighbours(cx, cy, size)) {
-        const value = board[ny][nx];
-        const key = nx + "," + ny;
-        if (value === null) liberties.add(key);
-        else if (value === color && !seen.has(key)) {
-          seen.add(key);
-          stack.push([nx, ny]);
-        }
-      }
-    }
-    return { stones, liberties };
-  }
-
-  function play(board, move, size) {
-    if (move.x < 0 || move.y < 0 || move.x >= size || move.y >= size) return;
-    if (board[move.y][move.x] !== null) return;
-    board[move.y][move.x] = move.color;
-    const enemy = move.color === "B" ? "W" : "B";
-    for (const [x, y] of neighbours(move.x, move.y, size)) {
-      if (board[y][x] !== enemy) continue;
-      const enemyGroup = group(board, x, y, size);
-      if (enemyGroup.liberties.size === 0) {
-        for (const [gx, gy] of enemyGroup.stones) board[gy][gx] = null;
-      }
-    }
-    const ownGroup = group(board, move.x, move.y, size);
-    if (ownGroup.liberties.size === 0) board[move.y][move.x] = null;
-  }
-
-  function buildFrames(parsed, moves, startColor) {
-    const { size, setup } = parsed;
-    const board = Array.from({ length: size }, () => Array(size).fill(null));
-    for (const stone of setup) {
-      if (stone.x >= 0 && stone.y >= 0 && stone.x < size && stone.y < size) {
-        board[stone.y][stone.x] = stone.color;
-      }
-    }
-    const frames = [{ board: board.map((row) => [...row]), last: null }];
-    let color = startColor;
-    for (const move of moves) {
-      const next = board.map((row) => [...row]);
-      const normalized = typeof move === "string" ? { ...coord(move), color } : move;
-      if (normalized.x !== undefined && normalized.y !== undefined) play(next, normalized, size);
-      frames.push({ board: next, last: normalized });
-      for (let y = 0; y < size; y++) board[y] = next[y];
-      color = color === "B" ? "W" : "B";
-    }
-    return frames;
-  }
-
-  function drawBoard(size, frame) {
-    const margin = 22;
-    const step = 100 / Math.max(1, size - 1);
-    const point = (n) => margin + n * (100 - margin * 2) / Math.max(1, size - 1);
-    const lines = [];
-    for (let n = 0; n < size; n++) {
-      const p = point(n);
-      lines.push(`<line x1="${margin}" y1="${p}" x2="${100 - margin}" y2="${p}"/>`);
-      lines.push(`<line x1="${p}" y1="${margin}" x2="${p}" y2="${100 - margin}"/>`);
-    }
-    const star = size === 19 ? [3, 9, 15] : size === 13 ? [3, 6, 9] : size === 9 ? [2, 4, 6] : [];
-    const dots = star.flatMap((x) => star.map((y) =>
-      `<circle class="star" cx="${point(x)}" cy="${point(y)}" r=".75"/>`)).join("");
-    const stones = [];
-    frame.board.forEach((row, y) => row.forEach((color, x) => {
-      if (!color) return;
-      const cx = point(x), cy = point(y);
-      stones.push(`<circle class="stone ${color === "B" ? "black" : "white"}" cx="${cx}" cy="${cy}" r="2.35"/>`);
-    }));
-    const last = frame.last && frame.last.x !== undefined
-      ? `<circle class="last" cx="${point(frame.last.x)}" cy="${point(frame.last.y)}" r="1.05"/>` : "";
-    $("board").innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="${size} 路棋盘"><g class="grid">${lines.join("")}</g>${dots}${stones.join("")}${last}</svg>`;
-  }
-
-  function showFrame() {
-    const frame = state.frames[state.frame];
-    if (!frame) return;
-    drawBoard(state.boardSize, frame);
-    $("move-count").textContent = `${state.frame} / ${state.frames.length - 1}`;
-    $("previous").disabled = state.frame === 0;
-    $("next").disabled = state.frame >= state.frames.length - 1;
-  }
-
-  function chooseLine(label, moves, startColor) {
-    const parsed = state.parsed;
-    const mainFrames = buildFrames(parsed, parsed.moves, parsed.moves.length
-      ? (parsed.moves[parsed.moves.length - 1].color === "B" ? "W" : "B") : "B");
-    const startBoard = mainFrames[mainFrames.length - 1].board;
-    let board = startBoard.map((row) => [...row]);
-    let color = startColor;
-    const frames = [{ board, last: null }];
-    for (const move of moves) {
-      const point = typeof move === "string" ? coord(move) : move;
-      if (!point) continue;
-      const next = board.map((row) => [...row]);
-      play(next, { ...point, color: typeof move === "object" && move.color ? move.color : color }, parsed.size);
-      const playedColor = typeof move === "object" && move.color ? move.color : color;
-      frames.push({ board: next, last: { ...point, color: playedColor } });
-      board = next;
-      color = playedColor === "B" ? "W" : "B";
-    }
-    state.frames = frames;
-    state.frame = 0;
-    state.boardSize = parsed.size;
-    showFrame();
-    document.querySelectorAll(".line-choice").forEach((button) => {
-      button.classList.toggle("active", button.textContent === label);
-    });
-  }
-
-  function renderProblem(item, problem) {
+  function render(item) {
     state.current = item;
-    state.currentProblem = problem;
-    state.parsed = parseSgf(problem.sgf);
-    state.boardSize = state.parsed.size;
-    $("difficulty").textContent = `${problem.difficultyKyu}K`;
-    $("tags").textContent = (problem.tags || []).join(" · ");
-    $("revision").textContent = `v${problem.revision}`;
-    $("design-goal").textContent = problem.designGoal;
-    $("answer-moves").textContent = (problem.answer.moves || []).join(" → ");
-    $("answer-explanation").textContent = problem.answer.explanation;
-    $("lines").replaceChildren();
-
-    const mainFrames = buildFrames(state.parsed, state.parsed.moves, "B");
-    state.frames = mainFrames;
-    state.frame = 0;
-    state.boardSize = state.parsed.size;
-    showFrame();
-
-    const nextColor = state.parsed.moves.length
-      ? (state.parsed.moves[state.parsed.moves.length - 1].color === "B" ? "W" : "B")
-      : "B";
-    const choices = [
-      { label: "原始棋谱", moves: state.parsed.moves, color: "B", main: true },
-      { label: "标准答案", moves: problem.answer.moves || [], color: nextColor },
-      ...(problem.variations || []).map((variation, index) => ({
-        label: `变化 ${index + 1}`,
-        moves: variation.moves || [],
-        color: nextColor,
-        purpose: variation.purpose,
-      })),
-    ];
-    choices.forEach((choice) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "line-choice" + (choice.main ? " active" : "");
-      button.textContent = choice.label;
-      if (choice.purpose) button.title = choice.purpose;
-      button.addEventListener("click", () => {
-        if (choice.main) {
-          state.frames = mainFrames;
-          state.frame = 0;
-          showFrame();
-          document.querySelectorAll(".line-choice").forEach((node) => node.classList.toggle("active", node === button));
-        } else {
-          chooseLine(choice.label, choice.moves, choice.color);
-        }
-      });
-      $("lines").append(button);
-    });
+    state.selectedVariation = 0;
     $("problem").hidden = false;
     $("empty").hidden = true;
-    $("queue-position").textContent = `第 ${state.index + 1} 题`;
+    $("difficulty").textContent = item.difficulty || "难度未标注";
+    $("tags").textContent = item.puzzleType || "题型未标注";
+    $("source-date").textContent = item.date || "";
+    $("problem-title").textContent = item.title || "围棋题库原题";
+    $("problem-subtitle").textContent = item.variations.length + " 条原题变化；收录后仍处于待验证、待教师审核状态。";
+    $("board").src = item.imageDataUrl;
+    $("source-reference").textContent = item.sourceReference;
+    const container = $("variations");
+    container.replaceChildren();
+    item.variations.forEach((variation, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "variation-choice" + (index === 0 ? " active" : "");
+      const role = { correct: "正解", incorrect: "失败", alternative: "变化", unknown: "未标注" }[variation.role] || "未标注";
+      button.textContent = "变化 " + (index + 1) + " · " + role;
+      button.addEventListener("click", () => {
+        state.selectedVariation = index;
+        container.querySelectorAll("button").forEach((node, i) => node.classList.toggle("active", i === index));
+        $("variation-detail").textContent = formatMoves(variation.moves);
+      });
+      container.append(button);
+    });
+    $("variation-detail").textContent = item.variations.length ? formatMoves(item.variations[0].moves) : "来源没有提供可解析的变化。";
   }
-
-  async function loadProblem(item) {
-    const key = `${item.path}@${item.sha}`;
-    if (state.cache.has(key)) return state.cache.get(key);
-    const problem = JSON.parse(await api.github.readFile(item.path));
-    if (problem.problemId !== item.problemId || problem.revision !== item.revision) throw new Error(`题目索引与详情不一致：${item.path}，请修复索引。`);
-    state.cache.set(key, problem);
-    while (state.cache.size > 3) state.cache.delete(state.cache.keys().next().value);
-    return problem;
-  }
-
-  async function showCurrentProblem() {
-    const item = state.queue[state.index];
-    if (item) renderProblem(item, await loadProblem(item));
-  }
-
-  async function loadQueue() {
+  async function nextPuzzle() {
     if (state.busy) return;
     state.busy = true;
-    $("refresh").disabled = true;
-    $("retain").disabled = true;
-    $("discard").disabled = true;
+    $("refresh").disabled = $("skip").disabled = $("import").disabled = true;
+    $("problem").hidden = true;
+    status("正在从围棋助手题库抽取原题…");
     try {
-      const status = await api.github.status();
-      if (!status.enabled) throw new Error("请先在围棋助手中启用 GitHub 插件并配置凭证。");
-      const index = JSON.parse(await api.github.readFile("problems/index.json"));
-      if (index.schemaVersion !== 1 || !Array.isArray(index.problems)) throw new Error("题目索引格式无效，请修复 problems/index.json。");
-      state.queue = index.problems.filter((entry) => entry && typeof entry.path === "string" && /^[a-f0-9]{40}$/i.test(entry.sha || "") && entry.humanReviewDecision == null)
-        .sort((a, b) => String(a.problemId).localeCompare(String(b.problemId)));
-      state.index = 0;
-      state.cache.clear();
-      $("queue-count").textContent = String(state.queue.length);
-      if (state.queue.length) {
-        await showCurrentProblem();
-        setStatus("题目索引已加载；详情按需读取。审核结果会直接写回 GitHub。");
-      } else {
-        $("problem").hidden = true;
-        $("empty").hidden = false;
-        $("queue-position").textContent = "";
-        setStatus("题目库已同步，当前没有待审核题目。");
+      let item = null;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const candidate = await api.puzzle.random();
+        if (!candidate || !candidate.problemId || !candidate.imageDataUrl ||
+            !Array.isArray(candidate.variations) || !candidate.variations.some(v => v.moves?.some(m => m.kind === "play"))) continue;
+        if (state.seen.has(candidate.problemId)) continue;
+        item = candidate;
+        break;
       }
+      if (!item) throw new Error("连续抽取到已看过或不完整的题目，本次停止请求；请稍后再换题。");
+      state.seen.add(item.problemId);
+      render(item);
+      status("已加载来源原题。确认后可收录；不会自动进入训练集。");
     } catch (error) {
-      $("problem").hidden = true;
-      $("empty").hidden = true;
-      setStatus(error instanceof Error ? error.message : String(error), true);
+      $("empty").hidden = false;
+      status(error instanceof Error ? error.message : String(error), true);
     } finally {
       state.busy = false;
-      $("refresh").disabled = false;
-      $("retain").disabled = false;
-      $("discard").disabled = false;
+      $("refresh").disabled = $("skip").disabled = $("import").disabled = false;
     }
   }
-
-  async function decide(decision) {
-    const item = state.queue[state.index];
-    const problem = state.currentProblem;
-    if (!item || !problem || state.busy) return;
-    if (decision === "retained" &&
-        (problem.validation?.status !== "passed" || problem.teacherReview?.status !== "approved")) {
-      setStatus("该题尚未通过规则验证和教师审核，不能保留。", true);
-      return;
-    }
+  function buildRecord(item) {
+    const sourceCorrect = item.variations.find(v => v.role === "correct" && v.moves.some(m => m.kind === "play"));
+    const chosen = sourceCorrect || item.variations.find(v => v.moves.some(m => m.kind === "play"));
+    if (!chosen) throw new Error("来源题没有可用着法，不能导入。");
+    const answerMoves = chosen.moves.filter(m => m.kind === "play").map(toCoord);
+    const setup = item.stones.map(stone => (stone.color === "black" ? "AB" : "AW") + "[" +
+      String.fromCharCode(97 + stone.x, 97 + stone.y) + "]");
+    const branches = item.variations.map((variation) => {
+      const role = { correct: "正解图", incorrect: "失败图", alternative: "变化图", unknown: "来源未标注性质" }[variation.role] || "来源未标注性质";
+      const moves = variation.moves.map(move => ";" + (move.color === "black" ? "B" : "W") + "[" + toCoord(move) + "]").join("");
+      return "(;C[" + sgfEscape(role) + "]" + moves + ")";
+    }).join("");
+    const sgf = "(;GM[1]FF[4]CA[UTF-8]SZ[" + item.boardSize + "]PL[" +
+      (item.nextPlayer === "white" ? "W" : "B") + "]" + setup.join("") + branches + ")";
+    const rankNumber = Number.parseInt(String(item.difficulty || "").match(/\d+/)?.[0] || "15", 10);
+    const sourceRank = String(item.difficulty || "unknown");
+    const safeType = String(item.puzzleType || "unknown").replace(/[^\p{L}\p{N}_-]/gu, "_");
+    const sourceId = String(item.problemId).replace(/^wqbot-/, "");
+    const problemId = "plm-wqbot-" + sourceId;
+    return {
+      schemaVersion: 1,
+      problemId,
+      revision: 1,
+      createdAt: new Date().toISOString(),
+      difficultyKyu: Math.max(1, Math.min(30, sourceRank.toUpperCase().includes("D") ? 1 : rankNumber)),
+      tags: ["imported_from_weiqi_bot", "source_type_" + safeType, "source_rank_" + sourceRank.replace(/[^\w+-]/g, "_")],
+      designGoal: "来源题型：" + (item.puzzleType || "未标注") + "；原题：" + (item.title || item.problemId) + "。请重新核验棋盘事实、正解与全部变化。",
+      sgf,
+      answer: {
+        moves: answerMoves.length ? answerMoves : ["pass"],
+        explanation: sourceCorrect
+          ? "保留来源题库标注的正解分支；尚未在 PLM 中独立完成规则验证与教师审核。"
+          : "来源未明确标注正解；暂以首条变化保存供复核，不代表标准答案，也不得作为训练标签。"
+      },
+      variations: item.variations.map((variation, index) => ({
+        id: variation.id || "source-variation-" + (index + 1),
+        purpose: variation.role,
+        moves: variation.moves.map(toCoord).filter(Boolean)
+      })),
+      validation: { status: "pending", checks: [] },
+      teacherReview: { status: "pending", findings: ["来源题目已导入，必须重新进行独立教师审核。"], verifiedTags: [] },
+      humanReview: { events: [] },
+      source: {
+        provider: "weiqi-bot-builtin-library",
+        reference: item.sourceReference,
+        sourceProblemId: item.problemId,
+        title: item.title,
+        puzzleType: item.puzzleType,
+        difficulty: sourceRank,
+        date: item.date,
+        importedAt: new Date().toISOString(),
+        answerRole: sourceCorrect ? "correct" : "unmarked"
+      }
+    };
+  }
+  async function importCurrent() {
+    const item = state.current;
+    if (!item || state.busy) return;
     state.busy = true;
-    $("retain").disabled = true;
-    $("discard").disabled = true;
-    setStatus("正在写回审核结果…");
+    $("import").disabled = $("skip").disabled = $("refresh").disabled = true;
+    status("正在写入 PLM 候选题库…");
     try {
-      if (!problem.humanReview || !Array.isArray(problem.humanReview.events)) {
-        problem.humanReview = { events: [] };
-      }
-      problem.humanReview.events.push({
-        decision,
-        decidedAt: new Date().toISOString(),
+      const github = await api.github.status();
+      if (!github.enabled) throw new Error("请先在围棋助手中启用 GitHub 插件并配置凭证。");
+      const directory = await api.github.listDirectory("problems");
+      const indexEntry = directory.find(entry => entry.type === "file" && entry.name === "index.json");
+      if (!indexEntry?.sha) throw new Error("无法读取题库索引版本，已停止写入。");
+      const index = JSON.parse(await api.github.readFile("problems/index.json"));
+      const record = buildRecord(item);
+      const existing = index.problems.find(entry => entry.problemId === record.problemId ||
+        entry.sourceReference === item.sourceReference);
+      if (existing) throw new Error("这道来源题已经收录过，已阻止重复导入。");
+      const path = "problems/" + record.problemId + "/v1.json";
+      await api.github.writeFile(path, JSON.stringify(record, null, 2) + "\n");
+      index.problems.push({
+        problemId: record.problemId,
+        revision: 1,
+        path,
+        humanReviewDecision: "pending",
+        sourceReference: item.sourceReference
       });
-      const result = await api.github.writeFile(item.path, JSON.stringify(problem, null, 2) + "\n", item.sha);
-      setStatus(`已写回 GitHub（${result.commitSha.slice(0, 7)}）。`);
-      state.cache.delete(`${item.path}@${item.sha}`);
-      state.queue.splice(state.index, 1);
-      $("queue-count").textContent = String(state.queue.length);
-      if (state.queue.length) {
-        if (state.index >= state.queue.length) state.index = state.queue.length - 1;
-        await showCurrentProblem();
-      } else {
-        $("problem").hidden = true;
-        $("empty").hidden = false;
-        $("queue-position").textContent = "";
-      }
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : String(error), true);
+      index.updatedAt = new Date().toISOString();
+      await api.github.writeFile("problems/index.json", JSON.stringify(index, null, 2) + "\n", indexEntry.sha);
+      state.imported++;
+      $("imported-count").textContent = String(state.imported);
+      status("已收录为待验证候选题；未自动通过审核，也未进入训练集。");
+      state.current = null;
       state.busy = false;
-      await loadQueue();
+      await nextPuzzle();
+    } catch (error) {
+      status(error instanceof Error ? error.message : String(error), true);
     } finally {
       state.busy = false;
-      $("retain").disabled = false;
-      $("discard").disabled = false;
+      $("import").disabled = $("skip").disabled = $("refresh").disabled = false;
     }
   }
-
-  $("refresh").addEventListener("click", loadQueue);
-  $("previous").addEventListener("click", () => {
-    if (state.frame > 0) { state.frame--; showFrame(); }
-  });
-  $("next").addEventListener("click", () => {
-    if (state.frame < state.frames.length - 1) { state.frame++; showFrame(); }
-  });
-  $("retain").addEventListener("click", () => decide("retained"));
-  $("discard").addEventListener("click", () => decide("discarded"));
-
-  loadQueue();
+  $("refresh").addEventListener("click", nextPuzzle);
+  $("skip").addEventListener("click", nextPuzzle);
+  $("import").addEventListener("click", importCurrent);
+  nextPuzzle();
 })();

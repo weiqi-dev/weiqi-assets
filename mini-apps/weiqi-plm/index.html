@@ -13,50 +13,33 @@
     <header class="masthead">
       <div>
         <p class="eyebrow">PROBLEM LANGUAGE MODEL</p>
-        <h1>原创题目审核</h1>
-        <p class="subtitle">只审核题目质量，不代表模型已经掌握相关棋理。</p>
+        <h1>围棋题库审核</h1>
+        <p class="subtitle">从围棋助手内置题库抽取原题；由你决定是否收录到 PLM。</p>
       </div>
-      <button id="refresh" class="refresh" type="button" aria-label="刷新题目">刷新</button>
+      <button id="refresh" class="refresh" type="button">换一道</button>
     </header>
-
-    <div class="queue-bar">
-      <span>待审核</span>
-      <strong id="queue-count">—</strong>
-      <span id="queue-position" class="muted"></span>
-    </div>
-
+    <div class="queue-bar"><span>本次已收录</span><strong id="imported-count">0</strong><span class="muted" id="source-count">来源：围棋助手题库</span></div>
     <section id="problem" class="problem" hidden>
-      <div class="meta">
-        <span id="difficulty"></span>
-        <span id="tags"></span>
-        <span id="revision"></span>
-      </div>
-      <h2 id="design-goal"></h2>
-      <div class="board-panel">
-        <div id="board" class="board" aria-label="围棋棋盘"></div>
-        <div class="playback">
-          <button id="previous" type="button" aria-label="上一步">上一步</button>
-          <span id="move-count">0 / 0</span>
-          <button id="next" type="button" aria-label="下一步">下一步</button>
-        </div>
-      </div>
-      <div id="lines" class="lines"></div>
-      <details class="answer">
-        <summary>查看标准答案与讲解</summary>
-        <p id="answer-moves"></p>
-        <p id="answer-explanation"></p>
+      <div class="meta"><span id="difficulty"></span><span id="tags"></span><span id="source-date"></span></div>
+      <h2 id="problem-title"></h2>
+      <p id="problem-subtitle" class="problem-subtitle"></p>
+      <div class="board-panel"><img id="board" alt="原题棋盘" /></div>
+      <section class="variation-panel">
+        <h3>原题变化</h3>
+        <div id="variations" class="variations"></div>
+        <p id="variation-detail" class="variation-detail"></p>
+      </section>
+      <details class="source-details">
+        <summary>来源信息</summary>
+        <p id="source-reference"></p>
       </details>
       <div class="review-actions">
-        <button id="retain" class="retain" type="button">保留</button>
-        <button id="discard" class="discard" type="button">废弃</button>
+        <button id="import" class="retain" type="button">收录到 PLM 题库</button>
+        <button id="skip" class="discard" type="button">跳过，换下一题</button>
       </div>
     </section>
-
-    <section id="empty" class="empty" hidden>
-      <h2>当前没有待审核题目</h2>
-      <p>新生成并通过规则验证和教师审核的题目会自动出现在这里。</p>
-    </section>
-    <p id="status" class="status" role="status">正在连接题目库…</p>
+    <section id="empty" class="empty" hidden><h2>暂时没有可用题目</h2><p>可以稍后再试。</p></section>
+    <p id="status" class="status" role="status">正在连接围棋助手题库…</p>
   </main>
   <script src="scripts/main.js"></script>
 </body>
