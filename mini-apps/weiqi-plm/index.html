@@ -18,6 +18,24 @@
       </div>
       <button id="refresh" class="refresh" type="button">换一道</button>
     </header>
+    <section class="filters" aria-label="题目筛选">
+      <label class="filter-field"><span>题型</span>
+        <select id="type-filter">
+          <option value="">全部题型</option>
+          <option value="布局">布局</option><option value="死活">死活</option>
+          <option value="官子">官子</option><option value="中盘">中盘</option>
+          <option value="对杀">对杀</option><option value="手筋">手筋</option>
+          <option value="棋理">棋理</option>
+        </select>
+      </label>
+      <label class="filter-field"><span>难度</span>
+        <select id="difficulty-filter">
+          <option value="">全部难度</option>
+          <option value="15K">15K</option><option value="14K">14K</option><option value="13K">13K</option><option value="12K">12K</option><option value="11K">11K</option><option value="10K">10K</option><option value="9K">9K</option><option value="8K">8K</option><option value="7K">7K</option><option value="6K">6K</option><option value="5K">5K</option><option value="4K">4K</option><option value="3K">3K</option><option value="2K">2K</option><option value="1K">1K</option>
+          <option value="1D">1D</option><option value="2D">2D</option><option value="3D">3D</option><option value="4D">4D</option><option value="5D">5D</option><option value="6D">6D</option><option value="7D">7D</option>
+        </select>
+      </label>
+    </section>
     <div class="queue-bar"><span>本次已收录</span><strong id="imported-count">0</strong><span class="muted" id="source-count">来源：围棋助手题库</span></div>
     <section id="problem" class="problem" hidden>
       <div class="meta"><span id="difficulty"></span><span id="tags"></span><span id="source-date"></span></div>
