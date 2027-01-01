@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f1ecdf">
+  <meta name="status-bar-style" content="dark">
+  <title>围棋题库审核</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">PROBLEM LANGUAGE MODEL</p>
+        <h1>原创题目审核</h1>
+        <p class="subtitle">只审核题目质量，不代表模型已经掌握相关棋理。</p>
+      </div>
+      <button id="refresh" class="refresh" type="button" aria-label="刷新题目">刷新</button>
+    </header>
+
+    <div class="queue-bar">
+      <span>待审核</span>
+      <strong id="queue-count">—</strong>
+      <span id="queue-position" class="muted"></span>
+    </div>
+
+    <section id="problem" class="problem" hidden>
+      <div class="meta">
+        <span id="difficulty"></span>
+        <span id="tags"></span>
+        <span id="revision"></span>
+      </div>
+      <h2 id="design-goal"></h2>
+      <div class="board-panel">
+        <div id="board" class="board" aria-label="围棋棋盘"></div>
+        <div class="playback">
+          <button id="previous" type="button" aria-label="上一步">上一步</button>
+          <span id="move-count">0 / 0</span>
+          <button id="next" type="button" aria-label="下一步">下一步</button>
+        </div>
+      </div>
+      <div id="lines" class="lines"></div>
+      <details class="answer">
+        <summary>查看标准答案与讲解</summary>
+        <p id="answer-moves"></p>
+        <p id="answer-explanation"></p>
+      </details>
+      <div class="review-actions">
+        <button id="retain" class="retain" type="button">保留</button>
+        <button id="discard" class="discard" type="button">废弃</button>
+      </div>
+    </section>
+
+    <section id="empty" class="empty" hidden>
+      <h2>当前没有待审核题目</h2>
+      <p>新生成并通过规则验证和教师审核的题目会自动出现在这里。</p>
+    </section>
+    <p id="status" class="status" role="status">正在连接题目库…</p>
+  </main>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
