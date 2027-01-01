@@ -25,7 +25,6 @@
   if (modelButton) {
     modelButton.addEventListener('click', () => window.miniapp?.explainer?.openModelDialog?.());
   }
-  const APP_VERSION = '1.0.53';
 
   const TYPE_OPTIONS = ['布局', '死活', '官子', '中盘', '对杀', '手筋', '棋理'];
   const DIFFICULTY_OPTIONS = [
@@ -169,146 +168,6 @@
     };
   };
 
-  const dashboardOverlay = document.createElement('div');
-  dashboardOverlay.className = 'dashboard-overlay';
-  dashboardOverlay.hidden = true;
-  dashboardOverlay.innerHTML = '<section class="dashboard-dialog" role="dialog" aria-modal="true" aria-labelledby="dashboard-title"><header class="dashboard-header"><div><h2 id="dashboard-title">V3 进化看板</h2><p class="dashboard-subtitle">训练与真实使用反馈统计</p></div><div class="dashboard-header-actions"><button type="button" class="dashboard-refresh">刷新</button><button type="button" class="dashboard-close" aria-label="关闭">×</button></div></header><div class="dashboard-current-model"></div><div class="dashboard-content"><p class="dashboard-loading">正在读取项目数据…</p></div><p class="dashboard-updated"></p></section>';
-  document.body.append(dashboardOverlay);
-  const dashboardContent = dashboardOverlay.querySelector('.dashboard-content');
-  const dashboardModel = dashboardOverlay.querySelector('.dashboard-current-model');
-  const dashboardUpdated = dashboardOverlay.querySelector('.dashboard-updated');
-  const dashboardClose = () => { dashboardOverlay.hidden = true; };
-  dashboardOverlay.querySelector('.dashboard-close').addEventListener('click', dashboardClose);
-  dashboardOverlay.addEventListener('click', event => { if (event.target === dashboardOverlay) dashboardClose(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dashboardOverlay.hidden) dashboardClose(); });
-  const dashboardFetchFile = path => window.miniapp.github.readFile(path);
-  const dashboardFiles = value => Array.isArray(value) ? value.filter(file => file.type === 'file' && file.name.endsWith('.json')) : [];
-  const dashboardMetric = (label, value) => {
-    const node = document.createElement('div');
-    node.className = 'dashboard-metric';
-    const number = document.createElement('strong');
-    number.textContent = String(value);
-    const caption = document.createElement('span');
-    caption.textContent = label;
-    node.append(number, caption);
-    return node;
-  };
-  const dashboardSection = (title, children, fullWidth = false) => {
-    const section = document.createElement('section');
-    section.className = 'dashboard-section';
-    const heading = document.createElement('h3');
-    heading.textContent = title;
-    const body = document.createElement('div');
-    body.className = 'dashboard-section-body' + (fullWidth ? ' is-full-width' : '');
-    children.forEach(child => body.append(child));
-    section.append(heading, body);
-    return section;
-  };
-  const dashboardOpen = async modelIdentity => {
-    dashboardOverlay.hidden = false;
-    dashboardModel.textContent = '本次说题模型：' + (modelIdentity || '尚无运行时模型记录');
-    dashboardContent.replaceChildren();
-    const loading = document.createElement('p');
-    loading.className = 'dashboard-loading';
-    loading.textContent = '正在读取项目数据…';
-    dashboardContent.append(loading);
-    dashboardUpdated.textContent = '';
-    try {
-      const [inbox, reviews, feedbackFilesRaw, predictionFilesRaw, candidatesRaw, runsData, targetsText] = await Promise.all([
-        window.miniapp.github.listDirectory('teacher/inbox'),
-        window.miniapp.github.listDirectory('teacher/reviews'),
-        window.miniapp.github.listDirectory('teacher/experience/feedback'),
-        window.miniapp.github.listDirectory('teacher/experience/predictions'),
-        window.miniapp.github.listDirectory('models/candidates-v3'),
-        window.miniapp.github.listWorkflowRuns(20),
-        dashboardFetchFile('data/labels/accepted-targets-v3.jsonl')
-      ]);
-      const inboxFiles = dashboardFiles(inbox);
-      const reviewFiles = dashboardFiles(reviews);
-      const feedbackFiles = dashboardFiles(feedbackFilesRaw);
-      const predictionFiles = dashboardFiles(predictionFilesRaw);
-      const reviewedIds = new Set(reviewFiles.map(file => file.name.replace(/\.json$/, '')));
-      const reviewedSubmissions = inboxFiles.filter(file => reviewedIds.has(file.name.replace(/\.json$/, ''))).length;
-      const acceptedCount = targetsText.split('\n').filter(line => line.trim()).length;
-      const feedbackRecords = await Promise.all(feedbackFiles.map(async file => JSON.parse(await dashboardFetchFile(file.path))));
-      const correctCount = feedbackRecords.filter(record => record.verdict === 'correct').length;
-      const incorrectCount = feedbackRecords.filter(record => record.verdict === 'incorrect').length;
-      const candidateFolders = (Array.isArray(candidatesRaw) ? candidatesRaw : []).filter(item => item.type === 'dir').sort((a,b) => b.name.localeCompare(a.name));
-      const candidateReports = await Promise.all(candidateFolders.map(async folder => {
-        try {
-          const report = JSON.parse(await dashboardFetchFile('models/candidates-v3/' + folder.name + '/training-report.json'));
-          return report;
-        } catch { return null; }
-      }));
-      const reports = candidateReports.filter(Boolean).sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-      const latestRun = (runsData.workflow_runs || []).filter(run => /v3.*(candidate|training)|candidate.*v3/i.test(run.name || '')).sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
-      const modelSection = document.createElement('div');
-      modelSection.className = 'dashboard-model-list';
-      if (!reports.length) {
-        const empty = document.createElement('p');
-        empty.textContent = '暂无已发布的训练候选模型。';
-        modelSection.append(empty);
-      } else {
-        reports.forEach(report => {
-          const row = document.createElement('div');
-          row.className = 'dashboard-model-row';
-          const name = document.createElement('strong');
-          name.textContent = (report.modelId || 'weiqi-explainer') + ' · ' + (report.modelVersion || '版本未知');
-          const detail = document.createElement('span');
-          const statusText = report.generalizationQualified ? '泛化评估通过' : (report.generalizationEvaluated ? '已评估，仍需提升' : '尚未完成泛化评估');
-          const score = Number.isFinite(report.heldOutScore) ? ' · 留出集得分 ' + (report.heldOutScore * 100).toFixed(1) + '%' : '';
-          detail.textContent = statusText + score + ' · ' + (report.problemCount || 0) + ' 道题';
-          row.append(name, detail);
-          modelSection.append(row);
-        });
-      }
-      const runInfo = document.createElement('p');
-      runInfo.className = 'dashboard-run-info';
-      if (latestRun) {
-        const runStatus = latestRun.status === 'in_progress' || latestRun.status === 'queued'
-          ? '训练任务进行中'
-          : (latestRun.conclusion === 'success' ? '最近训练任务成功' : '最近训练任务：' + (latestRun.conclusion || latestRun.status));
-        runInfo.textContent = runStatus + ' · ' + new Date(latestRun.updated_at || latestRun.created_at).toLocaleString('zh-CN');
-      } else runInfo.textContent = '暂未找到 V3 训练任务记录。';
-      modelSection.prepend(runInfo);
-      const trainingMetrics = [
-        dashboardMetric('机器人提交题目', inboxFiles.length),
-        dashboardMetric('已审核题目', reviewedSubmissions),
-        dashboardMetric('待审核题目', Math.max(0, inboxFiles.length - reviewedSubmissions)),
-        dashboardMetric('已纳入训练目标', acceptedCount)
-      ];
-      const feedbackMetrics = [
-        dashboardMetric('用户反馈题目', feedbackFiles.length),
-        dashboardMetric('标记正确', correctCount),
-        dashboardMetric('标记错误', incorrectCount),
-        dashboardMetric('已记录说题', predictionFiles.length)
-      ];
-      dashboardContent.replaceChildren(
-        dashboardSection('训练题目统计', trainingMetrics),
-        dashboardSection('用户反馈统计', feedbackMetrics),
-        dashboardSection('机器人训练版本', [modelSection], true)
-      );
-      dashboardUpdated.textContent = '数据来自 GitHub · 更新于 ' + new Date().toLocaleString('zh-CN');
-    } catch (error) {
-      dashboardContent.replaceChildren();
-      const message = document.createElement('p');
-      message.className = 'dashboard-error';
-      message.textContent = '看板数据暂时无法读取，请检查网络后重试。' + (error?.message ? '（' + error.message + '）' : '');
-      const retry = document.createElement('button');
-      retry.type = 'button';
-      retry.className = 'dashboard-retry';
-      retry.textContent = '重新加载';
-      retry.addEventListener('click', () => void dashboardOpen(modelIdentity));
-      dashboardContent.append(message, retry);
-    }
-  };
-  dashboardOverlay.querySelector('.dashboard-refresh').addEventListener('click', () => void dashboardOpen(dashboardModel.textContent.replace('本次说题模型：', '')));
-
-  const feedbackActions = document.createElement('div');
-  feedbackActions.className = 'feedback-actions';
-  const feedbackStatus = document.createElement('p');
-  feedbackStatus.className = 'feedback-status';
-  analysisPanel.append(feedbackActions, feedbackStatus);
   const structuredDetails = document.createElement('details');
   structuredDetails.className = 'structured-details';
   const structuredSummary = document.createElement('summary');
@@ -319,11 +178,6 @@
   const modelMeta = document.createElement('p');
   modelMeta.className = 'model-meta';
   analysisPanel.append(modelMeta);
-  const historyFeedbackActions = document.createElement('div');
-  historyFeedbackActions.className = 'feedback-actions';
-  const historyFeedbackStatus = document.createElement('p');
-  historyFeedbackStatus.className = 'feedback-status';
-  detailPanel.append(historyFeedbackActions, historyFeedbackStatus);
   const historyStructuredDetails = document.createElement('details');
   historyStructuredDetails.className = 'structured-details';
   const historyStructuredSummary = document.createElement('summary');
@@ -340,9 +194,6 @@
   let currentPuzzle = null;
   let history = [];
   let selectedHistoryId = null;
-  let githubConfigured = false;
-  let githubStatusChecked = false;
-  let githubStatusPromise = null;
 
   const switchTab = (name) => {
     const showSay = name === 'say';
@@ -563,7 +414,6 @@
     renderAnalysisText(detailAnalysis, item.analysis, item.position, detailBoard);
     renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
     renderModelMeta(item, historyModelMeta);
-    renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
     rerunButton.disabled = false;
     detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -616,7 +466,7 @@
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', '查看 ' + formatDate(item.createdAt) + ' 的 AI 说题结果');
       card.addEventListener('click', (event) => {
-        if (event.target.closest('.feedback-actions, .history-delete')) return;
+        if (event.target.closest('.history-delete')) return;
         showHistoryDetail(item);
       });
       card.addEventListener('keydown', (event) => {
@@ -638,7 +488,6 @@
         renderAnalysisText(detailAnalysis, selected.analysis, selected.position, detailBoard);
         renderStructuredOutput(selected, historyStructuredDetails, historyStructuredContent);
         renderModelMeta(selected, historyModelMeta);
-        renderFeedback(selected, historyFeedbackActions, historyFeedbackStatus);
       }
     }
   };
@@ -699,76 +548,10 @@
     }
   };
 
-  const renderFeedback = (item, container, message) => {
-    container.replaceChildren();
-    container.hidden = false;
-    message.hidden = false;
-
-    const makeVerdictButton = (verdict, label, icon) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'feedback-icon-button ' + (verdict === 'correct' ? 'feedback-correct' : 'feedback-incorrect');
-      button.setAttribute('aria-label', label);
-      button.title = label;
-      button.innerHTML = icon;
-      button.disabled = Boolean(item.feedback);
-      button.classList.toggle('selected', item.feedback === verdict || (!item.feedback && item.feedbackDraft === verdict));
-      button.addEventListener('click', () => {
-        if (item.feedback) return;
-        item.feedbackDraft = verdict;
-        renderFeedback(item, container, message);
-      });
-      return button;
-    };
-    const actions = document.createElement('div');
-    actions.className = 'feedback-icon-row';
-    actions.append(
-      makeVerdictButton('correct', 'Good：说题正确', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm0 0 5-7c1.7 0 2.5 1.2 2 2.8L13 10h5.2a2 2 0 0 1 1.9 2.6l-2.1 7A2 2 0 0 1 16.1 21H7"/></svg>'),
-      makeVerdictButton('incorrect', 'Bad：说题错误', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14V3H3v11h4Zm0 0 5 7c1.7 0 2.5-1.2 2-2.8L13 14h5.2a2 2 0 0 0 1.9-2.6l-2.1-7A2 2 0 0 0 16.1 3H7"/></svg>')
-    );
-    container.append(actions);
-
-    if (item.feedback) {
-      if (item.feedbackComment) {
-        const comment = document.createElement('p');
-        comment.className = 'feedback-comment';
-        comment.textContent = '我的看法：' + item.feedbackComment;
-        container.append(comment);
-      }
-      const synced = item.githubFeedback?.status === 'synced';
-      message.textContent = synced
-        ? '反馈已提交，感谢你的意见。'
-        : (item.githubFeedback?.message || '反馈已记录，正在同步到 GitHub……');
-      if (!synced && githubConfigured) {
-        const retry = document.createElement('button');
-        retry.type = 'button';
-        retry.className = 'feedback-submit feedback-retry';
-        retry.textContent = item.githubFeedback?.status === 'saving' ? '正在同步……' : '重试提交反馈';
-        retry.disabled = item.githubFeedback?.status === 'saving';
-        retry.addEventListener('click', () => void syncFeedbackToGitHub(item));
-        container.append(retry);
-      }
-      return;
-    }
-
-    const comment = document.createElement('textarea');
-    comment.className = 'feedback-comment-input';
-    comment.rows = 2;
-    comment.maxLength = 2000;
-    comment.placeholder = '选填：补充你的看法，指出模型哪里说得好或不对……';
-    comment.value = item.feedbackCommentDraft || '';
-    comment.setAttribute('aria-label', '选填反馈说明');
-    comment.addEventListener('input', () => { item.feedbackCommentDraft = comment.value; });
-    const submit = document.createElement('button');
-    submit.type = 'button';
-    submit.className = 'feedback-submit';
-    submit.textContent = '提交反馈';
-    submit.disabled = !item.feedbackDraft;
-    submit.addEventListener('click', () => void markFeedback(item, item.feedbackDraft, comment.value.trim()));
-    container.append(comment, submit);
-    message.textContent = item.feedbackDraft
-      ? '已选择 ' + (item.feedbackDraft === 'correct' ? 'Good' : 'Bad') + '，文字说明选填。'
-      : '请选择 Good 或 Bad；文字说明可以不填。';
+  const renderStructuredOutput = (item, details, content) => {
+    const value = item.structuredOutput;
+    details.hidden = !value;
+    content.textContent = value ? JSON.stringify(value, null, 2) : '';
   };
 
   const renderModelMeta = (item, element) => {
@@ -777,152 +560,7 @@
       ? model.modelId + (model.version ? '@' + model.version : '')
       : (model.source || '实验模型');
     const generationStatus = item.structuredOutput?.generation?.status;
-    element.replaceChildren(document.createTextNode(identity + (generationStatus ? ' · 输出未解析 · ' : ' · 实验模型 · ')));
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'model-dashboard-link';
-    link.textContent = '进化看板';
-    link.hidden = true;
-    link.addEventListener('click', () => void dashboardOpen(identity));
-    element.append(link);
-    void ensureGitHubConfigured().then(enabled => { link.hidden = !enabled; });
-  };
-
-  const renderStructuredOutput = (item, details, content) => {
-    const value = item.structuredOutput;
-    details.hidden = !value;
-    content.textContent = value ? JSON.stringify(value, null, 2) : '';
-  };
-
-  const refreshFeedbackViews = (item) => {
-    if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
-    if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
-  };
-
-  const predictionRecord = (item) => ({
-    schemaVersion: '1.0.0',
-    recordType: 'user-puzzle-prediction',
-    predictionId: item.id,
-    createdAt: new Date(item.createdAt).toISOString(),
-    app: { id: 'ai-say-problem', version: APP_VERSION },
-    model: item.model || { source: 'host-llm', version: 'unreported' },
-    explanationMode: item.explanationMode === 'detailed' ? 'detailed' : 'summary',
-    prompt: item.prompt || translationPromptV1,
-    problem: problemSnapshot(item),
-    output: item.analysis,
-    structuredOutput: item.structuredOutput || null,
-    translationModel: item.translationModel || { source: 'host-llm', version: 'unreported' }
-  });
-
-  const ensureGitHubConfigured = async () => {
-    if (githubStatusChecked) return githubConfigured;
-    if (!githubStatusPromise) {
-      githubStatusPromise = window.miniapp.github.status()
-        .then(state => { githubConfigured = Boolean(state?.enabled); })
-        .catch(() => { githubConfigured = false; })
-        .finally(() => {
-          githubStatusChecked = true;
-          history.forEach(item => {
-            if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
-            if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
-          });
-        });
-    }
-    await githubStatusPromise;
-    return githubConfigured;
-  };
-
-  const syncPredictionToGitHub = async (item) => {
-    if (!(await ensureGitHubConfigured())) {
-      item.githubPrediction = { status: 'unavailable' };
-      await persistHistory();
-      return false;
-    }
-    if (item.githubPrediction?.status === 'synced') return true;
-    if (item.githubPrediction?.status === 'saving') return false;
-    item.githubPrediction = { status: 'saving' };
-    await persistHistory();
-    try {
-      const result = await window.miniapp.github.savePrediction(predictionRecord(item));
-      item.githubPrediction = { status: 'synced', ...result };
-      await persistHistory();
-      if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
-      if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
-      if (item.feedback && item.githubFeedback?.status !== 'synced') void syncFeedbackToGitHub(item);
-      return true;
-    } catch (error) {
-      item.githubPrediction = {
-        status: 'failed',
-        message: error instanceof Error ? error.message : 'GitHub 预测记录提交失败。'
-      };
-      await persistHistory();
-      if (selectedHistoryId === item.id) renderFeedback(item, historyFeedbackActions, historyFeedbackStatus);
-      if (history[0]?.id === item.id) renderFeedback(item, feedbackActions, feedbackStatus);
-      return false;
-    }
-  };
-
-  const syncFeedbackToGitHub = async (item) => {
-    if (!item.feedback || item.githubFeedback?.status === 'synced' || item.githubFeedback?.status === 'saving') return false;
-    item.githubFeedback = { status: 'saving', message: '正在同步反馈到 GitHub……' };
-    await persistHistory();
-    try {
-      if (!item.githubPrediction?.path) {
-        const saved = await syncPredictionToGitHub(item);
-        if (!saved || !item.githubPrediction?.path) {
-          item.githubFeedback = { status: 'pending', message: item.githubPrediction?.message || '原始说题记录尚未同步。' };
-          await persistHistory();
-          return false;
-        }
-      }
-      const feedbackId = item.id + '-feedback';
-      const record = {
-        schemaVersion: '1.0.0',
-        recordType: 'user-puzzle-feedback',
-        feedbackId,
-        predictionId: item.id,
-        predictionPath: item.githubPrediction.path,
-        predictionCommitSha: item.githubPrediction.commitSha,
-        predictionSha256: item.githubPrediction.contentSha256,
-        createdAt: item.feedbackCreatedAt || (item.feedbackCreatedAt = new Date().toISOString()),
-        verdict: item.feedback,
-        ...(item.feedbackComment ? { userComment: item.feedbackComment } : {}),
-        problem: problemSnapshot(item),
-        model: item.model || { source: 'host-llm', version: 'unreported' },
-        output: item.analysis,
-        structuredOutput: item.structuredOutput || null,
-        translationModel: item.translationModel || { source: 'host-llm', version: 'unreported' }
-      };
-      const result = await window.miniapp.github.saveFeedback(record);
-      item.githubFeedback = { status: 'synced', ...result };
-      await persistHistory();
-      refreshFeedbackViews(item);
-      return true;
-    } catch (error) {
-      item.githubFeedback = {
-        status: 'failed',
-        message: error instanceof Error ? error.message : 'GitHub 反馈提交失败。'
-      };
-      await persistHistory();
-      refreshFeedbackViews(item);
-      return false;
-    }
-  };
-
-  const markFeedback = async (item, verdict, comment = '') => {
-    if (item.feedback || (verdict !== 'correct' && verdict !== 'incorrect')) return;
-    item.feedback = verdict;
-    item.feedbackComment = String(comment || '').trim().slice(0, 2000);
-    item.githubFeedback = { status: 'pending', message: '反馈已保存在本机。' };
-    await persistHistory();
-    refreshFeedbackViews(item);
-    if (await ensureGitHubConfigured()) {
-      await syncFeedbackToGitHub(item);
-    } else {
-      item.githubFeedback = { status: 'pending', message: '反馈已保存在本机；连接 GitHub 后将自动同步。' };
-      await persistHistory();
-      refreshFeedbackViews(item);
-    }
+    element.textContent = identity + (generationStatus ? ' · 输出未解析' : ' · 实验模型');
   };
 
   const loadHistory = async () => {
@@ -1171,8 +809,6 @@
       const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, prompt, explanationMode);
       renderStructuredOutput(item, structuredDetails, structuredContent);
       renderModelMeta(item, modelMeta);
-      renderFeedback(item, feedbackActions, feedbackStatus);
-      void syncPredictionToGitHub(item);
       if (fromHistory) {
         renderAnalysisText(detailAnalysis, analysis, position, detailBoard);
         renderStructuredOutput(item, historyStructuredDetails, historyStructuredContent);
@@ -1235,10 +871,7 @@
   });
 
   loadHistory().then(async () => {
-    if (!(await ensureGitHubConfigured())) return;
     for (const item of history) {
-      if (item.githubPrediction?.status !== 'synced') await syncPredictionToGitHub(item);
-      if (item.feedback && item.githubFeedback?.status !== 'synced') await syncFeedbackToGitHub(item);
     }
   });
 })();
