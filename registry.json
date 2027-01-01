@@ -265,7 +265,7 @@
       "summary": "从围棋助手内置题库抽取原题，展示棋盘与原题变化，由用户决定是否导入 PLM 候选题库；导入后仍须独立规则验证和教师审核。",
       "path": "mini-apps/weiqi-plm/miniapp.json",
       "category": "围棋",
-      "version": "0.1.6"
+      "version": "0.1.7"
     }
   ]
 }
