@@ -277,6 +277,16 @@
     $("queue-position").textContent = `第 ${state.index + 1} 题`;
   }
 
+  async function listAllDirectory(path) {
+    const entries = [];
+    for (let page = 1; page <= 1000; page++) {
+      const batch = await api.github.listDirectory(path, page);
+      entries.push(...batch);
+      if (batch.length < 100) break;
+    }
+    return entries;
+  }
+
   async function loadQueue() {
     if (state.busy) return;
     state.busy = true;
@@ -286,10 +296,10 @@
     try {
       const status = await api.github.status();
       if (!status.enabled) throw new Error("请先在围棋助手中启用 GitHub 插件并配置凭证。");
-      const folders = await api.github.listDirectory("problems");
+      const folders = await listAllDirectory("problems");
       const entries = [];
       for (const folder of folders.filter((entry) => entry.type === "dir")) {
-        const files = await api.github.listDirectory(`problems/${folder.name}`);
+        const files = await listAllDirectory(`problems/${folder.name}`);
         for (const file of files.filter((entry) => entry.type === "file" && /^v[1-9][0-9]*\.json$/.test(entry.name))) {
           const path = `problems/${folder.name}/${file.name}`;
           const raw = await api.github.readFile(path);
