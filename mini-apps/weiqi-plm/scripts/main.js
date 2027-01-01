@@ -218,25 +218,10 @@
     try {
       const github = await getApi().github.status();
       if (!github.enabled) throw new Error("请先在围棋助手中启用 GitHub 插件并配置凭证。");
-      const directory = await getApi().github.listDirectory("problems");
-      const indexEntry = directory.find(entry => entry.type === "file" && entry.name === "index.json");
-      if (!indexEntry?.sha) throw new Error("无法读取题库索引版本，已停止写入。");
-      const index = JSON.parse(await getApi().github.readFile("problems/index.json"));
       const record = buildRecord(item);
-      const existing = index.problems.find(entry => entry.problemId === record.problemId ||
-        entry.sourceReference === item.sourceReference);
-      if (existing) throw new Error("这道来源题已经收录过，已阻止重复导入。");
       const path = "problems/" + record.problemId + "/v1.json";
+      // 宿主负责创建候选题文件并将索引追加为一笔受控导入操作。
       await getApi().github.writeFile(path, JSON.stringify(record, null, 2) + "\n");
-      index.problems.push({
-        problemId: record.problemId,
-        revision: 1,
-        path,
-        humanReviewDecision: "pending",
-        sourceReference: item.sourceReference
-      });
-      index.updatedAt = new Date().toISOString();
-      await getApi().github.writeFile("problems/index.json", JSON.stringify(index, null, 2) + "\n", indexEntry.sha);
       state.imported++;
       $("imported-count").textContent = String(state.imported);
       status("已收录为待验证候选题；未自动通过审核，也未进入训练集。");
