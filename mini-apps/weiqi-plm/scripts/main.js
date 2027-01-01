@@ -57,8 +57,9 @@
     if (state.busy) return;
     state.busy = true;
     $("refresh").disabled = $("skip").disabled = $("import").disabled = true;
+    $("refresh").textContent = "正在抽题…";
     $("problem").hidden = true;
-    status("正在从围棋助手题库抽取原题…");
+    status("按钮已触发，正在通过宿主接口请求围棋助手题库…");
     try {
       let item = null;
       for (let attempt = 0; attempt < 8; attempt++) {
@@ -79,6 +80,7 @@
     } finally {
       state.busy = false;
       $("refresh").disabled = $("skip").disabled = $("import").disabled = false;
+      $("refresh").textContent = "换一道";
     }
   }
   function buildRecord(item) {
@@ -177,8 +179,8 @@
       $("import").disabled = $("skip").disabled = $("refresh").disabled = false;
     }
   }
-  $("refresh").addEventListener("click", nextPuzzle);
-  $("skip").addEventListener("click", nextPuzzle);
-  $("import").addEventListener("click", importCurrent);
+  $("refresh").onclick = () => { void nextPuzzle(); };
+  $("skip").onclick = () => { void nextPuzzle(); };
+  $("import").onclick = () => { void importCurrent(); };
   status("点击「换一道」从围棋助手内置题库抽取第一道原题。");
 })();
