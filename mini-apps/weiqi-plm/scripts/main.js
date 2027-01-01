@@ -5,7 +5,7 @@
     return host;
   }
   const $ = (id) => document.getElementById(id);
-  const state = { current: null, busy: false, imported: 0, seen: new Set(), selectedVariation: 0 };
+  const state = { current: null, busy: false, imported: 0, seen: new Set(), selectedVariation: 0, selectedStep: 0, boardRender: 0 };
 
   function status(message, error = false) {
     $("status").textContent = message;
@@ -24,16 +24,83 @@
       return move.kind === "pass" ? color + " pass" : color + toCoord(move);
     }).join(" → ");
   }
+  function groupAt(stones, x, y, color, size) {
+    const key = (a,b) => a + "," + b;
+    const byPoint = new Map(stones.map(stone => [key(stone.x,stone.y),stone]));
+    const group = [], visited = new Set(), stack = [{x,y}];
+    let liberty = false;
+    while (stack.length) {
+      const point = stack.pop(), id = key(point.x,point.y);
+      if (visited.has(id)) continue;
+      visited.add(id);
+      const stone = byPoint.get(id);
+      if (!stone) { liberty = true; continue; }
+      if (stone.color !== color) continue;
+      group.push(stone);
+      for (const [nx,ny] of [[point.x-1,point.y],[point.x+1,point.y],[point.x,point.y-1],[point.x,point.y+1]]) {
+        if (nx>=0&&ny>=0&&nx<size&&ny<size&&!visited.has(key(nx,ny))) stack.push({x:nx,y:ny});
+      }
+    }
+    return {group,liberty};
+  }
+  function positionAt(item, variation, step) {
+    const stones = item.stones.map(stone => ({...stone}));
+    let last = null;
+    for (const move of variation.moves.slice(0,step)) {
+      if (move.kind !== "play") continue;
+      const key = (x,y) => x + "," + y;
+      const map = new Map(stones.map(stone => [key(stone.x,stone.y),stone]));
+      if (map.has(key(move.x,move.y))) continue;
+      stones.push({x:move.x,y:move.y,color:move.color});
+      const opponent = move.color === "black" ? "white" : "black";
+      const remove = new Set();
+      for (const [x,y] of [[move.x-1,move.y],[move.x+1,move.y],[move.x,move.y-1],[move.x,move.y+1]]) {
+        if (x<0||y<0||x>=item.boardSize||y>=item.boardSize) continue;
+        if (map.get(key(x,y))?.color !== opponent) continue;
+        const result = groupAt(stones,x,y,opponent,item.boardSize);
+        if (!result.liberty) result.group.forEach(stone=>remove.add(key(stone.x,stone.y)));
+      }
+      if (remove.size) for(let i=stones.length-1;i>=0;i--) if(remove.has(key(stones[i].x,stones[i].y))) stones.splice(i,1);
+      last = move;
+    }
+    return {boardSize:item.boardSize,stones,last};
+  }
+  async function showStep() {
+    const item = state.current;
+    if (!item) return;
+    const variation = item.variations[state.selectedVariation];
+    const step = state.selectedStep;
+    const position = positionAt(item,variation,step);
+    const request = ++state.boardRender;
+    $("step-count").textContent = "第 " + step + " / " + variation.moves.length + " 手";
+    $("step-prev").disabled = step === 0;
+    $("step-next").disabled = step >= variation.moves.length;
+    $("variation-detail").textContent = step === 0 ? "初始局面" : formatMoves([variation.moves[step-1]]);
+    $("last-move").hidden = !position.last;
+    if (position.last) {
+      const size = item.boardSize;
+      $("last-move").style.left = ((position.last.x + 1) / (size + 1) * 100) + "%";
+      $("last-move").style.top = ((position.last.y + 1) / (size + 1) * 100) + "%";
+    }
+    $("board").alt = step === 0 ? "原题初始棋盘" : "原题变化第 " + step + " 手";
+    try {
+      const image = await getApi().puzzle.render(position);
+      if (request === state.boardRender) $("board").src = image;
+    } catch (error) {
+      if (request === state.boardRender) status(error instanceof Error ? error.message : String(error), true);
+    }
+  }
   function render(item) {
     state.current = item;
     state.selectedVariation = 0;
+    state.selectedStep = 0;
     $("problem").hidden = false;
     $("empty").hidden = true;
     $("difficulty").textContent = item.difficulty || "难度未标注";
     $("tags").textContent = item.puzzleType || "题型未标注";
     $("source-date").textContent = item.date || "";
     $("problem-title").textContent = item.title || "围棋题库原题";
-    $("problem-subtitle").textContent = item.variations.length + " 条原题变化；收录后仍处于待验证、待教师审核状态。";
+    $("problem-subtitle").textContent = item.variations.length + " 条原题变化；可逐手查看棋盘。";
     $("board").src = item.imageDataUrl;
     $("source-reference").textContent = item.sourceReference;
     const container = $("variations");
@@ -46,12 +113,13 @@
       button.textContent = "变化 " + (index + 1) + " · " + role;
       button.addEventListener("click", () => {
         state.selectedVariation = index;
+        state.selectedStep = 0;
         container.querySelectorAll("button").forEach((node, i) => node.classList.toggle("active", i === index));
-        $("variation-detail").textContent = formatMoves(variation.moves);
+        void showStep();
       });
       container.append(button);
     });
-    $("variation-detail").textContent = item.variations.length ? formatMoves(item.variations[0].moves) : "来源没有提供可解析的变化。";
+    void showStep();
   }
   async function nextPuzzle() {
     if (state.busy) return;
@@ -76,14 +144,14 @@
       if (!item) throw new Error("连续抽取到已看过或不完整的题目，本次停止请求；请稍后再换题。");
       state.seen.add(item.problemId);
       render(item);
-      status("已加载来源原题。确认后可收录；不会自动进入训练集。");
+      status("已加载原题。切换变化并逐手检查棋盘，再决定是否收录。");
     } catch (error) {
       $("empty").hidden = false;
       status(error instanceof Error ? error.message : String(error), true);
     } finally {
       state.busy = false;
       $("refresh").disabled = $("skip").disabled = $("import").disabled = false;
-      $("refresh").textContent = "换一道";
+      $("refresh").textContent = "出题";
     }
   }
   function buildRecord(item) {
@@ -182,7 +250,21 @@
       $("import").disabled = $("skip").disabled = $("refresh").disabled = false;
     }
   }
-  $("refresh").onclick = () => { void nextPuzzle(); };
+  $("refresh").onclick = () => {
+    $("filters").hidden = true;
+    $("filter-toggle").setAttribute("aria-expanded", "false");
+    void nextPuzzle();
+  };
+  $("filter-toggle").onclick = () => {
+    const opening = $("filters").hidden;
+    $("filters").hidden = !opening;
+    $("filter-toggle").setAttribute("aria-expanded", String(opening));
+  };
+  $("step-prev").onclick = () => { if (state.selectedStep > 0) { state.selectedStep--; void showStep(); } };
+  $("step-next").onclick = () => {
+    const variation = state.current?.variations[state.selectedVariation];
+    if (variation && state.selectedStep < variation.moves.length) { state.selectedStep++; void showStep(); }
+  };
   $("type-filter").addEventListener("change", () => { state.seen.clear(); });
   $("difficulty-filter").addEventListener("change", () => { state.seen.clear(); });
   $("skip").onclick = () => { void nextPuzzle(); };
