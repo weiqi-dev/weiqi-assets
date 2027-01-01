@@ -3,8 +3,12 @@
   "name": "围棋题库审核",
   "description": "从围棋助手内置题库选取原题，由用户审核后导入 PLM 候选题库；所有导入题目均需重新验证和教师审核。",
   "type": "miniapp",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "entry": "index.html",
   "category": "围棋",
-  "files": ["index.html", "styles/app.css", "scripts/main.js"]
+  "files": [
+    "index.html",
+    "styles/app.css",
+    "scripts/main.js"
+  ]
 }

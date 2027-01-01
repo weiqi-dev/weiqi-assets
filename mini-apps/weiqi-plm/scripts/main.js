@@ -1,5 +1,9 @@
 (() => {
-  const api = window.miniapp;
+  function getApi() {
+    const host = window.miniapp;
+    if (!host) throw new Error("围棋助手接口尚未就绪，请稍后点击「换一道」重试。");
+    return host;
+  }
   const $ = (id) => document.getElementById(id);
   const state = { current: null, busy: false, imported: 0, seen: new Set(), selectedVariation: 0 };
 
@@ -58,7 +62,7 @@
     try {
       let item = null;
       for (let attempt = 0; attempt < 8; attempt++) {
-        const candidate = await api.puzzle.random();
+        const candidate = await getApi().puzzle.random();
         if (!candidate || !candidate.problemId || !candidate.imageDataUrl ||
             !Array.isArray(candidate.variations) || !candidate.variations.some(v => v.moves?.some(m => m.kind === "play"))) continue;
         if (state.seen.has(candidate.problemId)) continue;
@@ -139,18 +143,18 @@
     $("import").disabled = $("skip").disabled = $("refresh").disabled = true;
     status("正在写入 PLM 候选题库…");
     try {
-      const github = await api.github.status();
+      const github = await getApi().github.status();
       if (!github.enabled) throw new Error("请先在围棋助手中启用 GitHub 插件并配置凭证。");
-      const directory = await api.github.listDirectory("problems");
+      const directory = await getApi().github.listDirectory("problems");
       const indexEntry = directory.find(entry => entry.type === "file" && entry.name === "index.json");
       if (!indexEntry?.sha) throw new Error("无法读取题库索引版本，已停止写入。");
-      const index = JSON.parse(await api.github.readFile("problems/index.json"));
+      const index = JSON.parse(await getApi().github.readFile("problems/index.json"));
       const record = buildRecord(item);
       const existing = index.problems.find(entry => entry.problemId === record.problemId ||
         entry.sourceReference === item.sourceReference);
       if (existing) throw new Error("这道来源题已经收录过，已阻止重复导入。");
       const path = "problems/" + record.problemId + "/v1.json";
-      await api.github.writeFile(path, JSON.stringify(record, null, 2) + "\n");
+      await getApi().github.writeFile(path, JSON.stringify(record, null, 2) + "\n");
       index.problems.push({
         problemId: record.problemId,
         revision: 1,
@@ -176,5 +180,5 @@
   $("refresh").addEventListener("click", nextPuzzle);
   $("skip").addEventListener("click", nextPuzzle);
   $("import").addEventListener("click", importCurrent);
-  nextPuzzle();
+  status("点击「换一道」从围棋助手内置题库抽取第一道原题。");
 })();
