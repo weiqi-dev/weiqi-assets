@@ -3,7 +3,7 @@
   "name": "围棋题库审核",
   "description": "审核原创围棋题目，查看棋谱、答案和变化，并将保留或废弃决定写回题库。",
   "type": "miniapp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "entry": "index.html",
   "category": "围棋",
   "files": [

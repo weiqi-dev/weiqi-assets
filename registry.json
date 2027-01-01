@@ -265,7 +265,7 @@
       "summary": "审核原创围棋题目，查看棋谱、答案和变化，并将保留或废弃决定写回题库。",
       "path": "mini-apps/weiqi-plm/miniapp.json",
       "category": "围棋",
-      "version": "0.1.1"
+      "version": "0.1.2"
     }
   ]
 }

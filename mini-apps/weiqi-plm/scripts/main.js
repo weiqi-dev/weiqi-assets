@@ -1,7 +1,7 @@
 (() => {
   const api = window.miniapp;
   const $ = (id) => document.getElementById(id);
-  const state = { queue: [], index: 0, frames: [], frame: 0, busy: false };
+  const state = { queue: [], index: 0, frames: [], frame: 0, busy: false, cache: new Map(), currentProblem: null };
 
   function setStatus(message, error = false) {
     const node = $("status");
@@ -222,9 +222,9 @@
     });
   }
 
-  function renderProblem(item) {
+  function renderProblem(item, problem) {
     state.current = item;
-    const problem = item.problem;
+    state.currentProblem = problem;
     state.parsed = parseSgf(problem.sgf);
     state.boardSize = state.parsed.size;
     $("difficulty").textContent = `${problem.difficultyKyu}K`;
@@ -277,14 +277,19 @@
     $("queue-position").textContent = `第 ${state.index + 1} 题`;
   }
 
-  async function listAllDirectory(path) {
-    const entries = [];
-    for (let page = 1; page <= 1000; page++) {
-      const batch = await api.github.listDirectory(path, page);
-      entries.push(...batch);
-      if (batch.length < 100) break;
-    }
-    return entries;
+  async function loadProblem(item) {
+    const key = `${item.path}@${item.sha}`;
+    if (state.cache.has(key)) return state.cache.get(key);
+    const problem = JSON.parse(await api.github.readFile(item.path));
+    if (problem.problemId !== item.problemId || problem.revision !== item.revision) throw new Error(`题目索引与详情不一致：${item.path}，请修复索引。`);
+    state.cache.set(key, problem);
+    while (state.cache.size > 3) state.cache.delete(state.cache.keys().next().value);
+    return problem;
+  }
+
+  async function showCurrentProblem() {
+    const item = state.queue[state.index];
+    if (item) renderProblem(item, await loadProblem(item));
   }
 
   async function loadQueue() {
@@ -296,30 +301,21 @@
     try {
       const status = await api.github.status();
       if (!status.enabled) throw new Error("请先在围棋助手中启用 GitHub 插件并配置凭证。");
-      const folders = await listAllDirectory("problems");
-      const entries = [];
-      for (const folder of folders.filter((entry) => entry.type === "dir")) {
-        const files = await listAllDirectory(`problems/${folder.name}`);
-        for (const file of files.filter((entry) => entry.type === "file" && /^v[1-9][0-9]*\.json$/.test(entry.name))) {
-          const path = `problems/${folder.name}/${file.name}`;
-          const raw = await api.github.readFile(path);
-          const problem = JSON.parse(raw);
-          const events = problem.humanReview?.events || [];
-          if (!events.length) entries.push({ path, sha: file.sha, problem });
-        }
-      }
-      entries.sort((a, b) => String(a.problem.createdAt).localeCompare(String(b.problem.createdAt)));
-      state.queue = entries;
+      const index = JSON.parse(await api.github.readFile("problems/index.json"));
+      if (index.schemaVersion !== 1 || !Array.isArray(index.problems)) throw new Error("题目索引格式无效，请修复 problems/index.json。");
+      state.queue = index.problems.filter((entry) => entry && typeof entry.path === "string" && /^[a-f0-9]{40}$/i.test(entry.sha || "") && entry.humanReviewDecision == null)
+        .sort((a, b) => String(a.problemId).localeCompare(String(b.problemId)));
       state.index = 0;
-      $("queue-count").textContent = String(entries.length);
-      if (entries.length) {
-        renderProblem(entries[0]);
-        setStatus("题目已加载。审核结果会直接写回 GitHub。");
+      state.cache.clear();
+      $("queue-count").textContent = String(state.queue.length);
+      if (state.queue.length) {
+        await showCurrentProblem();
+        setStatus("题目索引已加载；详情按需读取。审核结果会直接写回 GitHub。");
       } else {
         $("problem").hidden = true;
         $("empty").hidden = false;
         $("queue-position").textContent = "";
-        setStatus("题目库已同步。");
+        setStatus("题目库已同步，当前没有待审核题目。");
       }
     } catch (error) {
       $("problem").hidden = true;
@@ -335,9 +331,10 @@
 
   async function decide(decision) {
     const item = state.queue[state.index];
-    if (!item || state.busy) return;
+    const problem = state.currentProblem;
+    if (!item || !problem || state.busy) return;
     if (decision === "retained" &&
-        (item.problem.validation?.status !== "passed" || item.problem.teacherReview?.status !== "approved")) {
+        (problem.validation?.status !== "passed" || problem.teacherReview?.status !== "approved")) {
       setStatus("该题尚未通过规则验证和教师审核，不能保留。", true);
       return;
     }
@@ -346,20 +343,21 @@
     $("discard").disabled = true;
     setStatus("正在写回审核结果…");
     try {
-      if (!item.problem.humanReview || !Array.isArray(item.problem.humanReview.events)) {
-        item.problem.humanReview = { events: [] };
+      if (!problem.humanReview || !Array.isArray(problem.humanReview.events)) {
+        problem.humanReview = { events: [] };
       }
-      item.problem.humanReview.events.push({
+      problem.humanReview.events.push({
         decision,
         decidedAt: new Date().toISOString(),
       });
-      const result = await api.github.writeFile(item.path, JSON.stringify(item.problem, null, 2) + "\n", item.sha);
+      const result = await api.github.writeFile(item.path, JSON.stringify(problem, null, 2) + "\n", item.sha);
       setStatus(`已写回 GitHub（${result.commitSha.slice(0, 7)}）。`);
+      state.cache.delete(`${item.path}@${item.sha}`);
       state.queue.splice(state.index, 1);
       $("queue-count").textContent = String(state.queue.length);
       if (state.queue.length) {
         if (state.index >= state.queue.length) state.index = state.queue.length - 1;
-        renderProblem(state.queue[state.index]);
+        await showCurrentProblem();
       } else {
         $("problem").hidden = true;
         $("empty").hidden = false;
