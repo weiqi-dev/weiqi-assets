@@ -163,7 +163,7 @@
         sourceReference: item.sourceReference
       });
       index.updatedAt = new Date().toISOString();
-      await api.github.writeFile("problems/index.json", JSON.stringify(index, null, 2) + "\n", indexEntry.sha);
+      await getApi().github.writeFile("problems/index.json", JSON.stringify(index, null, 2) + "\n", indexEntry.sha);
       state.imported++;
       $("imported-count").textContent = String(state.imported);
       status("已收录为待验证候选题；未自动通过审核，也未进入训练集。");
