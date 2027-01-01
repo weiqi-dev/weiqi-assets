@@ -250,11 +250,7 @@
     '',
     'LLM 翻译说题：',
     item.analysis,
-    '',
-    '用户反馈：',
-    item.feedback || '尚未评价',
-    '用户补充意见：',
-    item.feedbackComment || '无'
+    ''
   ].join('\n');
 
   let activeCoordinate = null;
@@ -439,7 +435,7 @@
       date.textContent = formatDate(item.createdAt);
       const tags = document.createElement('span');
       tags.className = 'history-tags';
-      tags.textContent = [formatFilterValue(item.type, '全部题型'), formatFilterValue(item.difficulty, '全部难度'), item.feedback ? (item.feedback === 'correct' ? '已标正确' : '已标错误') : ''].filter(Boolean).join(' · ');
+      tags.textContent = [formatFilterValue(item.type, '全部题型'), formatFilterValue(item.difficulty, '全部难度')].filter(Boolean).join(' · ');
       head.append(date, tags);
       const preview = document.createElement('p');
       preview.className = 'history-preview';
@@ -870,8 +866,5 @@
     if (item) runAnalysis(item.position, { type: item.type, difficulty: item.difficulty }, true, item.puzzle, item.explanationMode);
   });
 
-  loadHistory().then(async () => {
-    for (const item of history) {
-    }
-  });
+  void loadHistory();
 })();
