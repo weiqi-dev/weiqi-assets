@@ -19,6 +19,7 @@ jobs:
         run: |
           node --check mini-apps/pairing-organizer/scripts/main.js
           node --check mini-apps/ai-say-problem/scripts/main.js
+          node --check mini-apps/weiqi-plm/scripts/main.js
           node --check mini-apps/pairing-organizer/scripts/pairing.js
           node --test mini-apps/pairing-organizer/tests/pairing.test.mjs
           node --check mini-apps/junqi/scripts/rules.js
