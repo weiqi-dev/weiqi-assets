@@ -18,7 +18,7 @@
       </div>
       <button id="refresh" class="refresh" type="button">换一道</button>
     </header>
-    <section class="filters" aria-label="题目筛选">
+    <section id="filters" class="filters" aria-label="题目筛选" hidden>
       <label class="filter-field"><span>题型</span>
         <select id="type-filter">
           <option value="">全部题型</option>
@@ -41,10 +41,15 @@
       <div class="meta"><span id="difficulty"></span><span id="tags"></span><span id="source-date"></span></div>
       <h2 id="problem-title"></h2>
       <p id="problem-subtitle" class="problem-subtitle"></p>
-      <div class="board-panel"><img id="board" alt="原题棋盘" /></div>
+      <div class="board-panel"><div class="board-stage"><img id="board" alt="原题棋盘" /><span id="last-move" class="last-move" hidden></span></div></div>
       <section class="variation-panel">
         <h3>原题变化</h3>
         <div id="variations" class="variations"></div>
+        <div class="step-controls">
+          <button id="step-prev" type="button" disabled>上一步</button>
+          <span id="step-count">第 0 / 0 手</span>
+          <button id="step-next" type="button" disabled>下一步</button>
+        </div>
         <p id="variation-detail" class="variation-detail"></p>
       </section>
       <details class="source-details">
