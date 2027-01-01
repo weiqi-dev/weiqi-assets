@@ -3,7 +3,7 @@
   "name": "AI说题",
   "description": "V4 说题补充真眼/假眼与眼空间侵入反事实，区分自杀禁入、合法侵入后立即可提的受保护气位，并提供局部关键应手证据；LLM 依据棋盘事实整理说题。",
   "type": "miniapp",
-  "version": "1.0.58",
+  "version": "1.0.59",
   "entry": "index.html",
   "category": "围棋",
   "files": [
