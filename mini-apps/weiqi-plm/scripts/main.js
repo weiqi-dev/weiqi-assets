@@ -63,7 +63,10 @@
     try {
       let item = null;
       for (let attempt = 0; attempt < 8; attempt++) {
-        const candidate = await getApi().puzzle.random();
+        const candidate = await getApi().puzzle.random({
+          type: $("type-filter").value,
+          difficulty: $("difficulty-filter").value
+        });
         if (!candidate || !candidate.problemId || !candidate.imageDataUrl ||
             !Array.isArray(candidate.variations) || !candidate.variations.some(v => v.moves?.some(m => m.kind === "play"))) continue;
         if (state.seen.has(candidate.problemId)) continue;
@@ -180,7 +183,9 @@
     }
   }
   $("refresh").onclick = () => { void nextPuzzle(); };
+  $("type-filter").addEventListener("change", () => { state.seen.clear(); });
+  $("difficulty-filter").addEventListener("change", () => { state.seen.clear(); });
   $("skip").onclick = () => { void nextPuzzle(); };
   $("import").onclick = () => { void importCurrent(); };
-  status("点击「换一道」从围棋助手内置题库抽取第一道原题。");
+  status("选择题型和难度后，点击「换一道」抽取符合条件的来源原题。");
 })();
