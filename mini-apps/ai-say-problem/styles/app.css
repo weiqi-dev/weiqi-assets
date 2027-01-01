@@ -269,72 +269,10 @@ h2 { margin: 0; font-size: 16px; }
 .history-detail-actions button { padding: 0 10px; }
 .history-board { max-width: 660px; margin: 4px -10px 16px; }
 .history-detail-analysis { padding-top: 12px; border-top: 1px solid var(--line); }
-.feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.feedback-correct { color: #315a3b; background: #e8f0e7; }
-.feedback-incorrect { color: #815044; background: #f5eae5; }
-.feedback-retry { flex-basis: 100% !important; color: var(--green-dark); background: #f1f2eb; border: 1px solid var(--line); }
-.feedback-status { margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .structured-details { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.55); }
 .structured-details summary { color: var(--green-dark); font-size: 12px; font-weight: 600; cursor: pointer; }
 .structured-details pre { margin: 10px 0 0; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-size: 11px; line-height: 1.55; }
 .model-meta { margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
-
-/* V3 evolution dashboard */
-.model-dashboard-link { display: inline; padding: 0; margin-left: 5px; color: var(--green-dark); background: transparent; border: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.dashboard-overlay { position: fixed; z-index: 3000; inset: 0; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: rgba(18, 24, 19, .48); }
-.dashboard-overlay[hidden] { display: none !important; }
-.dashboard-dialog { width: min(620px, 100%); max-height: min(82dvh, 760px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); box-shadow: 0 18px 54px rgba(0,0,0,.24); }
-.dashboard-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.dashboard-header h2 { margin: 0; font-size: 19px; }
-.dashboard-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-.dashboard-header-actions { display: flex; gap: 6px; }
-.dashboard-header-actions button, .dashboard-retry { min-height: 34px; padding: 0 11px; color: var(--green-dark); background: #edf1e9; border-radius: 9px; font-size: 12px; }
-.dashboard-header-actions .dashboard-close { min-width: 34px; padding: 0; font-size: 21px; }
-.dashboard-current-model { margin: 14px 0 12px; padding: 9px 11px; border-radius: 9px; background: rgba(64, 91, 67, .08); color: var(--green-dark); font-size: 12px; overflow-wrap: anywhere; }
-.dashboard-section { margin-top: 13px; }
-.dashboard-section h3 { margin: 0 0 8px; font-size: 13px; }
-.dashboard-section-body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.dashboard-section-body.is-full-width { display: block; }
-.dashboard-metric { min-width: 0; padding: 10px 7px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.52); text-align: center; }
-.dashboard-metric strong { display: block; font-size: 21px; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.dashboard-metric span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.35; }
-.dashboard-model-list { display: grid; gap: 7px; }
-.dashboard-model-row { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.8fr); align-items: baseline; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.48); font-size: 12px; }
-.dashboard-model-row strong { min-width: 0; }
-.dashboard-model-row span { min-width: 0; color: var(--muted); text-align: left; }
-.dashboard-run-info, .dashboard-loading, .dashboard-updated { margin: 0 0 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.dashboard-updated { margin: 12px 0 0; text-align: right; }
-.dashboard-error { color: #875344; font-size: 12px; line-height: 1.6; }
-@media (max-width: 420px) {
-  .dashboard-dialog { padding: 14px; }
-  .dashboard-section-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dashboard-model-row { display: grid; gap: 3px; }
-  .dashboard-model-row span { text-align: left; }
-}
-
-
-/* Compact binary feedback with optional written context */
-.feedback-actions { display: flex; flex-direction: column; gap: 9px; }
-.feedback-icon-row { display: flex; justify-content: flex-start; gap: 10px; }
-.feedback-icon-button {
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px !important;
-  width: 44px;
-  min-height: 40px;
-  padding: 7px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: #fff;
-  color: var(--muted);
-}
-.feedback-icon-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.feedback-icon-button.feedback-correct.selected { color: #315a3b; border-color: #9eb69d; background: #e8f0e7; }
-.feedback-icon-button.feedback-incorrect.selected { color: #815044; border-color: #d7aaa0; background: #f5eae5; }
-.feedback-comment-input { width: 100%; min-height: 58px; resize: vertical; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 12px; line-height: 1.6; outline-color: var(--green); }
-.feedback-submit { align-self: flex-start; height: 26px; min-height: 26px !important; padding: 0 10px !important; color: #fff; background: var(--green); font-size: 12px; line-height: 1; }
-.feedback-submit:disabled { opacity: .4; }
-.feedback-comment { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Coordinate highlight follows the color of the stone at the selected point. */
 .board-coordinate-highlight {
@@ -348,11 +286,4 @@ h2 { margin: 0; font-size: 16px; }
 .board-coordinate-highlight.white {
   background: rgba(255,255,255,.9);
   box-shadow: inset 0 0 0 1px rgba(35,38,34,.34), 0 1px 3px rgba(0,0,0,.28);
-}
-/* Keep both feedback actions at the same compact height. */
-.feedback-actions button.feedback-submit {
-  height: 26px;
-  min-height: 26px !important;
-  padding: 0 10px !important;
-  line-height: 1;
 }
