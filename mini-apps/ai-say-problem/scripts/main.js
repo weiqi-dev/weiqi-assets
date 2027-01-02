@@ -724,7 +724,7 @@
           : JSON.stringify(structuredOutput, null, 2);
       } catch (translationError) {
         const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
-        analysis = 'PLM已生成结构化理解，但语言整理失败：' + reason + '\\n\\n' +
+        analysis = 'PLM已生成结构化理解，但语言整理失败：' + reason + '\n\n' +
           JSON.stringify(structuredOutput, null, 2);
       }
       const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, explanationMode);
