@@ -287,3 +287,18 @@ h2 { margin: 0; font-size: 16px; }
   background: rgba(255,255,255,.9);
   box-shadow: inset 0 0 0 1px rgba(35,38,34,.34), 0 1px 3px rgba(0,0,0,.28);
 }
+
+.comparison-panel { padding: 14px; }
+.comparison-picker { display: grid; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.comparison-picker select { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font: inherit; }
+.comparison-board { margin: 12px auto; max-width: 460px; }
+.comparison-board img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.comparison-meta, .comparison-version { margin: 6px 0 10px; color: var(--muted); font-size: 11px; }
+.comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.comparison-model { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.comparison-model h3, .comparison-reference h3 { margin: 0 0 8px; font-size: 13px; }
+.comparison-model strong { display: block; margin: 8px 0; font-size: 13px; }
+.comparison-prediction { margin: 7px 0; padding-bottom: 6px; border-bottom: 1px solid #efede6; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.comparison-reference { margin-top: 12px; padding: 12px; border-radius: 11px; background: #f5f2e9; }
+.comparison-reference p { margin: 0; font-size: 12px; line-height: 1.6; }
+@media (max-width: 420px) { .comparison-grid { gap: 7px; } .comparison-model { padding: 9px; } }
