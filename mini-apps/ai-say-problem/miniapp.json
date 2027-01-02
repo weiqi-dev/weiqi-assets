@@ -1,15 +1,14 @@
 {
   "id": "ai-say-problem",
   "name": "AI说题",
-  "description": "V4 说题补充真眼/假眼与眼空间侵入反事实，区分自杀禁入、合法侵入后立即可提的受保护气位，并提供局部关键应手证据；LLM 依据棋盘事实整理说题。",
+  "description": "PLM负责生成结构化棋理理解，LLM依据PLM结果组织自然语言说题；模型推理与说题记录保存在本机。",
   "type": "miniapp",
-  "version": "1.0.60",
+  "version": "1.0.61",
   "entry": "index.html",
   "category": "围棋",
   "files": [
     "index.html",
     "styles/app.css",
-    "scripts/main.js",
-    "scripts/model-comparison.js"
+    "scripts/main.js"
   ]
 }
