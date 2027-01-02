@@ -510,11 +510,10 @@
 
   const persistHistory = async (notifyOnFailure = false) => {
     try {
-      const stored = history.map(({ prompt: _prompt, localHistorySaved: _localHistorySaved, ...item }) => ({ ...item }));
+      const stored = history.map(({ localHistorySaved: _localHistorySaved, ...item }) => ({ ...item }));
       const serialize = () => JSON.stringify(stored);
       let serialized = serialize();
-      // 宿主单条小程序数据上限为 100000 字符。Prompt 可由 schemaVersion 重建，
-      // 旧记录的结构化细节优先级低于可读说题正文和原题，因此按需压缩旧记录。
+      // 宿主单条小程序数据上限为 100000 字符；结构化细节优先级低于说题正文和原题。
       for (let index = stored.length - 1; index > 0 && serialized.length > 90000; index--) {
         if (stored[index].structuredOutput) {
           delete stored[index].structuredOutput;
@@ -566,8 +565,7 @@
         Array.isArray(item.position.stones) && Number.isFinite(item.createdAt)
       ).slice(0, HISTORY_LIMIT).map(item => ({
         ...item,
-        explanationMode: item.explanationMode === 'detailed' ? 'detailed' : 'summary',
-        prompt: item.prompt || promptForSchema(item.explanationMode)
+        explanationMode: item.explanationMode === 'detailed' ? 'detailed' : 'summary'
       })) : [];
     } catch {
       history = [];
@@ -576,7 +574,7 @@
     renderHistory();
   };
 
-  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput, translationModel, prompt, explanationMode) => {
+  const saveHistory = async (analysis, position, metadata, puzzle, model, structuredOutput, translationModel, explanationMode) => {
     const item = {
       id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
       createdAt: Date.now(),
@@ -599,7 +597,6 @@
       structuredOutput: structuredOutput || null,
       translationModel: translationModel || { source: 'host-llm', version: 'unreported' },
       explanationMode: explanationMode === 'detailed' ? 'detailed' : 'summary',
-      prompt: prompt || translationPromptPlm,
       analysis
     };
     history = [item, ...history].slice(0, HISTORY_LIMIT);
@@ -730,7 +727,7 @@
         analysis = 'PLM已生成结构化理解，但语言整理失败：' + reason + '\\n\\n' +
           JSON.stringify(structuredOutput, null, 2);
       }
-      const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, prompt, explanationMode);
+      const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, explanationMode);
       renderStructuredOutput(item, structuredDetails, structuredContent);
       renderModelMeta(item, modelMeta);
       if (fromHistory) {
