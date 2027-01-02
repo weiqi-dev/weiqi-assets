@@ -685,6 +685,7 @@
         problemId: savedPuzzle?.problemId || '',
         boardSize: savedPosition.boardSize,
         nextPlayer: savedPosition.nextPlayer,
+        difficulty: savedPuzzle?.difficulty || '',
         stones: savedPosition.stones.map(stone => ({ ...stone })),
         variations: (savedPuzzle?.variations || []).map(variation => ({
           id: variation.id || variation.variationId,
