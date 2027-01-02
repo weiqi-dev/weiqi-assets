@@ -3,7 +3,7 @@
   "name": "AI说题",
   "description": "PLM负责生成结构化棋理理解，LLM依据PLM结果组织自然语言说题；模型推理与说题记录保存在本机。",
   "type": "miniapp",
-  "version": "1.0.61",
+  "version": "1.1.0",
   "entry": "index.html",
   "category": "围棋",
   "files": [
