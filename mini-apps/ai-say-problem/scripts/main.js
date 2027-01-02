@@ -617,7 +617,7 @@
     '坐标从0开始，x从左向右，y从上向下。提及棋盘交叉点坐标时必须使用ASCII半角括号和逗号，格式为 (x, y)。只输出说题正文。',
   ].join('\n');
 
-  const promptForSchema = (mode = 'summary') => mode === 'detailed'
+  const promptForMode = (mode = 'summary') => mode === 'detailed'
     ? translationPromptPlm + '\n' + '详细解说时，可多解释PLM已输出的证据特征和模型不确定性，但不得自行补充模型没有给出的棋理事实。'
     : translationPromptPlm;
 
@@ -704,7 +704,7 @@
         ...(inference.model || {})
       };
       let analysis;
-      const prompt = promptForSchema(explanationMode);
+      const prompt = promptForMode(explanationMode);
       let translationModel = { source: 'host-llm', version: 'unreported' };
       try {
         const translated = await window.miniapp.llm.execute({
