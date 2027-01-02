@@ -555,8 +555,7 @@
     const identity = model.modelId
       ? model.modelId + (model.version ? '@' + model.version : '')
       : (model.source || 'PLM模型');
-    const generationStatus = item.structuredOutput?.generation?.status;
-    element.textContent = identity + (generationStatus ? ' · 输出未解析' : ' · PLM模型');
+    element.textContent = identity + ' · PLM模型';
   };
 
   const loadHistory = async () => {
@@ -568,7 +567,7 @@
       ).slice(0, HISTORY_LIMIT).map(item => ({
         ...item,
         explanationMode: item.explanationMode === 'detailed' ? 'detailed' : 'summary',
-        prompt: item.prompt || promptForSchema(item.structuredOutput?.schemaVersion, item.explanationMode)
+        prompt: item.prompt || promptForSchema(item.explanationMode)
       })) : [];
     } catch {
       history = [];
@@ -619,10 +618,10 @@
     '严格区分打吃与提子、连接与接触、做眼与受保护气位、征子与普通连续打吃、枷吃与一般紧气。只有PLM输出明确识别的概念才可作为本次考点；若证据不足，应如实说明。',
     '先简洁说明PLM识别到的主要棋理，再结合模型提供的证据特征解释为什么模型关注该处。不要逐项复述JSON，不要展示英文字段、概率表或代码。',
     '坐标从0开始，x从左向右，y从上向下。提及棋盘交叉点坐标时必须使用ASCII半角括号和逗号，格式为 (x, y)。只输出说题正文。',
-  ].join('\\n');
+  ].join('\n');
 
   const promptForSchema = (mode = 'summary') => mode === 'detailed'
-    ? translationPromptPlm + '\\n' + '详细解说时，可多解释PLM已输出的证据特征和模型不确定性，但不得自行补充模型没有给出的棋理事实。'
+    ? translationPromptPlm + '\n' + '详细解说时，可多解释PLM已输出的证据特征和模型不确定性，但不得自行补充模型没有给出的棋理事实。'
     : translationPromptPlm;
 
   const clonePositionSnapshot = (position) => ({
