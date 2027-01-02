@@ -77,7 +77,7 @@
       "summary": "PLM负责生成结构化棋理理解，LLM依据PLM结果组织自然语言说题；模型推理与说题记录保存在本机。",
       "path": "mini-apps/ai-say-problem/miniapp.json",
       "category": "围棋",
-      "version": "1.0.61"
+      "version": "1.1.0"
     },
     {
       "id": "english-vocab-trainer",
