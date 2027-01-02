@@ -23,7 +23,7 @@
   const rerunButton = $('history-rerun');
   const modelButton = $('model-button');
   if (modelButton) {
-    modelButton.addEventListener('click', () => window.miniapp?.explainer?.openModelDialog?.());
+    modelButton.addEventListener('click', () => window.miniapp?.plm?.openModelDialog?.());
   }
 
   const TYPE_OPTIONS = ['布局', '死活', '官子', '中盘', '对杀', '手筋', '棋理'];
@@ -171,7 +171,7 @@
   const structuredDetails = document.createElement('details');
   structuredDetails.className = 'structured-details';
   const structuredSummary = document.createElement('summary');
-  structuredSummary.textContent = '实验模型结构化理解';
+  structuredSummary.textContent = 'PLM模型结构化理解';
   const structuredContent = document.createElement('pre');
   structuredDetails.append(structuredSummary, structuredContent);
   analysisPanel.append(structuredDetails);
@@ -181,7 +181,7 @@
   const historyStructuredDetails = document.createElement('details');
   historyStructuredDetails.className = 'structured-details';
   const historyStructuredSummary = document.createElement('summary');
-  historyStructuredSummary.textContent = '实验模型结构化理解';
+  historyStructuredSummary.textContent = 'PLM模型结构化理解';
   const historyStructuredContent = document.createElement('pre');
   historyStructuredDetails.append(historyStructuredSummary, historyStructuredContent);
   detailPanel.append(historyStructuredDetails);
@@ -239,7 +239,7 @@
     '模型信息：',
     JSON.stringify(item.model || {}, null, 2),
     '',
-    '提交给实验模型的局面数据：',
+    '提交给PLM模型的局面数据：',
     JSON.stringify(item.position, null, 2),
     '',
     '模型结构化理解：',
@@ -554,9 +554,9 @@
     const model = item.model || {};
     const identity = model.modelId
       ? model.modelId + (model.version ? '@' + model.version : '')
-      : (model.source || '实验模型');
+      : (model.source || 'PLM模型');
     const generationStatus = item.structuredOutput?.generation?.status;
-    element.textContent = identity + (generationStatus ? ' · 输出未解析' : ' · 实验模型');
+    element.textContent = identity + (generationStatus ? ' · 输出未解析' : ' · PLM模型');
   };
 
   const loadHistory = async () => {
@@ -600,7 +600,7 @@
       structuredOutput: structuredOutput || null,
       translationModel: translationModel || { source: 'host-llm', version: 'unreported' },
       explanationMode: explanationMode === 'detailed' ? 'detailed' : 'summary',
-      prompt: prompt || translationPromptV1,
+      prompt: prompt || translationPromptPlm,
       analysis
     };
     history = [item, ...history].slice(0, HISTORY_LIMIT);
@@ -610,86 +610,20 @@
     return item;
   };
 
-  const translationPromptV1 = [
-    '你是一名围棋老师，负责把实验神经网络给出的 v1 结构化棋理理解，翻译成学生容易听懂的中文说题。',
-    '结构化理解才是本次说题的判断来源。不要自行重新分析棋盘，不要擅自纠正、补充或替换模型结论；模型可能理解错误，必须忠实呈现。',
-    '请用自然语言解释 mainPoint、entities、relationships 和 variationAnalyses 中的内容，讲清楚模型认为的关键因果。',
-    '如果 uncertainty.level 为 high 或 abstain，或 completeness.status 不是 complete，必须明确说明模型的不确定或缺失，不要把猜测包装成确定结论。',
-    '坐标从 0 开始，x 从左向右，y 从上向下。',
-    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
-  ].join('\n');
+  const translationPromptPlm = [
+    '你是一名围棋老师，负责把 weiqi-plm 输出的结构化棋理理解转成清晰、准确、学生容易听懂的中文说题。',
+    'PLM是本次棋理判断的唯一模型来源。你只负责解释和组织语言，不得自行重新判断棋理、改变概念预测、补造棋盘事实或推演未提供的变化结果。',
+    'structuredUnderstanding.concepts 是PLM阈值判定的概念，rankedConcepts 是按模型概率排序的候选。概率和训练样本数是模型元数据，不是棋理事实；不得将低样本标签或模型预测表述为教师已确认结论。',
+    '如果 concepts 为空，必须明确说明PLM没有给出达到判定阈值的棋理概念，不要根据棋盘或答案自行补一个考点。可以说明模型排名靠前的候选及其不确定性，但不能把候选说成已识别事实。',
+    '原题棋盘和答案变化只用于帮助学生理解PLM已识别的概念及其对应位置；不得根据变化的 correct/incorrect 标记自行推导新的棋理结论。输入未提供的气数、提子数量、死活结果、强制应手或因果关系一律不得编造。',
+    '严格区分打吃与提子、连接与接触、做眼与受保护气位、征子与普通连续打吃、枷吃与一般紧气。只有PLM输出明确识别的概念才可作为本次考点；若证据不足，应如实说明。',
+    '先简洁说明PLM识别到的主要棋理，再结合模型提供的证据特征解释为什么模型关注该处。不要逐项复述JSON，不要展示英文字段、概率表或代码。',
+    '坐标从0开始，x从左向右，y从上向下。提及棋盘交叉点坐标时必须使用ASCII半角括号和逗号，格式为 (x, y)。只输出说题正文。',
+  ].join('\\n');
 
-  const translationPromptV2 = [
-    '你是一名围棋老师。请把神经网络给出的结构化棋理理解 v2.0.0 翻译成学生容易听懂的中文说题。',
-    '结构化理解是唯一判断来源。你只负责解释，不要重新分析棋盘，不要擅自纠正、补充或替换模型结论。',
-    'primaryConcept 是主要考点：connection=连接；atari=打吃；blockade=阻断对方重要延伸路线；cut=分断；capture=提子；escape=出逃；life_death=死活；shape=棋形；other=未收录概念。',
-    'keyMove 给出关键落点、行棋颜色和 actions。actions：connect=连接己方棋块；block_connection=阻止对方连接；cut=分断对方；prevent_cut=防止己方被分断；attack=攻击；defend=防守；put_in_atari=打吃；capture=提子；escape=出逃；extend=延伸；block_extension=阻止对方延伸；other=未分类。',
-    'relationships：connects=形成连接；blocks_connection=阻止连接；separates=造成分断；puts_in_atari=使对方打吃；captures=提子；blocks_extension=阻止延伸；defends=保护己方；attacks=攻击对方；escapes=出逃；other=未分类。',
-    'variationAnalyses 按原题变化逐条对应。assessment：works=成立；fails=不成立；unresolved=无法判断。consequence：connection_maintained=保持或完成连接；opponent_connection_prevented=阻止对方连接；groups_separated=棋块被分断；opponent_put_in_atari=对方被打吃；stones_captured=提子；group_saved=救活己方棋块；group_escapes=棋块成功出逃；extension_blocked=阻止对方延伸；other=其他结果；unresolved=结果不确定。',
-    'uncertainty：confident=模型有把握；partial=部分判断不确定；abstain=模型放弃判断。必须如实表达，不得把不确定说成确定。',
-    '坐标从 0 开始，x 从左向右，y 从上向下。不得根据原题中答案变化的正确/错误标记推断模型结论；只忠实解释结构化输出。',
-    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
-    '如果字段为 other、unresolved 或 abstain，明确说明模型没有给出足够确定的结论，不要自行补全棋理。'
-  ].join('\n');
-
-  const translationPromptV3 = [
-    '你是一名围棋老师。把 V3 结构化理解转成清晰、准确、学生容易理解的中文说题。',
-    '结构化理解是判断依据。你负责表达，不要擅自改判，也不要补造棋子、气数、变化或结果；字段缺失、不确定或为 other 时，明确说明依据不足，不要自行补全棋理。',
-    '先说关键着法和主要目的，再说决定性棋形依据与直接结果。优先围绕考点表达，不枚举整盘棋子；根据实际推理内容组织篇幅，不按题目难度、固定句数或固定字数限制。',
-    '不要标题、开场白、称呼、总结、小结、逐项复述、英文标签、代码字段或反复强调成立/确定。不要枚举整盘棋子，只提与考点直接相关的棋块、气数和落点。',
-    '严格区分目的、手段和附带结果：primary-purpose 是主要目的，method 是实现手段，secondary-effect 是附带效果，opponent-response 是对方应对。不能因棋子相连就自动判为连接；若连接只是救出弱棋的手段，应简洁表达为连接救出/出逃。只有核心问题确是两块棋的联络时，才把连接作为主要目的。',
-    '术语按棋形使用：atari 是打吃，capture 是实际提子，connect 是连接己方棋块，cut 是分断对方棋块，escape 是出逃，defend 是防守，attack 是攻击，make_eyes 是做眼，block 是挡住具体目标，extend 是延伸。打吃不等于提子，挡住不等于连接。',
-    '只使用结构化理解明确支持的棋盘事实。若没有提供被提棋子数量、具体气数或后续应手，不要自行推算或编造；可以只说明已确认的关键结果。',
-    '变化按原题顺序比较，不能根据原题正确/错误标记反推模型结论。坐标从 0 开始，x 从左向右，y 从上向下。',
-    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
-    '只输出说题正文。'
-  ].join('\n');
-
-  const translationPromptV4 = [
-    '你是一名围棋老师。V4 的 primaryConcept 和 conceptRoles 是实验分类器给出的目的假设，不是棋盘事实，也不保证正确。',
-    'structuredUnderstanding.verifiedVariationFacts 是数组，每一项对应一条变化的逐手确定性回放事实。每项包含 replayStatus、steps、unreturnableConnections、snapbackSequences、netSequenceEvidence、ladderSequenceEvidence、atariChaseSequenceEvidence、libertyChaseEvidence、passReplyCounterfactualEvidence、finalKoPoint 和 finalEyeInvasionEvidence 等字段；每一步包含 capturedStones、capturedGroupsBefore、enemyGroupsPutInAtariAfter、friendlyGroupsJoinedBefore、netCaptureCandidates、opponentGroupsSharingMovePointBefore、occupiesSharedOpponentLiberty、ownGroupAfter、eyeChanges、koPointAfter、groupsWithTwoTrueEyesAfter、groupsWithTwoSuicideProtectedLibertiesAfter、groupsWithTwoProtectedLibertiesAfter 和 eyeInvasionEvidenceAfter。groupsWithTwoProtectedLibertiesAfter 的 protectionEvidence 区分自杀禁入与合法侵入后立即可提，并提供 captureReplies。eyeInvasionEvidenceAfter/finalEyeInvasionEvidence 按棋块记录真眼/假眼候选点、包围眼空间的侵入合法性、侵入后棋块变化及立即提子应手；passReplyCounterfactualEvidence 也可能包含对应的眼位侵入证据。必须按对应变化和对应步读取这些事实，不得跨变化混用，也不得否认、改写或与之矛盾。',
-    '若 step.eyeInvasionEvidenceAfter 或 facts.finalEyeInvasionEvidence 非空，必须检查每个侵入点：legal=false 且 illegalityReason 表示 suicide 时，说明该点为自杀禁入；legal=true 且 immediateCaptureReplies 非空时，说明对手可以侵入但会被己方立即提掉；legal=true 且 immediateCaptureReplies 为空时，只能说当前没有发现立即提子反击，不能据此断言该点安全或棋块已活。eyeStatus 为 true_eye/false_eye 时按对应眼形说明，null 表示该候选点来自包围眼空间而非单点眼。passReplyCounterfactualEvidence.eyeInvasionEvidenceAfter 与 friendlyEyeInvasionEvidenceAfter 分别对应对手棋块和原行棋方棋块。立即提子证据属于局部事实，不等于完整死活证明，也不能把受保护气位说成真眼。',
-    '对每条变化的每一步，若 step.enemyGroupsPutInAtariAfter 同时包含至少两个不同的对方棋块，必须检查是否构成双打吃（two_point_atari）；不能把同一棋块内的多颗棋子误算成两个目标。只有在该变化也支持对方无法同时救回时，才进一步说明被迫选择及后续提子。',
-    '对每条变化的每一步，friendlyGroupsJoinedBefore 只有一块棋时，表示本手接入/连到这一块己方棋块；有两块或以上时才表示本手直接合并了多个原本分离的棋块。connectedFriendlyGroups 为 false 只表示没有直接合并多个棋块，不能据此否认接入单块或斜向连接意图。',
-    '对每条变化的每一步，若 step.diagonalConnectionCandidate 为 true，且 step.friendlyGroupsDiagonalContactsBefore 至少包含两块不同己方棋块，说明该落点与多块己方棋块形成斜向接触，是虎、小尖等棋形连接的候选证据。不得因为 connectedFriendlyGroups 为 false 就否认连接意图；但也不得把斜向接触说成棋块已成为同一连通棋块或绝对安全，仍需结合对方切断点和后续变化判断连接是否稳固。',
-    '若任一条变化的 facts.unreturnableConnections 非空，说明该变化中某手连接后形成的一块棋仅剩一气，并在后续被完整提掉；可使用“接不归”标签，按连接、剩余气数、最终提子的顺序解释。没有该核验事实时，不要只凭出现连接或提子就套用接不归。',
-    '若任一条变化的 facts.snapbackSequences 非空，说明对方提掉了一块包含反提点的己方棋，随后己方在同一点反提对方多子；可使用“反提/扑后反提”标签，并准确说明反提子数。若 sacrificedStoneSource 为 variation，说明这是本变化中刚下的扑入子被提后反提；若为 initial-position，说明被提的是原局面已有棋子，不能误说成刚才那手扑入。不要把它简化成普通提子或连接。',
-    '若某条变化 facts.netSequenceEvidence 中存在 status 为 net_capture_line 或 net_capture_search、targetCaptured 为 true 且 ladderStatus 为 not_ladder 的记录，才可以称为枷吃。net_capture_line 表示所给变化本身逐手展示了逃出与反制并最终提子；net_capture_search 表示 bounded full-defender-response 搜索在其深度/节点范围内检查了所有合法对手应手并确认捕获。必须结合 targetStones、escapeMoves、refutedEscapeMoves、attackReplies 和 scope 解释因果顺序；搜索范围外、劫规则范围外或未提供的全局应手不得夸大为无条件必胜。单步 netCaptureCandidates 只是局部线索，绝不能单独作为枷吃依据。',
-    '若 facts.ladderSequenceEvidence 中存在 ladder_candidate，说明所给变化已出现征子阶梯形状，但尚未证明最终吃住；可以称为征子过程/征子候选，不得断言必然提子。若 status 为 ladder_capture_line 或 ladder_capture_search 且 targetCaptured 为 true，才可说明征子线路已在所给变化或有界完整应手搜索中得到提子验证。解释时要指出白棋延长与黑棋交替打吃的阶梯方向；征子证据优先于普通连续打吃标签。',
-    'facts.atariChaseSequenceEvidence 用于区分连续打吃与单次打吃。status 为 atari_chase_candidate 表示至少出现多次打吃与逃气延长，但不自动等于征子；只有 ladderSequenceEvidence 证明阶梯形状时才称征子。status 为 single_atari 只表示出现一次打吃，不要称连续打吃或枷吃。',
-    'facts.libertyChaseEvidence 是有界局部战术搜索。status 为 captured 表示在记录的深度/节点范围内，已检查目标棋块的直接逃点、对相邻攻击棋块的立即反提，以及攻击方连接/保护相邻一至两气攻击棋块等局部关键应手，并检查 pass/tenuki 后，目标棋块仍被捕获；无关落子按 pass/tenuki 处理，不能声称穷举全盘所有合法落子。必须按 scope 说明搜索范围；外部劫材和全局威胁不在范围内。status 为 not_forced 表示至少存在一条能保住目标的局部防守；status 为 unresolved 表示搜索触及深度、节点或重复局面边界，不能下强制吃棋结论。该搜索使用简单劫规则，不是完整全局死活证明。',
-    '若没有 netSequenceEvidence、ladderSequenceEvidence 或重复 atari 证据，而 steps 只显示目标气数逐步减少，应称为普通紧气/收气；不得因为气数减少、最后一气或局部逃点检查就命名为枷吃或征子。',
-    'passReplyCounterfactualEvidence 表示：假设首手一方先 Pass，再由对手占据首手同一落点，随后进行有界完整应手搜索。它用于核验关键点的反事实后果；必须结合 replyMove、continuation、searchStatus、scope 和最终棋块事实说明，不能把反事实当成真实对局已经发生的变化。',
-    '若 passReplyCounterfactualEvidence.status 为 survives_with_two_protected_liberties，表示对手棋块在搜索找到的延续后拥有至少两处局部受保护气位；每个点可能是对手落子即自杀，也可能是合法侵入后可被己方立即提掉，具体看 protectionEvidence.reason 和 captureReplies。这是局部受保护气位证据，不等于两个真眼，也不自动证明无条件活棋或双活/劫争。只有 groupsWithTwoTrueEyesAfter 明确列出同一棋块的两个真眼时，才能称为两眼做活；只有双方棋块都具备相应安全条件且共享气位关系得到核验时，才能称为双活。',
-    'groupsWithTwoTrueEyesAfter、groupsWithTwoSuicideProtectedLibertiesAfter 和 groupsWithTwoProtectedLibertiesAfter 必须严格区分：前者记录真正的单点眼；第二个只记录对手落入会自杀的禁入气位；第三个记录对手在该点要么自杀、要么合法侵入后能被己方立即提掉的局部受保护气位。第三个的 protectionEvidence.reason 区分 illegal_suicide 与 immediately_capturable，captureReplies 是可复核的立即提子应手。受保护气位不是眼，也不自动证明无条件活棋；不得把它们说成两只真眼。',
-    'passReplyCounterfactualEvidence.status 为 reply_forced_captured 表示对手占据该点后，在当前有界搜索范围内仍被强制吃住；为 survives 表示存在存活应手但没有确认两处受保护气位；为 unresolved 表示搜索边界不足，不能作生死结论。搜索使用简单劫规则，不是全局死活证明。',
-    '先依据 verifiedVariationFacts 说明每一步真实发生的事情，再判断主要行棋目的。若模型预测与这些事实或教师提供的原题变化冲突，应以可复算的规则事实为准；目的无法确定时明确说不确定，不要为了迎合分类标签编造解释。',
-    '严格区分主要行棋目的、战术手段和附带结果。例如连接后顺带打吃，不等于主要目的就是打吃；提子可能是做眼的手段；扑入后被提再反提，要按每一步更新后的棋盘判断，不能误判为重复落子。若 occupiesSharedOpponentLiberty 为 true，说明该点是多个对方棋块的共同气位；可以说明本手占据了这个共同连接点，但除非后续事实证明，不要夸大成对方棋块已被永久切断。',
-    'replayStatus 为 illegal 的变化，在非法步之后不得继续推演；koPointAfter 表示简单劫点，不能声称可以立即回提。groupsWithTwoTrueEyesAfter 只证明该棋块具有两个独立真眼点，不要扩大成未经证明的其他死活结论。',
-    '原题变化的 correct/incorrect 标记不是模型预测结果，不能用它替模型背答案。坐标从 0 开始，x 从左向右，y 从上向下。',
-    '凡是提及棋盘交叉点坐标，必须且只能使用 ASCII 半角括号和逗号，格式严格为 (x, y)，例如 (4, 3)。禁止使用中文括号、无括号数字对或 x=4/y=3 等其他格式；输出前逐项检查。',
-    '只输出中文说题正文。归纳性解说保持简洁，优先说明关键着法的主要目的、决定性棋形依据和直接结果；根据实际推理内容组织表达，不按题目难度、固定句数或固定字数限制。不要标题、开场白、英文标签或复述模型字段。'
-  ].join('\n');
-
-  const detailedExplanationGuidance = [
-    '详细解说模式：以题目推理逻辑为主线，讲清当前局面的关键问题、正确着法的目标，以及棋形和因果关系。',
-    '先说明与考点直接相关的局面事实，再解释正确着法为什么有效、解决了什么问题，以及产生了什么关键结果。',
-    '结合结构化理解中的 variationAnalyses 和 V4 verifiedVariationFacts，解释有明确依据的错误选择或失败变化：指出哪一步不成立、对应的棋形或规则原因，以及会造成的后果；必要时与正确思路对照。',
-    '只讨论结构化理解明确提供、且能由棋盘事实或规则核验支持的内容。不得根据原题正确/错误标记推断模型结论，不得补造变化、棋子、气数、应手或结果。',
-    '不要求每道题都列举错误变化；没有明确失败变化或证据不足时，不要编造，也不要为了凑齐正反两面而强行推演。',
-    '详细解说不是堆砌术语或复述字段，要用自然语言把为什么正确、为什么错误讲清楚。'
-  ].join('\n');
-
-  const promptForSchema = (schemaVersion, mode = 'summary') => {
-    const base = schemaVersion === '4.0.0'
-      ? translationPromptV4
-      : schemaVersion === '3.0.0'
-        ? translationPromptV3
-        : schemaVersion === '2.0.0'
-          ? translationPromptV2
-          : translationPromptV1;
-    return mode === 'detailed' ? base + '\n' + detailedExplanationGuidance : base;
-  };
+  const promptForSchema = (mode = 'summary') => mode === 'detailed'
+    ? translationPromptPlm + '\\n' + '详细解说时，可多解释PLM已输出的证据特征和模型不确定性，但不得自行补充模型没有给出的棋理事实。'
+    : translationPromptPlm;
 
   const clonePositionSnapshot = (position) => ({
     boardSize: Number(position.boardSize),
@@ -733,16 +667,16 @@
     analyzeButton.disabled = true;
     rerunButton.disabled = true;
     if (fromHistory) {
-      renderAnalysisText(detailAnalysis, '实验模型正在重新分析这道题……', position, detailBoard);
+      renderAnalysisText(detailAnalysis, 'PLM模型正在重新分析这道题……', position, detailBoard);
     } else {
       analysisPanel.hidden = false;
-      renderAnalysisText(analysisContent, '实验模型正在生成结构化理解……', position);
+      renderAnalysisText(analysisContent, 'PLM模型正在生成结构化理解……', position);
     }
-    setBusy(true, '正在运行实验模型并整理说题……');
+    setBusy(true, '正在运行PLM模型并整理说题……');
     try {
-      const modelStatus = await window.miniapp.explainer.status();
+      const modelStatus = await window.miniapp.plm.status();
       if (!modelStatus.available) {
-        throw new Error(modelStatus.error || '实验模型尚未安装，暂时无法进行神经网络说题。');
+        throw new Error(modelStatus.error || 'PLM模型尚未安装，暂时无法进行神经网络说题。');
       }
       // Keep the inference input and the saved record independent. A host/model
       // implementation must not mutate the caller's board or variation arrays.
@@ -760,10 +694,10 @@
         }))
       };
       if (!modelInput.problemId || !modelInput.variations.length) {
-        throw new Error('原题缺少稳定题目 ID 或答案变化，不能运行实验模型。');
+        throw new Error('原题缺少稳定题目 ID 或答案变化，不能运行PLM模型。');
       }
       const modelInputBeforeInference = JSON.stringify(modelInput);
-      const inference = await window.miniapp.explainer.analyze(modelInput);
+      const inference = await window.miniapp.plm.analyze(modelInput);
       if (JSON.stringify(modelInput) !== modelInputBeforeInference) {
         throw new Error('模型推理过程中修改了输入局面；为防止棋盘记录与规则事实不一致，本次结果未保存，请重试。');
       }
@@ -773,34 +707,28 @@
         ...(inference.model || {})
       };
       let analysis;
-      const prompt = promptForSchema(structuredOutput.schemaVersion, explanationMode);
+      const prompt = promptForSchema(explanationMode);
       let translationModel = { source: 'host-llm', version: 'unreported' };
-      if (structuredOutput.generation?.status) {
-        translationModel = { source: 'none', version: 'not-run' };
-        analysis = '实验模型尚未生成可解析的结构化棋理理解（' + structuredOutput.generation.status + '）。\n' +
-          '原始模型输出：\n' + (structuredOutput.generation.rawOutput || '（空输出）');
-      } else {
-        try {
-          const translated = await window.miniapp.llm.execute({
-            prompt,
-            input: {
-              problem: translationProblemSnapshot({ position: savedPosition, puzzle: savedPuzzle }),
-              structuredUnderstanding: structuredOutput
-            }
-          });
-          const translationMetadata = {
-            ...(translated.data?.model || {}),
-            ...(translated.model || {})
-          };
-          if (Object.keys(translationMetadata).length) translationModel = translationMetadata;
-          analysis = translated.text
-        ? normalizeCoordinateText(translated.text, position.boardSize)
-        : JSON.stringify(structuredOutput, null, 2);
-        } catch (translationError) {
-          const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
-          analysis = '实验模型已生成结构化理解，但语言整理失败：' + reason + '\n\n' +
-            JSON.stringify(structuredOutput, null, 2);
-        }
+      try {
+        const translated = await window.miniapp.llm.execute({
+          prompt,
+          input: {
+            problem: translationProblemSnapshot({ position: savedPosition, puzzle: savedPuzzle }),
+            structuredUnderstanding: structuredOutput
+          }
+        });
+        const translationMetadata = {
+          ...(translated.data?.model || {}),
+          ...(translated.model || {})
+        };
+        if (Object.keys(translationMetadata).length) translationModel = translationMetadata;
+        analysis = translated.text
+          ? normalizeCoordinateText(translated.text, position.boardSize)
+          : JSON.stringify(structuredOutput, null, 2);
+      } catch (translationError) {
+        const reason = translationError instanceof Error ? translationError.message : '语言整理暂不可用';
+        analysis = 'PLM已生成结构化理解，但语言整理失败：' + reason + '\\n\\n' +
+          JSON.stringify(structuredOutput, null, 2);
       }
       const item = await saveHistory(analysis, savedPosition, metadata, savedPuzzle, model, structuredOutput, translationModel, prompt, explanationMode);
       renderStructuredOutput(item, structuredDetails, structuredContent);
@@ -818,7 +746,7 @@
       const message = error instanceof Error ? error.message : 'AI 分析失败。';
       if (fromHistory) renderAnalysisText(detailAnalysis, message, position, detailBoard);
       else renderAnalysisText(analysisContent, message, position);
-      setBusy(false, '模型分析失败，请检查实验模型和输入后重试。');
+      setBusy(false, '模型分析失败，请检查PLM模型和输入后重试。');
     }
     randomButton.disabled = false;
     analyzeButton.disabled = !currentPosition;
