@@ -62,7 +62,7 @@
     const url = 'https://raw.githubusercontent.com/zhangbin2025/weiqi-plm/main/pipeline/current/model-comparison.jsonl';
     const response = await window.miniapp.fetch(url);
     if (!response.ok) throw new Error('读取比较数据失败（HTTP ' + response.status + '）。请稍后刷新，等待最新训练流水线完成。');
-    rows = response.text.split('\\n').filter(Boolean).map(line => JSON.parse(line));
+    rows = response.text.split('\n').filter(Boolean).map(line => JSON.parse(line));
     if (!rows.length) throw new Error('当前还没有共同评估样本；请等待 PLM 流水线生成比较数据。');
     const picker = $('comparison-problem');
     picker.replaceChildren();
